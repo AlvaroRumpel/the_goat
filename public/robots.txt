@@ -1,6 +1,7 @@
 User-agent: *
 Disallow: /lab.html
 Disallow: /lab
+Disallow: /cdn-cgi/
 Allow: /
 
 Sitemap: https://thegoatgame.app/sitemap.xml
