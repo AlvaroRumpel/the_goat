@@ -1,4 +1,4 @@
-// Analytics da jornada (PostHog, EU, sem cookies). Sem VITE_POSTHOG_KEY = no-op total
+// Analytics da jornada (PostHog US, sem cookies). Sem VITE_POSTHOG_KEY = no-op total
 // (dev, testes, e2e). Só UI: o engine nunca importa isto. Estudo: docs/estudos/2026-12-09-analytics.md
 import type { GameState } from '../state'
 
@@ -20,7 +20,7 @@ export function initAnalytics(): void {
   if (!KEY) return
   void import('posthog-js').then(({ default: posthog }) => {
     posthog.init(KEY, {
-      api_host: 'https://eu.i.posthog.com',
+      api_host: 'https://us.i.posthog.com',
       persistence: 'memory',          // sem cookie/localStorage: cada visita é anônima e isolada
       person_profiles: 'identified_only',
       autocapture: false,             // só os eventos abaixo
