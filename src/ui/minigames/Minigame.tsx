@@ -6,6 +6,7 @@ import { opponentStar } from '../../engine/minigames/common'
 import { PlaybookGame } from './Playbook'
 import { ShotGame } from './Shot'
 import { DefenseGame } from './Defense'
+import { track } from '../analytics'
 
 const HOLD_MS = 1800   // faixa de desfecho (aparece a ~800ms na prancheta/muralha) fica visível ≥ 1s
 
@@ -44,12 +45,14 @@ export function ArcadePanel({ state, dispatch, active }: { state: GameState; dis
 
   // estável: os minigames guardam esta função em ref e um novo objeto por render reiniciaria
   // os efeitos deles (laço de rAF/intervalo) a cada frame
+  const mgKind = moment ? minigameFor(moment) : null
   const onResolve = useCallback((r: MinigameResult, hold?: number) => {
     if (holding !== null) return
     holdMs.current = Math.max(HOLD_MS, hold ?? 0)
     setHolding(idx)
+    track('minigame_result', { kind: mgKind, quality: r.quality ?? null, turnover: !!r.turnover })
     dispatch({ type: 'DECIDE_MOMENT', optionId: r.optionId, exec: { quality: r.quality, turnover: r.turnover } })
-  }, [holding, idx, dispatch])
+  }, [holding, idx, dispatch, mgKind])
 
   if (!moment) return null
   if (holding === null && !active) return null

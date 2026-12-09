@@ -1,4 +1,4 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import { gameReducer, initialState, loadState } from './state'
 import { Home } from './ui/screens/Home'
 import { Setup } from './ui/screens/Setup'
@@ -11,6 +11,7 @@ import { GameResult } from './ui/screens/GameResult'
 import { SeasonAdvance } from './ui/screens/SeasonAdvance'
 import { Hub } from './ui/screens/Hub'
 import { AdSlot } from './ui/components/AdSlot'
+import { journeyEvents, track } from './ui/analytics'
 
 export default function App() {
   const [state, dispatch] = useReducer(gameReducer, undefined, () => {
@@ -30,6 +31,11 @@ export default function App() {
   const p = state.phase
   // A1: a seção SEO estática do index.html só aparece na Home
   useEffect(() => { document.body.dataset.phase = p }, [p])
+  const prevState = useRef(state)
+  useEffect(() => {
+    for (const [e, props] of journeyEvents(prevState.current, state)) track(e, props)
+    prevState.current = state
+  }, [state])
   useEffect(() => { document.documentElement.lang = state.lang === 'pt' ? 'pt-BR' : 'en' }, [state.lang])
   const screen =
     p === 'home' ? <Home state={state} dispatch={dispatch} /> :

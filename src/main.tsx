@@ -8,6 +8,7 @@ import './styles/mg-shot.css'
 import './styles/mg-defense.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx'
+import { initAnalytics } from './ui/analytics'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -16,3 +17,5 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+setTimeout(initAnalytics, 0)

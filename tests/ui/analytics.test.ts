@@ -1,0 +1,30 @@
+import { expect, it } from 'vitest'
+import { gameReducer, initialState } from '../../src/state'
+import { journeyEvents, track } from '../../src/ui/analytics'
+import { SLOT_ORDER } from '../../src/engine/types'
+
+const names = (evs: [string, unknown][]) => evs.map(([e]) => e)
+
+it('journeyEvents marca início de carreira e fim do draft', () => {
+  let s = gameReducer(initialState(), { type: 'START_SETUP' })
+  s = gameReducer(s, { type: 'SET_MODE', mode: 'arcade' })
+  const beforeBegin = s
+  s = gameReducer(s, { type: 'BEGIN_CAREER', seed: 7, name: 'A B', number: 1 })
+  expect(names(journeyEvents(beforeBegin, s))).toEqual(['phase_view', 'career_start'])
+  expect(journeyEvents(beforeBegin, s)[1][1]).toMatchObject({ mode: 'arcade' })
+
+  for (const slot of SLOT_ORDER) s = gameReducer(s, { type: 'DRAFT_STEAL', slot })
+  const draftDone = s
+  s = gameReducer(s, { type: 'CONFIRM_BUILD' })
+  expect(names(journeyEvents(draftDone, s))).toEqual(['phase_view', 'draft_done'])
+})
+
+it('journeyEvents: sem mudança de fase nem idioma, nada', () => {
+  const s = initialState()
+  expect(journeyEvents(s, s)).toEqual([])
+  expect(names(journeyEvents(s, { ...s, lang: 'en' }))).toEqual(['lang_switch'])
+})
+
+it('track sem VITE_POSTHOG_KEY é no-op', () => {
+  expect(() => track('x')).not.toThrow()
+})

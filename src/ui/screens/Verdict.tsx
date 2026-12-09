@@ -4,6 +4,7 @@ import { t } from '../../i18n'
 import type { Award } from '../../engine/types'
 import { teamById } from '../../data/teams'
 import { drawShareCard, shareText, type CardData } from '../share'
+import { track } from '../analytics'
 import { CareerBar } from '../components/CareerBar'
 import { Icon } from '../components/Icon'
 import { AdSlot } from '../components/AdSlot'
@@ -57,6 +58,7 @@ export function Verdict({ state, dispatch }: Props) {
   }, [lang, verdict, state.career, state.leagueHistory, teamLabel])
 
   async function handleShare() {
+    track('share_click', { tier: verdict.tier })
     const text = shareText(lang, verdict)
     const blob = blobRef.current
     const file = blob ? new File([blob], 'the-goat.png', { type: 'image/png' }) : null
@@ -157,7 +159,7 @@ export function Verdict({ state, dispatch }: Props) {
             {t(lang, 'share.again')}
           </button>
           {SUPPORT_URL && (
-            <a className="btn btn--outline" style={{ width: '100%', textAlign: 'center' }} href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
+            <a className="btn btn--outline" style={{ width: '100%', textAlign: 'center' }} href={SUPPORT_URL} onClick={() => track('kofi_click', { tier: verdict.tier })} target="_blank" rel="noopener noreferrer">
               {t(lang, 'support.button')}
             </a>
           )}
