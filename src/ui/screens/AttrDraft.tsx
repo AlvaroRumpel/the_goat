@@ -6,6 +6,7 @@ import { PLAYERS, playerById } from '../../data/players'
 import { useSpin } from '../hooks/useMotion'
 import { CountUp } from '../components/CountUp'
 import { draftAttrs, malusAmount, weakestSlot } from '../../engine/draft'
+import { track } from '../analytics'
 
 interface Props {
   state: GameState
@@ -252,7 +253,12 @@ function DraftDone({ state, dispatch }: Props) {
         </div>
         <hr className="rule" />
 
-        <button type="button" className="btn btn--primary" onClick={() => dispatch({ type: 'CONFIRM_BUILD' })}>
+        <button
+          type="button" className="btn btn--primary"
+          // Toque registrado antes do dispatch: toque sem phase_view nbaDraft depois = não avançou;
+          // sem toque nenhum antes do $pageleave = toque não chegou ao botão (suspeita: anúncio âncora).
+          onClick={() => { track('draft_confirm_tap', { overall: build.overall }); dispatch({ type: 'CONFIRM_BUILD' }) }}
+        >
           {t(lang, 'draft.done.next')}
         </button>
       </div>

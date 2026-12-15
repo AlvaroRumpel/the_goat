@@ -13,7 +13,14 @@ it('journeyEvents marca início de carreira e fim do draft', () => {
   expect(names(journeyEvents(beforeBegin, s))).toEqual(['phase_view', 'career_start'])
   expect(journeyEvents(beforeBegin, s)[1][1]).toMatchObject({ mode: 'arcade' })
 
-  for (const slot of SLOT_ORDER) s = gameReducer(s, { type: 'DRAFT_STEAL', slot })
+  SLOT_ORDER.forEach((slot, i) => {
+    const prev = s
+    s = gameReducer(s, { type: 'DRAFT_STEAL', slot })
+    const evs = journeyEvents(prev, s)
+    expect(evs[0]).toEqual(['draft_round', expect.objectContaining({ round: i + 1, slot, mode: 'arcade' })])
+    // última rodada também vira a fase
+    expect(names(evs)).toEqual(i === SLOT_ORDER.length - 1 ? ['draft_round', 'phase_view'] : ['draft_round'])
+  })
   const draftDone = s
   s = gameReducer(s, { type: 'CONFIRM_BUILD' })
   expect(names(journeyEvents(draftDone, s))).toEqual(['phase_view', 'draft_done'])

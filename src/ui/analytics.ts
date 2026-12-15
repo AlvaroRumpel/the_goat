@@ -36,9 +36,13 @@ export function initAnalytics(): void {
 export function journeyEvents(prev: GameState, next: GameState): [string, Props][] {
   const out: [string, Props][] = []
   if (prev.lang !== next.lang) out.push(['lang_switch', { to: next.lang }])
+  const mode = next.career.mode ?? next.setup.mode
+  // Cada roubo do draft de atributos: mostra em que rodada (1–8) a saída se concentra.
+  if (next.picks.length > prev.picks.length) {
+    out.push(['draft_round', { round: next.picks.length, slot: next.picks[next.picks.length - 1].slot, rerolls_left: next.rerollsLeft, mode }])
+  }
   if (prev.phase === next.phase) return out
   const season = next.career.seasons.length
-  const mode = next.career.mode ?? next.setup.mode
   out.push(['phase_view', { phase: next.phase, season, mode, lang: next.lang }])
   if (prev.phase === 'home' && next.phase !== 'setupMode') out.push(['career_resume', { phase: next.phase, season, mode }])
   if (prev.phase === 'setupIdentity' && next.phase === 'attrDraft') out.push(['career_start', { mode, lang: next.lang }])
