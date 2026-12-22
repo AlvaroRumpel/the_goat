@@ -16,3 +16,12 @@
    largura toda e o minigame fica com 0px (moldura preta vazia) */
 .lab .game-decision.mg-frame.lab__frame { position: static; height: auto; min-height: calc(100vh - 24px); width: 100%; max-width: 920px; padding: 10px 12px; }
 @media (max-width: 760px) { .lab { grid-template-columns: 1fr; } .lab__side { max-height: 40vh; } }
+
+/* folha de bonecos (?figuras) */
+.folha { min-height: 100vh; padding: 20px; background: var(--bg); color: var(--text); font: 600 14px var(--ui); }
+.folha h2 { font: 400 32px var(--title); text-transform: uppercase; color: var(--accent); margin: 20px 0 8px; }
+.folha h3 { font-size: 18px; margin-top: 10px; }
+.folha__row { display: flex; flex-wrap: wrap; gap: 6px; }
+.folha figure { width: 130px; text-align: center; color: var(--text-dim); }
+.folha .fig { width: 130px; height: 150px; overflow: visible; }
+.fig-num { font: 700 46px var(--ui); }

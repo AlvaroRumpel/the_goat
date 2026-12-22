@@ -19,6 +19,7 @@ import { PlaybookGame } from './ui/minigames/Playbook'
 import { ShotGame } from './ui/minigames/Shot'
 import { DefenseGame } from './ui/minigames/Defense'
 import { ErrorBoundary } from './ui/ErrorBoundary'
+import { LabFigures } from './labFigures'
 
 // Laboratório: monta um minigame por vez com props sintéticos. NÃO é o jogo — sem save,
 // sem reducer; o `outcome` é sorteado aqui com Math.random (fora do engine) só pra animar.
@@ -113,4 +114,4 @@ function Lab() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><Lab /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode>{location.search === '?figuras' ? <LabFigures /> : <Lab />}</StrictMode>)
