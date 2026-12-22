@@ -35,3 +35,6 @@ dist-ssr
 
 # Saída do graphify (gerada, com cache)
 graphify-out/
+
+# Banco e cache locais do wrangler (npm run dev:duelo)
+.wrangler/

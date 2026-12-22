@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:duelo": "npm run build && npx wrangler d1 migrations apply DB --local && npx wrangler pages dev --port 8788",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",

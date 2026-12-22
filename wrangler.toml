@@ -1,0 +1,11 @@
+# Projeto Pages. Com este arquivo, a configuração do projeto passa a morar aqui, não no painel.
+# database_id "local" só serve na máquina: o id de verdade entra na publicação do duelo.
+name = "the-goat"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "duelo"
+database_id = "local"
+migrations_dir = "migrations"
