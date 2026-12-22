@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode } from 'react'
-import type { Action, GameState } from '../../state'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode } from 'react'
+import { activeBuild, type Action, type GameState } from '../../state'
 import { t } from '../../i18n'
 import { minigameFor, minigameSeed, type MinigameKind, type MinigameResult } from '../../engine/minigames'
 import type { Lang } from '../../i18n'
@@ -74,6 +74,11 @@ export function ArcadePanel({ state, dispatch, active, board }: { state: GameSta
     dispatch({ type: 'DECIDE_MOMENT', optionId: r.optionId, exec: { quality: r.quality, turnover: r.turnover } })
   }, [holding, idx, dispatch, mgKind])
 
+  // a build de hoje, a mesma do motor; estável entre renders porque os minigames memorizam por ela
+  const build = useMemo(
+    () => activeBuild({ build: state.build, growth: state.growth, age: state.age }), [state.build, state.growth, state.age],
+  )
+
   if (!moment) return null
   if (holding === null && !active) return null
   const kind = minigameFor(moment)
@@ -91,7 +96,7 @@ export function ArcadePanel({ state, dispatch, active, board }: { state: GameSta
           key={idx}
           seed={seedRef.current!.seed}
           context={pending.context}
-          build={state.build!}
+          build={build}
           age={state.age}
           quarter={Math.min(4, Math.floor(moment.at / 12) + 1)}
           league={state.league!}

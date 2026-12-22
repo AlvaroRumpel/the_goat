@@ -49,7 +49,7 @@ if (!existsSync(SAVES)) {
         const n = s.career.seasons.length
         switch (s.phase) {
           case 'nbaDraft': go({ type: 'CHOOSE_OFFER', offer: s.offers[0] }); break
-          case 'preseason': keep(n ? 'pre' : 'pre1', s, n ? s.headlines.length : 0); go({ type: 'PLAY_SEASON', focus: ['scoring', 'defense', 'leadership', 'health'][i % 4] }); break
+          case 'preseason': keep(n ? 'pre' : 'pre1', s, n ? s.headlines.length : 0); if (n === 3) keep('pre4', s, s.headlines.filter(h => h.kind === 'mentor').length); go({ type: 'PLAY_SEASON', focus: ['scoring', 'defense', 'leadership', 'health'][i % 4] }); break
           case 'seasonAdvance': keep('temporada', s, s.calendar.played > 30 ? s.calendar.played : 0); go(n > 3 ? { type: 'RUN_TO_PLAYOFFS' } : { type: 'TAKE_NEXT_GAME' }); break
           case 'tradeDecision': keep('troca', s); go({ type: 'TRADE_DECISION', accept: i % 2 === 0 }); break
           case 'eventDecision': keep('evento-' + s.pendingEvents.find(e => ['injury', 'lockerroom'].includes(e)), s); go({ type: 'EVENT_DECISION', choice: 'b' }); break
@@ -64,7 +64,7 @@ if (!existsSync(SAVES)) {
             const champ = pp && pp.bracket.round === 3 && pp.seriesUs === 4
             keep(champ ? 'campeao' : r.won ? 'vitoria' : 'derrota', s, r.iconics.length * 10 + r.outcomes.length + (context.kind === 'playoff' ? 5 : 0)); go({ type: 'CONTINUE' }); break
           }
-          case 'seasonResult': { const z = s.career.seasons.at(-1); keep(z.wonTitle ? 'balanco-titulo' : 'balanco', s, z.events.length * 3 + z.awards.length + z.iconicMoments.length * 2 + (n > 8 ? 8 : n)); keep('painel', s, n + s.career.seasons.filter(x => x.wonTitle).length * 3 + s.career.seasons.flatMap(x => x.iconicMoments).length); go({ type: 'ADVANCE' }); break }
+          case 'seasonResult': { const z = s.career.seasons.at(-1); if (n === 1 || n === 3 || n === 14) keep('balanco' + n, s, z.awards.length); keep(z.wonTitle ? 'balanco-titulo' : 'balanco', s, z.events.length * 3 + z.awards.length + z.iconicMoments.length * 2 + (n > 8 ? 8 : n)); keep('painel', s, n + s.career.seasons.filter(x => x.wonTitle).length * 3 + s.career.seasons.flatMap(x => x.iconicMoments).length); go({ type: 'ADVANCE' }); break }
           case 'freeAgency': keep('propostas', s, s.age); go({ type: 'CHOOSE_OFFER', offer: s.offers[1] }); break
           case 'retireDecision': keep('aposentadoria', s, n); go({ type: 'RETIRE_DECISION', retire: n >= 17 }); break
           default: throw new Error('fase sem ação: ' + s.phase)

@@ -32,6 +32,15 @@ it('journeyEvents: sem mudança de fase nem idioma, nada', () => {
   expect(names(journeyEvents(s, { ...s, lang: 'en' }))).toEqual(['lang_switch'])
 })
 
+it('season_done leva o foco treinado e o overall da temporada', () => {
+  const s = initialState()
+  const season = { madePlayoffs: true, wonTitle: false, focus: 'defense', ovr: 71 }
+  const next = (z: object) => ({ ...s, phase: 'seasonResult', career: { ...s.career, seasons: [z] } }) as never
+  const done = (z: object) => journeyEvents(s, next(z)).find(([e]) => e === 'season_done')![1]
+  expect(done(season)).toMatchObject({ focus: 'defense', ovr: 71 })
+  expect(done({ ...season, focus: undefined, ovr: undefined })).toMatchObject({ focus: null, ovr: null })
+})
+
 it('track sem VITE_POSTHOG_KEY é no-op', () => {
   expect(() => track('x')).not.toThrow()
 })

@@ -4,6 +4,8 @@ import { t } from '../../i18n'
 import { teamById } from '../../data/teams'
 import type { RaceAward } from '../../engine/types'
 import { nameSize } from '../draftView'
+import { evolutionReport, initGrowth } from '../../engine/growth'
+import { EvolutionPanel } from '../components/Evolution'
 import { CareerBar } from '../components/CareerBar'
 import { Tally } from '../components/Tally'
 import { StandingsTop4, RaceRows, TrajectoryBars } from '../components/LeaguePanels'
@@ -95,6 +97,9 @@ export function SeasonResult({ state, dispatch }: Props) {
     )
   }
 
+  // o mesmo cálculo que o ADVANCE vai aplicar
+  const evolution = evolutionReport(state.build!, state.growth ?? initGrowth(state.build!, state.age), state.age, season)
+
   const games = [...state.keyGameResults.map(r => ({ r, playoff: false })), ...state.playoffGameResults.map(r => ({ r, playoff: true }))]
 
   return (
@@ -107,6 +112,7 @@ export function SeasonResult({ state, dispatch }: Props) {
         </div>
 
         <div className="result__col">
+          <EvolutionPanel report={evolution} lang={lang} ppg={season.ppg} prevPpg={state.career.seasons.at(-2)?.ppg ?? null} />
           <div>
             <div className="mono-label">{t(lang, 'result.lines')}</div>
             <div className="result__stats">

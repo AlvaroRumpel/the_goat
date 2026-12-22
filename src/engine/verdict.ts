@@ -37,7 +37,9 @@ export function computeVerdict(career: Pick<Career, 'seasons' | 'fame'>): Verdic
 
   let tier: Tier =
     score >= 1950 ? 'goat' :
-    score >= 950 ? 'legend' :
+    // decisão do dono (2026-12-22): ~1 lenda em 20 carreiras de drafts reais (overall mediano 82-83).
+    // N=1200 até os 40: 950 → 0,8%; 800 → 2,9%; 750 → 4,8%; 700 → 7,8%.
+    score >= 750 ? 'legend' :
     score >= 650 ? 'superstar' :
     score >= 400 ? 'allstar' :
     score >= 220 ? 'starter' :

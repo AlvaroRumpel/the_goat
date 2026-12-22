@@ -2,9 +2,12 @@ import { useState, type Dispatch, type ReactNode } from 'react'
 import type { Action, GameState } from '../../state'
 import { t, type Lang } from '../../i18n'
 import { teamById } from '../../data/teams'
-import { effectiveOverall, performanceRatio, RETIRE_MIN_AGE } from '../../engine/season'
+import { performanceRatio, RETIRE_MIN_AGE } from '../../engine/season'
 import { INTERACTIVE_EVENTS } from '../../engine/events'
 import type { Focus, Headline } from '../../engine/types'
+import { initGrowth, previewTraining } from '../../engine/growth'
+import { GrowthBar } from '../components/Evolution'
+import { ovrNow, seasonOvr } from '../growthView'
 import { OfferCard } from '../components/OfferCard'
 import { CareerBar } from '../components/CareerBar'
 import { Crest } from '../components/Crest'
@@ -52,6 +55,7 @@ function headlineItems(headlines: Headline[]): Headline[] {
 function headlineText(lang: Lang, h: Headline): string {
   if (h.kind === 'trade') return t(lang, 'headline.trade', { player: h.playerName, from: h.fromTeamId.toUpperCase(), to: h.toTeamId.toUpperCase() })
   if (h.kind === 'retire') return t(lang, 'headline.retire', { player: h.playerName })
+  if (h.kind === 'mentor') return t(lang, 'headline.mentor', { player: h.playerName, from: h.from, to: h.to })
   return t(lang, 'headline.draft', { player: h.playerName, team: h.teamId.toUpperCase() })
 }
 
@@ -67,8 +71,10 @@ function Preseason({ state, dispatch }: Props) {
   const lang = state.lang
   const offer = state.currentOffer!
   const team = teamById(offer.teamId)
-  const [selected, setSelected] = useState<Focus>('scoring')
+  const [selected, setSelected] = useState<Focus>(state.career.seasons.at(-1)?.focus ?? 'scoring')
   const headlines = headlineItems(state.headlines).slice(0, 3)
+  const growth = state.growth ?? initGrowth(state.build!, state.age)
+  const growing = previewTraining(state.build!, growth, state.age, 'scoring') !== null   // depois do auge não há o que treinar
 
   return (
     <div className="screen pre">
@@ -86,12 +92,21 @@ function Preseason({ state, dispatch }: Props) {
       )}
 
       <h2 className="headline pre__work">{t(lang, 'preseason.work')}</h2>
-      <div className="plays">
+      {growing && <p className="hint pre__legend">{t(lang, state.career.seasons.length ? 'evo.legend' : 'evo.legendRookie')}</p>}
+      <div className={growing ? 'plays plays--grow' : 'plays'}>
         {FOCUSES.map(f => (
           <button key={f} type="button" aria-pressed={f === selected} className={f === selected ? 'play card on-chalk' : 'play card'} onClick={() => setSelected(f)}>
             <svg viewBox="0 0 120 84" aria-hidden="true">{PLAY[f]}</svg>
             <b>{t(lang, 'focus.' + f)}</b>
             <span className="hint">{t(lang, `focus.${f}.desc`)}</span>
+            {previewTraining(state.build!, growth, state.age, f)?.map(x => (
+              <span key={x.slot} className="play__attr">
+                <span>{t(lang, x.slot === 'three' ? 'slot.threeShort' : 'slot.' + x.slot)}</span>
+                <b>{x.now}{x.next !== x.now && ` → ${x.next}`}</b>
+                <GrowthBar now={x.now} next={x.next} ceil={x.ceil} />
+                <span className="hint">{t(lang, 'evo.ceil', { n: x.ceil })}</span>
+              </span>
+            ))}
           </button>
         ))}
       </div>
@@ -169,16 +184,16 @@ function FreeAgency({ state, dispatch }: Props) {
   const [selected, setSelected] = useState(0)
   const offer = state.offers[selected]
   const team = teamById(offer.teamId)
-  const build = state.build!
-  const ovrAt = (age: number) => effectiveOverall(build.overall, age, build.attributes.physical)
-  const now = ovrAt(state.age), before = ovrAt(state.age - 2)
+  const now = ovrNow(state)
+  const past = state.career.seasons.find(s => s.age === state.age - 2)
+  const before = past ? seasonOvr(state.build!, past) : now
 
   return (
     <div className="screen fa">
       <CareerBar state={state} dispatch={dispatch} />
       <div className="mono-label">{t(lang, 'fa.over')}</div>
       <h1 className="headline">{t(lang, 'fa.headline')}</h1>
-      {state.career.seasons.length >= 2 && before > now && <p className="hint">{t(lang, 'fa.ovrDrop', { n: now, before })}</p>}
+      {before > now && <p className="hint">{t(lang, 'fa.ovrDrop', { n: now, before })}</p>}
 
       <div className="offers">
         {state.offers.map((o, i) => (
@@ -206,10 +221,9 @@ function RetireDecision({ state, dispatch }: Props) {
   const n = state.career.seasons.length + 1
   const ratio = performanceRatio(state.career.seasons)
   const heavyDecline = ratio !== null && ratio < 0.55
-  const build = state.build!
-  const eovs = state.career.seasons.slice(-10).map(s => effectiveOverall(build.overall, s.age, build.attributes.physical))
+  const eovs = state.career.seasons.slice(-10).map(s => seasonOvr(state.build!, s))
   const peakIdx = eovs.indexOf(Math.max(...eovs))
-  const current = eovs.at(-1) ?? build.overall
+  const current = ovrNow(state)   // o ADVANCE já envelheceu: é o valor que o balanço anunciou
   const peak = Math.max(...eovs)
 
   const title = t(lang, 'retire.title')

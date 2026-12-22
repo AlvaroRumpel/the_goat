@@ -51,7 +51,7 @@ export function journeyEvents(prev: GameState, next: GameState): [string, Props]
   }
   if (next.phase === 'seasonResult') {
     const s = next.career.seasons[season - 1]
-    if (s) out.push(['season_done', { season, made_playoffs: s.madePlayoffs, champion: s.wonTitle, mode }])
+    if (s) out.push(['season_done', { season, made_playoffs: s.madePlayoffs, champion: s.wonTitle, focus: s.focus ?? null, ovr: s.ovr ?? null, mode }])
   }
   if (next.phase === 'verdict' && next.verdict) {
     const v = next.verdict
