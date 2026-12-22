@@ -1,6 +1,6 @@
 # Duelo 1 contra 1 por convite: design
 
-**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída e aprovada pelo dono em 2026-12-22 ("Divertido, segue"). Etapa 1 construída no mesmo dia no branch `claude/duelo-1v1-16968e` pelo plano [`2026-12-22-duelo-1v1-etapa-1.md`](../plans/2026-12-22-duelo-1v1-etapa-1.md), tarefas 1 a 10: roda só na máquina do dono, com `npm run dev:duelo`. Banco na Cloudflare, master e publicação (tarefa 11) pedem OK dele, um a um.
+**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída e aprovada pelo dono em 2026-12-22 ("Divertido, segue"). Etapa 1 construída no mesmo dia no branch `claude/duelo-1v1-16968e` pelo plano [`2026-12-22-duelo-1v1-etapa-1.md`](../plans/2026-12-22-duelo-1v1-etapa-1.md), tarefas 1 a 10, e aprovada pelo dono em 2026-12-22: roda só na máquina dele, com `npm run dev:duelo`. Banco na Cloudflare, master e publicação (tarefa 11) pedem OK dele, um a um.
 
 Marcação usada neste documento: **[dono]** = escolhido pelo dono na conversa; **[proposta]** = decisão minha, apresentada ou não, aceita pelo dono ao aprovar o documento; **[construtor]** = quem implementar decide.
 
