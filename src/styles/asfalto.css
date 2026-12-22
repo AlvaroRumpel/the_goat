@@ -149,6 +149,10 @@
 .dock::before { content: ''; position: absolute; inset: auto 0 100%; height: 20px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
 .screen:has(> .dock) { padding-bottom: var(--ad-h); }
 .dock__note { text-align: center; }
+/* o que recebe foco rola para cima do botão preso, em vez de ficar escondido atrás dele */
+.screen:has(> .dock) > :not(.dock) :is(button, input) { scroll-margin-bottom: calc(170px + var(--ad-h)); }
+/* teclado aberto num navegador que encolhe a página: o botão solta e deixa o campo à vista */
+@media (max-height: 450px) and (max-width: 559px) { .dock { position: static; } }
 
 /* --- resultado do jogo --- */
 .over__grid { display: grid; grid-template: auto auto auto / 1fr 150px; column-gap: 12px; padding-bottom: 20px; }
@@ -184,17 +188,19 @@
 .setup__top { padding: 18px 0 10px; }
 .setup__top b { color: var(--text); }
 .setup__title { margin-bottom: 12px; text-wrap: balance; }
-.setup__modes { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; }
-.setup__modes .card { padding: 10px 14px; text-align: left; line-height: 1.3; }
+.setup__modes { display: flex; flex-direction: column; gap: 8px; }
+.setup__modes + .mono-label { padding: 10px 0 14px; text-align: center; }
+.setup__modes .card { padding: 8px 14px; text-align: left; line-height: 1.3; }
 .setup__modes b { font-size: 20px; }
 .setup__lines { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .setup__lines > span { padding-left: 14px; text-indent: -14px; }
 .setup__lines > span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 3px 2px 4px 2px; background: currentColor; }
-.setup__stage { height: clamp(180px, calc(100dvh - var(--ad-h) - 400px), 380px); overflow: hidden; border-bottom: 4px solid var(--text); }
+.setup__stage { display: flex; justify-content: center; height: clamp(180px, calc(100dvh - var(--ad-h) - 400px), 380px); overflow: hidden; border-bottom: 4px solid var(--text); }
 /* cortado no joelho: o número é o assunto */
-.setup__stage .fig { width: auto; height: 218%; margin: 0 auto; transform: translateY(-20%); }
+.setup__stage .fig { flex: none; width: auto; height: 218%; transform: translateY(-20%); }
 .setup__form { padding: 14px 0; }
 .setup__input { display: block; width: 100%; min-height: 44px; border: none; border-bottom: 3px solid var(--text); border-radius: 0; background: none; font-size: 26px; font-weight: 700; }
+.setup__row + .setup__input { margin-top: 10px; }
 .setup__press { min-height: 23px; margin: 4px 0 8px; overflow-wrap: anywhere; }
 .setup__nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-top: 8px; }
 .setup__nums .card { min-height: 48px; font-size: 22px; font-weight: 700; }
@@ -203,7 +209,7 @@
 .pick__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-top: 14px; border-bottom: 4px solid var(--text); }
 .pick__top h1 { line-height: 1; }
 .pick__top h1 span { display: block; }
-.pick__num { font-size: 104px; line-height: 0.95; }
+.pick__num { font-size: clamp(76px, calc((100vw - 200px) / 2.05), 104px); line-height: 0.95; }
 .pick__word { font-size: 24px; }
 .pick__me { flex: none; width: 150px; height: 176px; overflow: hidden; }
 .pick__me .fig { height: 218%; margin-left: -66px; transform: translateY(-20%); }
@@ -288,6 +294,7 @@
   .play svg { height: 36px; }
   .retire__court { display: none; }
   .dock { flex-direction: row; }
+  .screen:has(> .dock) > :not(.dock) :is(button, input) { scroll-margin-bottom: calc(100px + var(--ad-h)); }
   .dock .btn { min-height: 48px; font-size: 18px; }
 }
 @media (min-width: 900px), (max-height: 480px) and (min-width: 560px) {

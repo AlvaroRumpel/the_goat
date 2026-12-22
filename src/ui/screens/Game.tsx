@@ -176,7 +176,7 @@ function MomentPanel({ state, dispatch }: Props) {
                 const done = pending.outcomes[i]
                 const how = done ? (done.delta > 0 ? 'moment-card--ok' : 'moment-card--bad') : i === pending.momentIndex ? 'moment-card--now' : ''
                 return (
-                  <div key={m.id} className={`moment-card ${how}`}>
+                  <div key={m.id} className={`moment-card ${how}`} aria-current={!done && i === pending.momentIndex ? 'step' : undefined}>
                     <i aria-hidden="true" />
                     <span>{t(lang, 'moment.' + m.id + '.label')}</span>
                     {/* I-2: delta vem ponderado por 3/n (fracionário pra n != 3, e sujo de
@@ -266,7 +266,7 @@ function SeriesScreen({ state, dispatch }: Props) {
           {t(lang, 'series.play', { n: gameNumber })}
         </button>
         <button type="button" className="btn btn--outline" onClick={() => dispatch({ type: 'SKIP_SERIES' })}>
-          {t(lang, 'series.sim', { n: gameNumber })}
+          {t(lang, 'series.sim')}
         </button>
       </div>
     </div>

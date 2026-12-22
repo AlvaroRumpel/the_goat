@@ -1,6 +1,6 @@
 /* The GOAT — base styles (tema Asfalto). Mobile-first; desktop layers on top. */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Rubik+Spray+Paint&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%C3%80%C3%81%C3%82%C3%83%C3%87%C3%89%C3%8A%C3%8D%C3%93%C3%94%C3%95%C3%9A%20%C2%AA-.%27%3F&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik+Spray+Paint&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%C3%80%C3%81%C3%82%C3%83%C3%87%C3%89%C3%8A%C3%8D%C3%93%C3%94%C3%95%C3%9A%20%C2%AA-.%27%3F%23&display=swap');
 
 * {
   margin: 0;
@@ -99,12 +99,8 @@ select {
 }
 
 /* filetes */
-.rule {
-  height: 2px;
-  border: none;
-  background: var(--line-soft);
-}
 .rule--double {
+  border: none;
   height: 3px;
   background: var(--text);
 }
@@ -144,10 +140,6 @@ select {
 .strip {
   margin: 0 -22px;
   padding: 11px 22px;
-}
-.strip--ink {
-  --bg: var(--surface);
-  background: var(--surface);
 }
 
 /* o que deu certo é cheio; o que deu errado é só contorno, com ✕ */
@@ -223,9 +215,6 @@ select {
 .bar__fill--bad {
   background: none;
   box-shadow: inset 0 0 0 2px var(--text);
-}
-.bar__fill--dim {
-  background: var(--text-dim);
 }
 
 /* cartão que se escolhe: contorno de giz; escolhido, junto de .on-chalk, fica cheio */
@@ -485,6 +474,13 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
   .game-decision:not(.mg-frame) { grid-area: 1 / 2 / 4 / 3; align-self: start; padding-top: 0; border: 0; }
   .game-option { min-height: 50px; }
 }
+/* deitado, os lances terminam no pé da tela mesmo quando a coluna das opções é mais alta */
+@media (max-height: 480px) and (min-width: 560px) {
+  .game-score { grid-area: 1 / 1; }
+  .game-moments { grid-area: 2 / 1; }
+  .game-feed { grid-area: 3 / 1; }
+  .game-layout:not(:has(.mg-frame)) { flex: none; height: calc(100dvh - 58px - var(--ad-h)); grid-template-rows: auto auto minmax(0, 1fr); }
+}
 @media (min-width: 900px) {
   .screen.game { padding-bottom: calc(24px + var(--ad-h)); }
   .game-layout { grid-template: auto 1fr auto / minmax(0, 1fr) 460px; }
@@ -506,7 +502,7 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
   .game-desktop-hint { display: block; grid-area: 3 / 1; padding-top: 10px; }
 }
 
-/* aposentadoria (3c) — papel de carta, sem spray */
+/* aposentadoria: curva de overall */
 .retire-decline {
   display: flex;
   align-items: flex-end;

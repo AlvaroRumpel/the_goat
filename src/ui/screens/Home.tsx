@@ -35,8 +35,7 @@ export function Home({ state, dispatch }: Props) {
             <p className="home__save">
               {t(lang, 'home.inProgress')}
               <b>{t(lang, 'home.savelineId', {
-                name: shortName(career),
-                number: career.number ?? '—',
+                name: shortName(career) + (career.number == null ? '' : ` · ${career.number}`),
                 n: career.seasons.length + 1,
                 team: currentOffer ? teamById(currentOffer.teamId).id.toUpperCase() : '—',
               })}</b>

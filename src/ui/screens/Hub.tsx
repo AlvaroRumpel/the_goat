@@ -36,7 +36,10 @@ export function Hub({ state, dispatch }: Props) {
     closeRef.current?.focus()
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') dispatch({ type: 'CLOSE_HUB' }) }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.querySelector<HTMLElement>('.topbar__link')?.focus({ preventScroll: true })
+    }
   }, [dispatch])
   const finished = state.phase === 'seasonResult' || state.phase === 'verdict'
 

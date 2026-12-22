@@ -26,7 +26,7 @@
 }
 
 /* Peça de giz: os mesmos papéis, invertidos. Texto, ícone e brasão dentro dela se ajustam sozinhos. */
-.on-chalk, .strip--red {
+.on-chalk {
   --bg: #F4F1E8;
   --text: #17181B;
   --text-dim: #45484F;

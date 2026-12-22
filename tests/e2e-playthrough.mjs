@@ -149,14 +149,14 @@ async function main() {
     //   seasonAdvance (6b): text "A TEMPORADA CORRE" (advance.title)
     //   gameResult (6a):    text "PLACAR FINAL" (result.final)
     //   keyGame/playoffGame (moment open): button "SIMULAR O RESTO DO JOGO" (game.simulate)
-    //   playoffGame (finals series screen): button /Simular o jogo/ (series.sim)
+    //   playoffGame (finals series screen): button /Simular o resto da série/ (series.sim)
     //   preseason:      text "NO QUE VOCÊ VAI TRABALHAR" (preseason.work)
     //   freeAgency:     text "O CONTRATO ACABOU" (fa.over) — checked BEFORE the
     //                   generic retire-button branch, since freeAgency can also
     //                   show its own `.btn--outline-red` "hang it up" button
     //   tradeDecision/eventDecision: .modal-veil present
     //   retireDecision: button.btn--outline-red present (pure retire screen)
-    //   seasonResult:   text "A TEMPORADA EM CINCO LINHAS" (result.lines)
+    //   seasonResult:   text "SUA TEMPORADA" (result.lines)
     //   verdict:        .verdict-screen present
     let seasons = 0
     let sawSeasonResultShot = false
@@ -167,7 +167,7 @@ async function main() {
     // Season 1 plays exactly one key game by deciding every moment (2-5, count varies
     // by game — see engine/moments.ts momentCount); every other key/playoff game (rest
     // of season 1, every later season, every playoff round, finals) is skipped via
-    // "Simular jogo" / "Simular o jogo {n}".
+    // "Simular jogo" / "Simular o resto da série".
     const MAX_SEASONS = 40 // hard safety cap against infinite loop
     let iterations = 0
     const MAX_ITERATIONS = 1000 // hard safety cap against a stuck sub-loop within one season
@@ -347,7 +347,7 @@ async function main() {
         continue
       }
 
-      const simulateSeriesBtn = page.locator('button', { hasText: /Simular o jogo/ })
+      const simulateSeriesBtn = page.locator('button', { hasText: /Simular o resto da série/ })
       if (await simulateSeriesBtn.count() > 0) {
         log('finals series screen: simulate rest of series')
         await simulateSeriesBtn.click()
@@ -388,7 +388,7 @@ async function main() {
         continue
       }
 
-      if (await page.locator('text=A TEMPORADA EM CINCO LINHAS').count() > 0) {
+      if (await page.locator('text=SUA TEMPORADA').count() > 0) {
         log(`seasonResult (season ${seasons}): advance`)
         if (!sawSeasonResultShot) {
           await page.screenshot({ path: `${SHOTS_DIR}/04-season-result.png` })
@@ -651,7 +651,7 @@ async function main() {
       }
 
       if (await rapidoPage.locator('text=Ver o balanço').count() > 0
-          || await rapidoPage.locator('text=A TEMPORADA EM CINCO LINHAS').count() > 0) {
+          || await rapidoPage.locator('text=SUA TEMPORADA').count() > 0) {
         rapidoReachedResult = true
         break
       }

@@ -29,17 +29,18 @@ export function SeasonResult({ state, dispatch }: Props) {
   const nextYear = year + 1
   const championTeam = teamById(outcome.championTeamId)
   const [view, setView] = useState<'ceremony' | 'balance'>('ceremony')
+  const none = t(lang, 'races.noneFinal')
   const mvpId = outcome.winners.mvp
-  const mvpName = mvpId === 'you' ? t(lang, 'races.you') : mvpId ? state.league!.players.find(p => p.id === mvpId)?.name ?? '—' : '—'
+  const mvpName = mvpId === 'you' ? t(lang, 'races.you') : mvpId ? state.league!.players.find(p => p.id === mvpId)?.name ?? none : none
   const mvpLine = mvpId === 'you'
     ? { ppg: season.ppg, rpg: season.rpg, apg: season.apg }
     : outcome.lines.find(l => l.playerId === mvpId) ?? { ppg: 0, rpg: 0, apg: 0 }
 
   const nameOf = (award: RaceAward): string => {
     const id = outcome.winners[award]
-    if (!id) return '—'
+    if (!id) return none
     if (id === 'you') return t(lang, 'races.you')
-    return state.league!.players.find(p => p.id === id)?.name ?? '—'
+    return state.league!.players.find(p => p.id === id)?.name ?? none
   }
 
   const highlightAwards = season.awards.filter(a => HIGHLIGHT_AWARDS.has(a))
@@ -68,7 +69,7 @@ export function SeasonResult({ state, dispatch }: Props) {
           <div className="card prize__mvp">
             <span className="mono-label">{t(lang, 'ceremony.mvpLabel')}</span>
             <b className={mvpId === 'you' ? 'is-you' : undefined}>{mvpName}</b>
-            <span>{t(lang, 'ceremony.line', { ppg: mvpLine.ppg, rpg: mvpLine.rpg, apg: mvpLine.apg })}</span>
+            {mvpId && <span>{t(lang, 'ceremony.line', { ppg: mvpLine.ppg, rpg: mvpLine.rpg, apg: mvpLine.apg })}</span>}
           </div>
 
           <div>

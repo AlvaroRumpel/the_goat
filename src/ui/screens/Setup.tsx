@@ -25,6 +25,9 @@ function IdentityStep({ state, dispatch }: Props) {
   const [name, setName] = useState('')
   const [number, setNumber] = useState<number | null>(null)
   const [typing, setTyping] = useState(false)
+  // o traço de giz só na chegada: trocar ou apagar o número não redesenha o boneco
+  const [drawn, setDrawn] = useState(false)
+  const pick = (n: number | null) => { setNumber(n); setDrawn(true) }
 
   const trimmed = name.trim()
   const lastName = trimmed.split(/\s+/).at(-1) ?? ''
@@ -41,7 +44,7 @@ function IdentityStep({ state, dispatch }: Props) {
 
       <div className="setup__me">
         <div className="setup__stage">
-          <Figure spec={me} draw={number === null} />
+          <Figure spec={me} draw={!drawn} />
         </div>
         <div className="setup__form">
           <label className="mono-label" htmlFor="setup-name">{t(lang, 'setup.nameLabel')}</label>
@@ -65,16 +68,16 @@ function IdentityStep({ state, dispatch }: Props) {
               value={number ?? ''}
               onChange={e => {
                 const v = e.target.value
-                if (v === '') { setNumber(null); return }
+                if (v === '') { pick(null); return }
                 const n = Math.trunc(Number(v))
                 if (Number.isNaN(n)) return
-                setNumber(Math.min(99, Math.max(0, n)))
+                pick(Math.min(99, Math.max(0, n)))
               }}
             />
           ) : (
             <div className="setup__nums">
               {NUMBER_SUGGESTIONS.map(n => (
-                <button key={n} type="button" aria-pressed={n === number} className={n === number ? 'card on-chalk' : 'card'} onClick={() => setNumber(n)}>
+                <button key={n} type="button" aria-pressed={n === number} className={n === number ? 'card on-chalk' : 'card'} onClick={() => pick(n)}>
                   {String(n).padStart(2, '0')}
                 </button>
               ))}
@@ -130,12 +133,12 @@ function ModeStep({ state, dispatch }: Props) {
           )
         })}
       </div>
+      <div className="mono-label">{t(lang, 'setup.modeNote')}</div>
 
       <div className="dock">
         <button type="button" className="btn btn--ink" onClick={() => dispatch({ type: 'SET_MODE', mode: sel })}>
           {t(lang, 'setup.continue')}
         </button>
-        <div className="mono-label dock__note">{t(lang, 'setup.modeNote')}</div>
       </div>
     </div>
   )

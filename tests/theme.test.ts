@@ -64,13 +64,13 @@ test('cor só mora em tokens.css, no boneco e no cartão', () => {
   expect(soltas).toEqual([])
 })
 
-// O fundo da peça de giz vem de .on-chalk/.strip--red; outra classe no mesmo elemento não pode cobri-lo
+// O fundo da peça de giz vem de .on-chalk; outra classe no mesmo elemento não pode cobri-lo
 // com uma cor que o giz não inverte (texto escuro no escuro).
 test('peça de giz não perde o fundo claro para outra classe', () => {
   const css = ler('src/styles/base.css') + ler('src/styles/asfalto.css')
   const inverte = Object.keys(giz)
-  const ruins = globSync('src/**/*.tsx').flatMap(f => [...ler(f).matchAll(/['"]([\w -]*\b(?:on-chalk|strip--red)\b[\w -]*)['"]/g)]
-    .flatMap(m => m[1].split(' ').filter(c => c !== 'on-chalk' && c !== 'strip--red'))
+  const ruins = globSync('src/**/*.tsx').flatMap(f => [...ler(f).matchAll(/['"]([\w -]*\bon-chalk\b[\w -]*)['"]/g)]
+    .flatMap(m => m[1].split(' ').filter(c => c !== 'on-chalk'))
     .filter(c => [...css.matchAll(new RegExp(`(?:^|\\n)\\.${c} \\{([^}]*)\\}`, 'g'))]
       .some(r => [...r[1].matchAll(/background(?:-color)?: var\(--([\w-]+)\)/g)].some(v => !inverte.includes(v[1]))))
     .map(c => `${f} .${c}`))

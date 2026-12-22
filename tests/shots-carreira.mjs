@@ -79,13 +79,15 @@ if (!existsSync(SAVES)) {
 }
 const saves = JSON.parse(readFileSync(SAVES, 'utf8'))
 const save = saves.jogo
+// primeiro jogo da carreira: a dica de como jogar ocupa a coluna das opções
+if (args.includes('primeiro')) { save.career.seasons = []; save.keyGameResults = [] }
 if (final) {
   // só para medir a tela: cinco momentos e o cabeçalho mais comprido que existe
   const [first] = save.pendingGame.moments
   const at = [2, 14, 26, 38.2, 47.65], ids = ['openTone', 'q2tactic', 'q3swing', 'q4pressure', 'clutch']
   save.pendingGame.moments = ids.map((id, i) => ({ ...first, id, at: at[i], situationKey: `moment.${id}.s2` }))
   save.pendingGame.context = { ...save.pendingGame.context, kind: 'finals', gameNumber: 7 }
-  save.pendingPlayoffs = { bracket: { round: 3 }, seriesUs: 3, seriesThem: 3, opponentTeamId: save.pendingGame.context.opponentTeamId, lastSeriesOpponentId: 'den', finalOffer: save.currentOffer }
+  save.pendingPlayoffs = { bracket: { round: 3 }, seriesUs: 3, seriesThem: 3, opponentTeamId: save.pendingGame.context.opponentTeamId, lastSeriesOpponentId: 'den', iconics: [], finalOffer: save.currentOffer }
   save.phase = 'playoffGame'
 }
 
@@ -93,7 +95,7 @@ const run = async id => {
   const [w, h] = id.split('-')[0].split('x').map(Number), ad = id.endsWith('-ad') ? 60 : 0
   const page = await open(w, h)
   await page.evaluate(s => localStorage.setItem('thegoat:v7', s), JSON.stringify(save))
-  await page.reload()
+  await page.reload({ waitUntil: 'domcontentloaded' })
   if (ad) await page.addStyleTag({ content: `:root { --ad-h: ${ad}px !important; }` })
   await page.evaluate(() => document.fonts.ready)
   await page.locator('.btn--primary').first().click()
@@ -111,6 +113,8 @@ const run = async id => {
     if (i === 0 || i === moments - 1) await shot(i ? '3-ultimo' : '2-escolha')
     const over = await page.locator('.game-option').last().evaluate(o => o.getBoundingClientRect().bottom + scrollY) - (h - ad)
     if (over > 0) problems.push(`${id} momento ${i + 1}: última opção ${Math.round(over)}px abaixo da tela`)
+    const feed = await page.locator('.game-play').last().evaluate(o => o.getBoundingClientRect().bottom + scrollY) - (h - ad)
+    if (feed > 0) problems.push(`${id} momento ${i + 1}: último lance ${Math.round(feed)}px abaixo da tela`)
     await page.locator('.game-option').nth(i % 2).click()
     await page.waitForTimeout(400)
     if (i === 0) await shot('2b-desfecho')
@@ -124,7 +128,7 @@ const screens = async ([id, names]) => {
   const page = await open(w, h)
   for (const name of names) {
     await page.evaluate(s => localStorage.setItem('thegoat:v7', s), JSON.stringify(saves[name]))
-    await page.reload()
+    await page.reload({ waitUntil: 'domcontentloaded' })
     if (ad) await page.addStyleTag({ content: `:root { --ad-h: ${ad}px !important; }` })
     if (name === 'modo') await page.locator('.btn--ink').first().click()
     else if (name === 'identidade') { await page.locator('.btn--ink').first().click(); await page.locator('.btn--ink').first().click() }
@@ -140,6 +144,26 @@ const screens = async ([id, names]) => {
       })
       if (m.wide > 0) problems.push(`${id} ${n}: passa ${m.wide}px da largura (${m.who})`)
       if (m.btn > h - ad) problems.push(`${id} ${n}: botão principal ${m.btn - h + ad}px abaixo da tela`)
+      // boneco no meio do palco, e nada que recebe o foco do teclado fica escondido atrás do botão preso
+      const bad = await page.evaluate(() => {
+        const out = [], mid = e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2 }
+        const stage = document.querySelector('.setup__stage')
+        if (stage) { const d = Math.round(mid(stage.firstElementChild) - mid(stage)); if (Math.abs(d) > 2) out.push(`boneco ${d}px fora do centro`) }
+        const me = document.querySelector('.pick__me')?.getBoundingClientRect(), line = document.querySelector('.offers')?.getBoundingClientRect()
+        if (me && me.right > line.right + 1) out.push(`boneco ${Math.round(me.right - line.right)}px fora da margem`)
+        const dock = document.querySelector('.dock')
+        if (dock && !document.querySelector('.hub')) {
+          for (const e of document.querySelectorAll('.screen :is(button, input, a)')) {
+            if (dock.contains(e)) continue
+            scrollTo(0, 0); e.focus()
+            const under = Math.round(e.getBoundingClientRect().bottom - dock.getBoundingClientRect().top)
+            if (under > 0) out.push(`foco ${under}px atrás do botão: ${e.textContent.slice(0, 20) || e.id}`)
+          }
+          document.activeElement.blur(); scrollTo(0, 0)
+        }
+        return out
+      })
+      problems.push(...bad.map(b => `${id} ${n}: ${b}`))
       if (m.alt > 0) await page.screenshot({ path: `${OUT}/c-${lang}-${id}-${n}-inteira${off ? '-off' : ''}.png`, fullPage: true })
     }
     if (name === 'identidade') { await page.fill('#setup-name', 'Giannis Antetokounmpo'); await page.locator('button.card').nth(2).click() }
@@ -157,7 +181,7 @@ const jobs = args.some(a => a.startsWith('telas'))
   ? ids.flatMap(id => [0, 1, 2].map(k => () => screens([id, list.filter((_, i) => i % 3 === k)])).slice(0, list.length))
   : ids.map(id => () => run(id))
 // poucas por vez: com a máquina cheia o relógio de 8 s vence antes da foto
-await Promise.all(Array.from({ length: args.some(a => a.startsWith('telas')) ? 4 : 3 }, async () => {
+await Promise.all(Array.from({ length: args.some(a => a.startsWith('telas')) ? 3 : 2 }, async () => {
   while (jobs.length) {
     const job = jobs.shift()
     // com várias abas grandes o Edge às vezes derruba uma: repete uma vez, avisando
