@@ -221,7 +221,7 @@ function MomentPanel({ state, dispatch }: Props) {
             </div>
           </div>
 
-          {arcade && <ArcadePanel state={state} dispatch={dispatch} active={reveal.done && !!moment} />}
+          {arcade && <ArcadePanel state={state} dispatch={dispatch} active={reveal.done && !!moment} board={{ us, them, ourId, oppId, clock }} />}
           {!arcade && reveal.done && moment && (
             <div className="game-decision">
               {firstGame && (

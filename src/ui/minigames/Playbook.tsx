@@ -12,11 +12,15 @@ import {
 } from '../../engine/minigames/playbook'
 import { ageMultiplier } from '../../engine/season'
 import { FreeThrows } from './FreeThrows'
-import { BASKET, COURT_LAYERS, D, MAG_FILTER, S, W } from './Court'
-import { fmt1 } from './fmt'
+import { Dust, type DustHandle } from '../components/Dust'
+import { ballSvg } from '../figure/rig'
+import { BASKET, COURT_LAYERS, D, S, W } from './Court'
+import { Head } from './Head'
+import { fracIn } from './shotScene'
+import { fmt1, surname } from './fmt'
 
-// JOGADA (prancheta) — meia-quadra top-down em SVG, cesta no topo, madeira sépia e ímãs com
-// sombra (spec §8, "Direção 2 · Plano refinado"). O engine (playbook.ts) é a verdade: aqui só
+// JOGADA (prancheta) — meia-quadra vista de cima em SVG, cesta no topo: vocês são círculos
+// laranja numerados, eles são X azul-claro, rotas a giz. O engine (playbook.ts) é a verdade: aqui só
 // entram desenho de rotas, ações ao vivo, o laço de 20Hz e o desfecho, que OBEDECE `outcome`.
 // Fases: read (2s) → draw (sem relógio) → run (12s, pausa é fase de desenho: só RODAR retoma) →
 // shooting/turnover/done. Rebote ofensivo é resolvido na hora dentro de shoot, sem barra.
@@ -30,7 +34,8 @@ const MAX_PTS = 6                              // o engine corta em 6 (setRoute)
 const HEAD_MS = 800                            // manchete
 const SHOT_MS = 500                            // bola até o aro
 const OVERLAY_MS = 800                         // desfecho por cima
-const R_US = 56, R_THEM = 52, R_HIT = 90
+const R_US = 70, X_THEM = 42, R_HIT = 90, BALL_OFF = 52
+const BALL = { __html: ballSvg(32) }
 const BOUNCE_MS = 300                          // rebote: do aro até quem pegou
 const PASS_WHENS: PassWhen[] = ['early', 'mid', 'late']
 
@@ -43,6 +48,9 @@ const SHOT_HEAD: Record<string, string> = {
   mgLayup: 'mg.type.layup', mgDunk: 'mg.type.dunk', mgMid: 'mg.type.mid',
   mgThree: 'mg.type.three', mgAssist: 'mg.type.assist',
 }
+
+// perdeu a bola = contorno e ✕; anúncio do arremesso = neutro (ainda não se sabe); o resto é a favor
+const headTone = (key: string) => Object.values(TURN_HEAD).includes(key) ? ' mg-shout--bad' : key.startsWith('mg.pb.head.') ? '' : ' mg-shout--calm'
 
 function ballPos(s: PlaybookState): Pos {
   const f = s.ball.flying
@@ -82,6 +90,7 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
   const ref = useRef(st)
   const undoRef = useRef<PlaybookState[]>([])
   const svgRef = useRef<SVGSVGElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null), dust = useRef<DustHandle>(null)
   const resolved = useRef(false)
   const [heads, setHeads] = useState<string[]>([])
   const [draft, setDraft] = useState<{ idx: number; pts: Pos[]; cur: Pos } | null>(null)
@@ -137,6 +146,10 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
     const id = setTimeout(() => setRb(rb === 'rim' ? 'bounce' : null), rb === 'rim' ? SHOT_MS : BOUNCE_MS)
     return () => clearTimeout(id)
   }, [rb])
+
+  // cesta: poeira no aro
+  const scored = landed && !!outcome?.success
+  useEffect(() => { if (scored) dust.current?.burst(...fracIn(svgRef.current, stageRef.current, BASKET.x, BASKET.y), 50) }, [scored])
 
   // ---------- manchete: fila de 0.8s ----------
   useEffect(() => {
@@ -275,7 +288,7 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
   }
 
   // falta puxada: os lances livres decidem a quality antes do despacho
-  if (foulPending && ftReady && !ftDone) return <FreeThrows lang={lang} build={build} age={age} onDone={onFreeThrows} />
+  if (foulPending && ftReady && !ftDone) return <FreeThrows lang={lang} build={build} age={age} number={number} onDone={onFreeThrows} />
 
   // ---------- render ----------
   const phase = st.phase
@@ -287,7 +300,6 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
   const holder = st.ball.holder
   const opt = shotOptionFor(st)
   const open = st.ball.flying ? 0 : openness(st, holder)
-  const phaseKey = phase === 'read' ? 'read' : phase === 'draw' ? 'draw' : paused ? 'paused' : 'run'
   const ball = ballPos(st)
 
   // bola no arremesso: vai ao aro em 500ms; depois obedece `outcome` (entra / quica pra fora)
@@ -299,8 +311,8 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
     if (landed && outcome && !outcome.success) { ballAt = { x: BASKET.x + 140, y: BASKET.y + 260 }; ballCls += ' mg-pb__ball--bounce' }
     else if (landed && outcome?.success) ballAt = { x: BASKET.x, y: BASKET.y + 40 }
   } else if (rb === 'rim') { ballAt = { x: BASKET.x, y: BASKET.y }; ballCls += ' mg-pb__ball--shot' }
-  else if (rb === 'bounce') { ballAt = { x: ballAt.x + 30, y: ballAt.y - 30 }; ballCls += ' mg-pb__ball--bounce' }
-  else if (!st.ball.flying) ballAt = { x: ballAt.x + 30, y: ballAt.y - 30 }
+  else if (rb === 'bounce') { ballAt = { x: ballAt.x + BALL_OFF, y: ballAt.y - BALL_OFF }; ballCls += ' mg-pb__ball--bounce' }
+  else if (!st.ball.flying) ballAt = { x: ballAt.x + BALL_OFF, y: ballAt.y - BALL_OFF }
   const pp = st.plannedPass ? { a: st.attackers[holder], b: st.attackers[st.plannedPass.to] } : null
   const hintKey = passPick === 'pick' ? 'mg.pb.passHint' : typeof passPick === 'number' ? 'mg.pb.passWhen' : paused ? 'mg.pb.pauseHint' : 'mg.pb.drawHint'
 
@@ -316,25 +328,21 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
 
   return (
     <div className="mg mg-pb">
-      <div className="mg-pb__top">
-        <span className="mono-label mono-label--red">{t(lang, 'mg.pb.phase.' + phaseKey)}</span>
-        {!drawing && (
-          <span className={'mg-pb__clock' + (st.clock < 3 ? ' mg-pb__clock--low' : '')}>
-            <span className="mg-pb__clock-label">{t(lang, 'mg.clock')}</span> {fmt1(lang, st.clock)}
-          </span>
+      <Head kind="playbook" lang={lang}>
+        {drawing ? <span className="mg-pb__phase">{t(lang, 'mg.pb.phase.' + phase)}</span> : (
+          <div className="mg-pb__top">
+            <span className={'mg-pb__clock' + (st.clock < 3 ? ' mg-pb__clock--low' : '')}>{t(lang, 'mg.clock')} <b>{fmt1(lang, st.clock)}</b></span>
+            <span className="mg-pb__open">{t(lang, 'mg.openness')}
+              <span className="bar"><span className={'bar__fill' + (open < 0.35 ? ' bar__fill--bad' : '')} style={{ width: `${Math.round(open * 100)}%` }} /></span>
+            </span>
+          </div>
         )}
-        {!drawing && (
-          <span className="mg-pb__open">
-            <span className="mg-pb__open-label">{t(lang, 'mg.openness')}</span>
-            <span className="bar"><span className={'bar__fill' + (open < 0.35 ? ' bar__fill--bad' : '')} style={{ width: `${Math.round(open * 100)}%` }} /></span>
-          </span>
-        )}
-      </div>
+      </Head>
 
-      <div className="mg-pb__stage">
-        <svg ref={svgRef} className="mg-pb__board" viewBox={`0 0 ${W} ${D}`}
+      <div className="mg-pb__stage" ref={stageRef}>
+        <svg ref={svgRef} className="mg-pb__board" viewBox={`0 0 ${W} ${D}`} preserveAspectRatio="xMidYMin meet"
           onPointerDown={onBoardDown} onPointerMove={onBoardMove} onPointerUp={onBoardUp} onPointerCancel={onBoardCancel}>
-          {MAG_FILTER}
+          <defs><marker id="pb-seta" markerWidth="4" markerHeight="4" refX="1.5" refY="2" orient="auto"><path d="M0 0L4 2L0 4Z" className="mg-pb__arrow" /></marker></defs>
           {COURT_LAYERS}
 
           <g className="mg-pb__routes">
@@ -343,7 +351,7 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
               const m = r.screen ? screenMark(r.points) : null
               return (
                 <g key={i}>
-                  <path d={pathOf(r.points)} className="mg-pb__route" />
+                  <path d={pathOf(r.points)} className="mg-pb__route" markerEnd={m ? undefined : 'url(#pb-seta)'} />
                   {m && <line x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} className="mg-pb__screen" />}
                 </g>
               )
@@ -360,27 +368,25 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
           </g>
 
           {st.defenders.map((d, i) => (
-            <g key={i} className="mg-pb__them">
-              <circle cx={d.x * S} cy={d.y * S} r={R_THEM} className="mg-pb__mag mg-pb__mag--them" filter="url(#pb-mag)" />
-              <text x={d.x * S} y={d.y * S + 14} className="mg-pb__num mg-pb__num--them">{(five[i].id.charCodeAt(five[i].id.length - 1) * 7) % 45}</text>
-              <text x={d.x * S} y={d.y * S + R_THEM + 40} className="mg-pb__tag">{five[i].short}</text>
-            </g>
+            <path key={i} className="mg-pb__them" transform={`translate(${d.x * S} ${d.y * S})`}
+              d={`M${-X_THEM} ${-X_THEM}L${X_THEM} ${X_THEM}M${X_THEM} ${-X_THEM}L${-X_THEM} ${X_THEM}`} />
           ))}
 
           {st.attackers.map((p, i) => (
             <g key={i} className={'mg-pb__us' + (phase === 'read' ? '' : ' mg-pb__us--live')}
               onPointerDown={phase === 'read' ? undefined : onMagnet(i)}>
               {phase !== 'read' && <circle cx={p.x * S} cy={p.y * S} r={R_HIT} className="mg-pb__hit" />}
-              <circle cx={p.x * S} cy={p.y * S} r={R_US} filter="url(#pb-mag)"
+              <circle cx={p.x * S} cy={p.y * S} r={R_US}
                 className={'mg-pb__mag' + (i === holder ? ' mg-pb__mag--holder' : '')} />
-              <text x={p.x * S} y={p.y * S + 15} className="mg-pb__num">{i === st.you ? (number ?? '★') : mates[i - 1].number}</text>
-              <text x={p.x * S} y={p.y * S + R_US + 40} className="mg-pb__tag">{i === st.you ? t(lang, 'mg.you') : mates[i - 1].short}</text>
+              <text x={p.x * S} y={p.y * S + 22} className="mg-pb__num">{i === st.you ? (number ?? '★') : mates[i - 1].number}</text>
+              <text x={p.x * S} y={p.y * S + R_US + 54} className="mg-pb__tag">{i === st.you ? t(lang, 'mg.you') : surname(mates[i - 1].name)}</text>
             </g>
           ))}
 
-          <circle className={ballCls} r={26} style={{ transform: `translate(${ballAt.x}px, ${ballAt.y}px)` }} />
+          <g className={ballCls} style={{ transform: `translate(${ballAt.x}px, ${ballAt.y}px)` }} dangerouslySetInnerHTML={BALL} />
         </svg>
-        {heads[0] && <div className="mg-headline">{t(lang, heads[0])}</div>}
+        <Dust ref={dust} />
+        {heads[0] && <div className={'mg-shout mg-shout--over' + headTone(heads[0])}>{t(lang, heads[0])}</div>}
       </div>
 
       {(drawing || paused) && (
@@ -389,7 +395,7 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
           {typeof passPick === 'number' ? (
             <div className="mg-row">
               {PASS_WHENS.map(w => (
-                <button key={w} type="button" className="mg-btn mg-btn--warm" onClick={() => plan(w)}>{t(lang, 'mg.pb.pass.' + w)}</button>
+                <button key={w} type="button" className="mg-btn" onClick={() => plan(w)}>{t(lang, 'mg.pb.pass.' + w)}</button>
               ))}
             </div>
           ) : drawing && (
@@ -404,14 +410,14 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
           )}
           <div className="mg-row">
             {st.plannedPass ? (
-              <button type="button" className="mg-btn mg-pb__armed" onClick={() => { snapshot(); act(s => planPass(s, null)) }}>{t(lang, 'mg.pb.act.planCancel')}</button>
+              <button type="button" className="mg-btn mg-btn--on" onClick={() => { snapshot(); act(s => planPass(s, null)) }}>{t(lang, 'mg.pb.act.planCancel')}</button>
             ) : (
-              <button type="button" className={'mg-btn' + (passPick !== null ? ' mg-pb__armed' : '')} aria-pressed={passPick !== null} disabled={phase === 'read'}
+              <button type="button" className={'mg-btn' + (passPick !== null ? ' mg-btn--on' : '')} aria-pressed={passPick !== null} disabled={phase === 'read'}
                 onClick={() => setPassPick(p => p === null ? 'pick' : null)}>{t(lang, 'mg.pb.act.plan')}</button>
             )}
             <button type="button" className="mg-btn" disabled={phase === 'read'} onClick={clearRoutes}>{t(lang, 'mg.pb.clear')}</button>
             <button type="button" className="mg-btn" disabled={phase === 'read' || undoRef.current.length === 0} onClick={undo}>{t(lang, 'mg.pb.undo')}</button>
-            <button type="button" className="mg-btn mg-btn--red" disabled={phase === 'read'} onClick={() => { undoRef.current = []; setPassPick(null); act(startRun); setGo(true) }}>{t(lang, 'mg.pb.run')}</button>
+            <button type="button" className={'mg-btn' + (drawing ? ' mg-btn--red' : '')} disabled={phase === 'read'} onClick={() => { undoRef.current = []; setPassPick(null); act(startRun); setGo(true) }}>{t(lang, 'mg.pb.run')}</button>
           </div>
         </>
       )}
@@ -423,7 +429,7 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
               <button type="button" className="mg-btn" disabled={!live} onClick={() => act(s => feint(s, rng, input))}>{t(lang, 'mg.pb.act.feint')}</button>
               <button type="button" className="mg-btn" disabled={!live} onClick={() => act(callScreen)}>{t(lang, 'mg.pb.act.screen')}</button>
               <button type="button" className="mg-btn" disabled={!live} onClick={() => act(s => pumpFake(s, rng, input))}>{t(lang, 'mg.pb.act.pump')}</button>
-              <button type="button" className={'mg-btn' + (risky ? ' mg-pb__armed' : '')} aria-pressed={risky}
+              <button type="button" className={'mg-btn' + (risky ? ' mg-btn--on' : '')} aria-pressed={risky}
                 disabled={!live} onClick={() => setRisky(r => !r)}>{t(lang, 'mg.pb.act.risky')}</button>
             </div>
           )}
@@ -435,7 +441,7 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
                 {canDunk && <button type="button" className="mg-btn" disabled={!canShoot} onClick={() => act(s => shoot(s, rng, input, 'dunk'))}>{t(lang, 'mg.type.dunk')}</button>}
               </>
             ) : (
-              <button type="button" className={'mg-btn mg-btn--red' + (opt === 'mgThree' ? ' mg-btn--warm' : '')} disabled={!canShoot}
+              <button type="button" className="mg-btn mg-btn--red" disabled={!canShoot}
                 onClick={() => act(s => shoot(s, rng, input))}>
                 {t(lang, 'mg.shoot')}
                 <span className="mg-pb__btn-sub">{t(lang, opt === 'mgAssist' ? 'mg.type.assist' : opt === 'mgThree' ? 'mg.type.three' : 'mg.type.mid')}</span>
@@ -447,7 +453,7 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
 
       {res && (
         <div className={'mg-result' + (bad ? ' mg-result--bad' : '')}>
-          <span>{res[0]}</span>
+          <span className="mg-shout">{res[0]}</span>
           <span className="mg-result__sub">{res[1]}</span>
           <span className="mg-result__sub">{t(lang, SCHEME_SIGNAL[st.scheme])}</span>
         </div>

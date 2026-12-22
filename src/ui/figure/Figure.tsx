@@ -12,3 +12,13 @@ export function Figure({ spec, className = '', draw = false }: { spec: FigureSpe
     />
   )
 }
+
+/** O mesmo boneco dentro de um <svg> maior: pés em (x, y), `k` unidades da cena por unidade do boneco. */
+export function Man({ x, y, k, spec, className }: { x: number; y: number; k: number; spec: FigureSpec; className?: string }) {
+  const html = useMemo(() => figureSvg(spec), [spec])
+  return (
+    <g className={className} style={{ transform: `translate(${x}px, ${y}px) scale(${k})` }}>
+      <g transform="translate(-200 -470)" dangerouslySetInnerHTML={{ __html: html }} />
+    </g>
+  )
+}

@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode } from 'react'
 import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
-import { minigameFor, minigameSeed, type MinigameResult } from '../../engine/minigames'
-import { opponentStar } from '../../engine/minigames/common'
+import { minigameFor, minigameSeed, type MinigameKind, type MinigameResult } from '../../engine/minigames'
+import type { Lang } from '../../i18n'
+import { Figure } from '../figure/Figure'
+import type { FigureSpec } from '../figure/rig'
+import { Head } from './Head'
 import { PlaybookGame } from './Playbook'
 import { ShotGame } from './Shot'
 import { DefenseGame } from './Defense'
@@ -10,12 +13,26 @@ import { track } from '../analytics'
 
 const HOLD_MS = 1800   // faixa de desfecho (aparece a ~800ms na prancheta/muralha) fica visível ≥ 1s
 
+export interface Board { us: number; them: number; ourId: string; oppId: string; clock: string }
+
+/** Tela cheia do minigame: asfalto, placar e o que vier dentro. O laboratório usa a mesma. */
+export function MinigameFrame({ kind, board, className = '', children }: { kind: MinigameKind; board: Board; className?: string; children: ReactNode }) {
+  return (
+    <div className={`game-decision mg-frame mg-frame--${kind} ${className}`}>
+      <div className="mg-card mg-board">
+        <b>{board.ourId} {board.us}</b><span>{board.clock}</span><b className="mg-rival">{board.oppId} {board.them}</b>
+      </div>
+      {children}
+    </div>
+  )
+}
+
 // Painel de decisão do modo arcade: no lugar das 2-3 opções, o minigame do momento.
 // Fluxo: minigame chama onResolve → DECIDE_MOMENT (engine resolve com exec) → o painel
 // segura o MESMO minigame por HOLD_MS com `outcome` preenchido (animação do desfecho)
 // → solta. No último momento o reducer NÃO fecha o jogo (arcade segura em
 // momentIndex === moments.length); FINISH_GAME fecha depois da animação.
-export function ArcadePanel({ state, dispatch, active }: { state: GameState; dispatch: Dispatch<Action>; active: boolean }) {
+export function ArcadePanel({ state, dispatch, active, board }: { state: GameState; dispatch: Dispatch<Action>; active: boolean; board: Board }) {
   const lang = state.lang
   const pending = state.pendingGame!
   const [holding, setHolding] = useState<number | null>(null)
@@ -26,6 +43,9 @@ export function ArcadePanel({ state, dispatch, active }: { state: GameState; dis
   const holdMs = useRef(HOLD_MS)                                  // o minigame pode pedir mais (animação do voo)
   const seedRef = useRef<{ idx: number; seed: number } | null>(null)
   if (moment && seedRef.current?.idx !== idx) seedRef.current = { idx, seed: minigameSeed(state.seed, state.rngCalls) }
+  // placar do momento: congela enquanto o desfecho está na tela (atrás dele o jogo já andou)
+  const boardRef = useRef(board)
+  if (holding === null) boardRef.current = board
   const firstGame = state.career.seasons.length === 0 && state.keyGameResults.length === 0
   const lastMoment = pending.momentIndex >= pending.moments.length
 
@@ -58,25 +78,14 @@ export function ArcadePanel({ state, dispatch, active }: { state: GameState; dis
   if (holding === null && !active) return null
   const kind = minigameFor(moment)
   const Comp = kind === 'shot' ? ShotGame : kind === 'defense' ? DefenseGame : PlaybookGame
-  const star = opponentStar(state.league!, pending.context.opponentTeamId)
   // nada monta (relógio nenhum corre) antes do JOGAR
   const ready = readyIdx === idx || holding !== null
   return (
-    <div className="game-decision mg-frame">
-      {firstGame && (
-        <div className="hint" style={{ borderLeft: '4px solid var(--line-soft)', paddingLeft: 10 }}>
-          {t(lang, 'game.tutorialArcade')}
-        </div>
-      )}
-      <div className="mg-frame__head">
-        <span className="mono-label mono-label--red">{t(lang, 'mg.title.' + kind)}</span>
-        <span className="mono-label">{t(lang, 'moment.' + moment.id + '.label')}</span>
-        <span className="mono-label mg-frame__opp">{star.short} · {star.pos} · {star.ovr}</span>
-      </div>
-      <div style={{ fontSize: 17, lineHeight: 1.35 }}>{t(lang, moment.situationKey, moment.params)}</div>
-      <div className="mg-frame__hint">{t(lang, 'mg.hint.' + kind)}</div>
+    <MinigameFrame kind={kind} board={boardRef.current}>
       {!ready ? (
-        <ReadyCard kind={kind} lang={lang} onGo={() => setReadyIdx(idx)} />
+        <ReadyCard kind={kind} lang={lang} number={state.career.number} onGo={() => setReadyIdx(idx)}
+          label={t(lang, 'moment.' + moment.id + '.label')} situation={t(lang, moment.situationKey, moment.params)}
+          tutorial={firstGame ? t(lang, 'game.tutorialArcade') : null} />
       ) : (
         <Comp
           key={idx}
@@ -96,24 +105,38 @@ export function ArcadePanel({ state, dispatch, active }: { state: GameState; dis
       )}
       {holding === null && (
         <button type="button" onClick={() => dispatch({ type: 'SKIP_GAME' })}
-          className="mono-label" style={{ background: 'none', border: 0, color: 'var(--text-dim)', textAlign: 'center', cursor: 'pointer' }}>
+          className="mg-skip">
           {t(lang, 'game.simulate')}
         </button>
       )}
-    </div>
+    </MinigameFrame>
   )
 }
 
-// "Está pronto?": título, regras (uma linha por passo) e JOGAR. Só depois o minigame monta.
-function ReadyCard({ kind, lang, onGo }: { kind: string; lang: GameState['lang']; onGo(): void }) {
+const POSE: Record<MinigameKind, Omit<FigureSpec, 'num'>> = {
+  playbook: { pose: 'passing', era: '2020s', side: 'you', ball: true, sleeve: true, wrist: true },
+  shot: { pose: 'three', era: '2020s', side: 'you', ball: true, sleeve: true, wrist: true },
+  defense: { pose: 'contest', era: '2020s', side: 'you', back: true, wrist: true },
+}
+
+// "Está pronto?": a situação, as regras (uma linha por passo) e JOGAR, que nunca sai da tela.
+// Só depois o minigame monta.
+function ReadyCard({ kind, lang, number, label, situation, tutorial, onGo }: {
+  kind: MinigameKind; lang: Lang; number: number | null; label: string; situation: string; tutorial: string | null; onGo(): void
+}) {
   return (
     <div className="mg mg-ready">
-      <span className="mono-label mono-label--red">{t(lang, 'mg.ready.title')}</span>
-      <h2 className="mg-ready__title">{t(lang, 'mg.title.' + kind)}</h2>
-      <span className="mono-label">{t(lang, 'mg.ready.how')}</span>
+      <Head kind={kind} lang={lang} />
+      <div className="mg-ready__top">
+        <div><span className="mono-label mono-label--red">{label}</span><p>{situation}</p></div>
+        <Figure spec={{ ...POSE[kind], num: number ?? undefined }} draw />
+      </div>
+      <h3>{t(lang, 'mg.ready.how')}</h3>
+      <p>{t(lang, 'mg.hint.' + kind)}</p>
       <ol className="mg-ready__rules">
         {t(lang, 'mg.rules.' + kind).split('\n').map((line, i) => <li key={i}>{line}</li>)}
       </ol>
+      {tutorial && <p className="mg-ready__tip">{tutorial}</p>}
       <button type="button" className="mg-btn mg-btn--red mg-ready__go" onClick={onGo}>{t(lang, 'mg.ready.go')}</button>
     </div>
   )

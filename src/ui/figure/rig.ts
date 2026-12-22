@@ -5,10 +5,10 @@ import type { Era } from '../../engine/types'
 
 export const FIGURE_VIEWBOX = '0 -40 400 540'
 
-export type Pose = 'finishing' | 'handles' | 'three' | 'physical' | 'defense' | 'guard' | 'passing' | 'rebounding' | 'clutch'
+export type Pose = 'finishing' | 'handles' | 'three' | 'physical' | 'defense' | 'guard' | 'passing' | 'rebounding' | 'clutch' | 'contest'
 
 export interface FigureSpec {
-  pose: Pose
+  pose: Pose | PoseData
   era: Era
   side: 'you' | 'rival'
   num?: number
@@ -22,8 +22,8 @@ export interface FigureSpec {
   ball?: boolean
 }
 
-type Pt = readonly [number, number]
-interface Arm { e: Pt; w: Pt }                 // cotovelo, punho
+export type Pt = readonly [number, number]
+export interface Arm { e: Pt; w: Pt }                 // cotovelo, punho
 interface Leg { k: Pt; a: Pt; t: number }      // joelho, tornozelo, ângulo do pé
 export interface PoseData {
   head: Pt; tilt: number; neck: Pt; s1: Pt; s2: Pt; h1: Pt; h2: Pt
@@ -68,6 +68,22 @@ export const POSES: Record<Pose, PoseData> = {
   clutch: { head: [162, 132], tilt: -16, neck: [168, 163], s1: [146, 186], s2: [192, 174], h1: [184, 296], h2: [214, 288],
     far: { e: [240, 138], w: [226, 72] }, near: { e: [200, 132], w: [206, 62] },
     lf: { k: [296, 316], a: [326, 398], t: 12 }, ln: { k: [208, 384], a: [172, 458], t: 58 }, ball: [226, 26], hold: 'near' },
+  // guarda com a mão em cima (Muralha)
+  contest: { head: [204, 146], tilt: 0, neck: [202, 172], s1: [168, 190], s2: [238, 190], h1: [180, 300], h2: [224, 300],
+    far: { e: [284, 128], w: [292, 56] }, near: { e: [106, 214], w: [54, 172] },
+    lf: { k: [292, 372], a: [286, 462], t: 10 }, ln: { k: [112, 372], a: [118, 462], t: 170 }, ball: [0, 0], hold: null },
+}
+
+const UPPER = 68, FORE = 66, PALM = 34        // ombro→cotovelo, cotovelo→punho, punho→palma
+
+/** Braço que leva a palma até `palm`; além do alcance, aponta esticado. */
+export function armTo(s: Pt, palm: Pt): Arm {
+  const dx = palm[0] - s[0], dy = palm[1] - s[1], len = Math.hypot(dx, dy)
+  const [ux, uy] = len < 1 ? [0, -1] : [dx / len, dy / len]     // palma no ombro: braço dobrado para cima
+  const d = Math.min(UPPER + FORE - 1, Math.max(24, len - PALM))
+  const a = (UPPER * UPPER - FORE * FORE + d * d) / (2 * d)
+  const h = Math.sqrt(Math.max(0, UPPER * UPPER - a * a))
+  return { e: [s[0] + ux * a - uy * h, s[1] + uy * a + ux * h], w: [s[0] + ux * d, s[1] + uy * d] }
 }
 
 type Hair = 'curto' | 'lado' | 'raspada' | 'afro' | 'tranca' | 'degrade'
@@ -109,7 +125,7 @@ export function ballSvg(r: number) {
 
 export function figureSvg(spec: FigureSpec): string {
   const { pose, era, side, num, bulk = 1, hair = 0, back } = spec
-  const P = POSES[pose], E = ERA[era]
+  const P = typeof pose === 'string' ? POSES[pose] : pose, E = ERA[era]
   const line = side === 'rival' ? 'var(--rival)' : CHALK
   const kit = side === 'rival' ? BODY : 'var(--accent)'
   let i = 0

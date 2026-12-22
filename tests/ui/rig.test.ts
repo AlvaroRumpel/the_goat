@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import { POSES, figureSvg, type Pose } from '../../src/ui/figure/rig'
+import { POSES, armTo, figureSvg, type Pose } from '../../src/ui/figure/rig'
 import type { Era } from '../../src/engine/types'
 
 const ERAS: Era[] = ['50s', '60s', '70s', '80s', '90s', '2000s', '2010s', '2020s']
-const poses: Pose[] = ['finishing', 'handles', 'three', 'physical', 'defense', 'guard', 'passing', 'rebounding', 'clutch']
+const poses: Pose[] = ['finishing', 'handles', 'three', 'physical', 'defense', 'guard', 'passing', 'rebounding', 'clutch', 'contest']
 
-test('as nove poses existem', () => {
+test('as dez poses existem', () => {
   expect(Object.keys(POSES).sort()).toEqual([...poses].sort())
 })
 
@@ -33,4 +33,17 @@ test('laranja só no seu lado, azul só no adversário', () => {
   expect(seu).not.toContain('var(--rival)')
   expect(dele).toContain('var(--rival)')
   expect(dele).not.toContain('var(--accent)')
+})
+
+test('armTo leva a palma até o alvo, sem quebrar nem soltar do ombro', () => {
+  const s = [200, 180] as const
+  const dist = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  for (let g = 0; g < 360; g += 15) for (const r of [0, 10, 90, 150, 400]) {
+    const palm = [s[0] + r * Math.cos(g / 57.3), s[1] + r * Math.sin(g / 57.3)] as const
+    const { e, w } = armTo(s, palm)
+    expect([...e, ...w].every(Number.isFinite)).toBe(true)
+    expect(dist(s, e)).toBeCloseTo(68, 0)
+    expect(dist(e, w)).toBeCloseTo(66, 0)
+    if (r === 90 || r === 150) expect(dist(w, palm)).toBeCloseTo(34, 0)
+  }
 })

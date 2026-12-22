@@ -649,7 +649,8 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
 :root[data-motion="off"] .game-play { animation: none; }
 :root[data-motion="off"] .game-play--typing span:last-child::after { content: ''; }
 :root[data-motion="off"] .game-play--pending { animation: none; }
-.game-decision { --bg: var(--surface); background: var(--surface); margin: 0 -22px; margin-top: auto;
+.game-decision:not(.mg-frame) { --bg: var(--surface); background: var(--surface); }
+.game-decision { margin: 0 -22px; margin-top: auto;
   padding: 16px 22px calc(16px + var(--ad-h)); display: flex; flex-direction: column; gap: 12px; }
 .game-decision__options { display: flex; flex-direction: column; gap: 8px; }
 .clutch-timer { position: relative; height: 6px; background: var(--line-soft); margin: 0 0 10px; }
