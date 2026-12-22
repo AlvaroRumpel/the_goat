@@ -9,6 +9,7 @@ const ERAS: Era[] = ['50s', '60s', '70s', '80s', '90s', '2000s', '2010s', '2020s
 const NOMES: Record<Pose, string> = {
   finishing: 'Finalização', handles: 'Drible', three: 'Arremesso 3PT', physical: 'Físico', defense: 'Defesa',
   guard: 'Guarda', passing: 'Passe', rebounding: 'Rebote', clutch: 'Clutch', contest: 'Contestar',
+  cheer: 'Vitória', low: 'Derrota', stand: 'Parado',
 }
 
 export function LabFigures() {

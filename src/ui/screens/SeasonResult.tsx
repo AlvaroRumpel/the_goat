@@ -3,11 +3,11 @@ import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
 import { teamById } from '../../data/teams'
 import type { RaceAward } from '../../engine/types'
+import { nameSize } from '../draftView'
 import { CareerBar } from '../components/CareerBar'
-import { StandingsTop4, RaceBars, TrajectoryBars } from '../components/LeaguePanels'
-import { StatLine } from '../components/StatLine'
+import { Tally } from '../components/Tally'
+import { StandingsTop4, RaceRows, TrajectoryBars } from '../components/LeaguePanels'
 import { resultScoreText } from './Game'
-import { Icon } from '../components/Icon'
 import { AdSlot } from '../components/AdSlot'
 import { interstitialAt } from '../ads'
 
@@ -51,97 +51,83 @@ export function SeasonResult({ state, dispatch }: Props) {
       : null,
   ].filter(Boolean)
 
+  const run = t(lang, 'run.' + season.playoffRun)
+  const titles = state.career.seasons.filter(s => s.awards.includes('ring')).length
+
   if (view === 'ceremony') {
     return (
-      <div className="screen">
+      <div className="screen prize">
         <CareerBar state={state} dispatch={dispatch} heavy />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'center', textAlign: 'center', flex: 1, justifyContent: 'center' }}>
-          <div className="mono-label">{t(lang, 'ceremony.title')} · {year}</div>
-          <hr className="rule--double" style={{ width: '100%' }} />
-          <div className="mono-label mono-label--red">{t(lang, 'ceremony.mvpLabel')}</div>
-          <div className="mono-ring" style={{ width: 64, height: 64, fontSize: 20 }}>{mvpName.slice(0, 2).toUpperCase()}</div>
-          <div className="headline" style={{ fontSize: 40, color: 'var(--accent)' }}>{mvpName}</div>
-          <div className="mono">{t(lang, 'ceremony.line', { ppg: mvpLine.ppg, rpg: mvpLine.rpg, apg: mvpLine.apg })}</div>
-          {season.wonTitle && (
-            <div style={{ display: 'flex', gap: 6 }}>
-              {Array.from({ length: state.career.seasons.filter(s => s.awards.includes('ring')).length }).map((_, i) => (
-                <Icon key={i} name="ring" tone="accent" size={16} />
-              ))}
-            </div>
-          )}
-          <hr className="rule--double" style={{ width: '100%' }} />
+        <div className="prize__body">
+          <div>
+            <div className="mono-label">{t(lang, 'ceremony.campaignLabel')} · {year}</div>
+            <h1 className={`headline headline--red g-spray${season.wonTitle ? '' : ' prize__out'}`} style={{ fontSize: nameSize(run, 330, 72) }}>{run}</h1>
+            {season.wonTitle && <Tally n={titles} lang={lang} />}
+          </div>
 
-          <div className="mono-label">{t(lang, 'result.honors')}</div>
-          <div className="result__honors" style={{ width: '100%' }}>
-            <div className="result__honor-row">
+          <div className="card prize__mvp">
+            <span className="mono-label">{t(lang, 'ceremony.mvpLabel')}</span>
+            <b className={mvpId === 'you' ? 'is-you' : undefined}>{mvpName}</b>
+            <span>{t(lang, 'ceremony.line', { ppg: mvpLine.ppg, rpg: mvpLine.rpg, apg: mvpLine.apg })}</span>
+          </div>
+
+          <div>
+            <div className="mono-label">{t(lang, 'result.honors')}</div>
+            <div className={season.wonTitle ? 'row is-you' : 'row'}>
               <span>{t(lang, 'result.champion')}</span>
-              <span style={{ fontWeight: 700 }}>{championTeam.city} {championTeam.name}</span>
+              <b>{championTeam.city} {championTeam.name}</b>
             </div>
-            {RACE_AWARDS.map(award => (
-              <div key={award} className="result__honor-row">
-                <span className="hint">{t(lang, 'award.' + award)}</span>
-                <span>{nameOf(award)}</span>
+            {RACE_AWARDS.filter(a => a !== 'mvp').map(award => (
+              <div key={award} className={outcome.winners[award] === 'you' ? 'row is-you' : 'row'}>
+                <span>{t(lang, 'award.' + award)}</span>
+                <b>{nameOf(award)}</b>
               </div>
             ))}
           </div>
-
-          <div className="strip strip--red" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="mono-label">{t(lang, 'ceremony.campaignLabel')}</span>
-            <span className="headline" style={{ fontSize: 17 }}>{t(lang, 'run.' + season.playoffRun)}</span>
-          </div>
         </div>
-        <button type="button" className="btn btn--ink" onClick={() => setView('balance')}>
-          {t(lang, 'ceremony.viewBalance')}
-        </button>
+        <div className="dock">
+          <button type="button" className="btn btn--ink" onClick={() => setView('balance')}>
+            {t(lang, 'ceremony.viewBalance')}
+          </button>
+        </div>
       </div>
     )
   }
+
+  const games = [...state.keyGameResults.map(r => ({ r, playoff: false })), ...state.playoffGameResults.map(r => ({ r, playoff: true }))]
 
   return (
     <div className="screen screen--wide">
       <CareerBar state={state} dispatch={dispatch} heavy />
       <div className="result">
-        <div className="strip strip--red result__banner">
-          <div className="headline result__banner-title">{t(lang, 'run.' + season.playoffRun)}</div>
-          {bannerBits.length > 0 && <div className="mono result__banner-meta">{bannerBits.join(' · ')}</div>}
+        <div className="result__head">
+          <h1 className="headline">{run}</h1>
+          {bannerBits.length > 0 && <div className="hint">{bannerBits.join(' · ')}</div>}
         </div>
 
-        <div className="result__left">
-          <hr className="rule" />
-          <div className="result__stats">
-            <StatLine value={String(season.ppg)} label={t(lang, 'stat.pts')} />
-            <StatLine value={String(season.rpg)} label={t(lang, 'stat.reb')} />
-            <StatLine value={String(season.apg)} label={t(lang, 'stat.ast')} />
-            <StatLine value={String(season.games)} label={t(lang, 'result.games')} />
+        <div className="result__col">
+          <div>
+            <div className="mono-label">{t(lang, 'result.lines')}</div>
+            <div className="result__stats">
+            {([[season.ppg, 'stat.pts'], [season.rpg, 'stat.reb'], [season.apg, 'stat.ast'], [season.games, 'result.games']] as const).map(([v, k]) => (
+              <div key={k}><b>{v}</b><span className="mono-label">{t(lang, k)}</span></div>
+            ))}
+            </div>
+            {season.events.map(ev => <div key={ev} className={BAD_EVENTS.has(ev) ? 'evline evline--bad' : 'evline'}>{t(lang, 'event.' + ev)}</div>)}
           </div>
-          <hr className="rule" />
 
-          <div className="mono-label">{t(lang, 'result.lines')}</div>
-          {season.events.length > 0 && (
-            <div className="result__evlist">
-              {season.events.map(ev => (
-                <div key={ev} className={BAD_EVENTS.has(ev) ? 'evline evline--bad' : 'evline'}>
-                  {t(lang, 'event.' + ev)}
+          {games.length > 0 && (
+            <div>
+              <div className="mono-label">{t(lang, 'result.lived')}</div>
+              {games.map(({ r, playoff }, i) => (
+                <div key={i} className="row">
+                  <span className={r.won ? 'mark--ok' : 'mark--bad'}>
+                    {t(lang, r.won ? 'keygames.win' : 'keygames.loss')} · {resultScoreText(r)}{playoff && ` · ${t(lang, 'result.playoffTag')}`}
+                  </span>
+                  <b>{r.playerPts} {t(lang, 'stat.pts')}</b>
                 </div>
               ))}
             </div>
-          )}
-
-          {(state.keyGameResults.length > 0 || state.playoffGameResults.length > 0) && (
-            <>
-              <div className="mono-label">{t(lang, 'result.lived')}</div>
-              <div className="result__keygames">
-                {[...state.keyGameResults.map(r => ({ r, playoff: false })), ...state.playoffGameResults.map(r => ({ r, playoff: true }))].map(({ r, playoff }, i) => (
-                  <div key={i} className="result__keygame-row">
-                    <span className={r.won ? 'mark--ok' : 'mark--bad'}>
-                      {t(lang, r.won ? 'keygames.win' : 'keygames.loss')} · {resultScoreText(r)}
-                      {playoff && <span className="mono" style={{ fontWeight: 400, color: 'var(--text-dim)' }}> · {t(lang, 'result.playoffTag')}</span>}
-                    </span>
-                    <span className="mono">{r.playerPts} {t(lang, 'stat.pts')}</span>
-                  </div>
-                ))}
-              </div>
-            </>
           )}
 
           {season.iconicMoments.length > 0 && (
@@ -151,22 +137,19 @@ export function SeasonResult({ state, dispatch }: Props) {
           )}
         </div>
 
-        <div className="result__right">
-          <div className="mono-label">{t(lang, 'result.leagueTrajectory')}</div>
+        <div className="result__col">
+          <h2 className="headline">{t(lang, 'result.leagueTrajectory')}</h2>
           <StandingsTop4 standings={outcome.standings} playerTeamId={season.finalTeamId} lang={lang} />
-          <RaceBars races={outcome.races} lang={lang} final />
+          <RaceRows races={outcome.races} lang={lang} final />
           <TrajectoryBars state={state} />
         </div>
+      </div>
 
-        <div className="result__footer">
-          <AdSlot slot="pause" />
-          <button type="button" className="btn btn--ink" onClick={() => { interstitialAt('seasonEnd'); dispatch({ type: 'ADVANCE' }) }}>
-            {t(lang, 'result.advance', { year: nextYear })}
-          </button>
-          <button type="button" className="btn btn--outline result__view-career" onClick={() => dispatch({ type: 'OPEN_HUB' })}>
-            {t(lang, 'result.viewCareer')}
-          </button>
-        </div>
+      <AdSlot slot="pause" />
+      <div className="dock">
+        <button type="button" className="btn btn--ink" onClick={() => { interstitialAt('seasonEnd'); dispatch({ type: 'ADVANCE' }) }}>
+          {t(lang, 'result.advance', { year: nextYear })}
+        </button>
       </div>
     </div>
   )

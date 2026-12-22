@@ -1,6 +1,6 @@
 /* The GOAT — base styles (tema Asfalto). Mobile-first; desktop layers on top. */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Rubik+Spray+Paint&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%C3%80%C3%81%C3%82%C3%83%C3%87%C3%89%C3%8A%C3%8D%C3%93%C3%94%C3%95%C3%9A%20%C2%AA-.%27&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik+Spray+Paint&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%C3%80%C3%81%C3%82%C3%83%C3%87%C3%89%C3%8A%C3%8D%C3%93%C3%94%C3%95%C3%9A%20%C2%AA-.%27%3F&display=swap');
 
 * {
   margin: 0;
@@ -102,10 +102,6 @@ select {
 .rule {
   height: 2px;
   border: none;
-  background: var(--line-soft);
-}
-.rule--soft {
-  height: 1px;
   background: var(--line-soft);
 }
 .rule--double {
@@ -255,38 +251,6 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
   color: var(--on-accent);
 }
 
-/* stat blocks */
-.stat-line {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.stat-line__num {
-  font-weight: 700;
-  font-size: 32px;
-  line-height: 1;
-}
-.stat-line__label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-dim);
-}
-
-/* monograma */
-.mono-ring {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  border: 3px solid var(--text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 18px;
-  color: var(--text);
-}
-
 /* encruzilhada */
 .modal-veil {
   position: fixed;
@@ -296,19 +260,21 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
   z-index: 10;
 }
 .crossroads-card {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  top: min(150px, 12vh);
-  margin-bottom: 40px;
+  position: relative;
+  width: min(440px, 100% - 40px);
+  margin: max(76px, 14vh) auto calc(40px + var(--ad-h));
   background: var(--surface);
   border: 3px solid var(--text);
   border-radius: var(--radius);
-  padding: 24px 22px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
+.crossroads-card h1 { font-size: 30px; }
+.crossroads-card .hint { margin-top: 5px; text-align: center; }
+.crossroads__tag { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: var(--accent-soft); }
+.crossroads__note { padding-top: 10px; border-top: 2px solid var(--line-soft); text-align: center; }
 
 /* linhas de evento */
 .evline {
@@ -325,138 +291,31 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
 
 .evline--bad::before { content: '✕ '; }
 
-/* season result (4b/9b) */
-.result {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px;
-  padding-top: 20px;
-}
-.result__banner {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.result__banner-title {
-  font-size: 28px;
-}
-.result__banner-meta {
-  font-size: 15px;
-}
-.result__left,
-.result__right {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.result__stats {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.result__evlist,
-.result__keygames,
-.result__honors {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.result__keygame-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 16px;
-}
-.result__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.result__honor-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 16px;
-}
-.result__standings {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-.result__standings-col {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.result__standings-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 16px;
-  padding: 5px 0;
-}
-.result__standings-row--you {
-  background: var(--surface-2);
-  font-weight: 700;
-}
-.result__races {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.result__race {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.result__footer {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.result__view-career {
-  display: none;
-}
-@media (min-width: 900px) {
-  .result {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      'banner banner'
-      'left   right'
-      'footer footer';
-    column-gap: 32px;
-  }
-  .result__banner {
-    grid-area: banner;
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-  .result__banner-title {
-    font-size: 44px;
-  }
-  .result__left {
-    grid-area: left;
-  }
-  .result__right {
-    grid-area: right;
-    border-left: 2px solid var(--line-soft);
-    padding-left: 32px;
-  }
-  .result__stats .stat-line__num {
-    font-size: 30px;
-  }
-  .result__footer {
-    grid-area: footer;
-    flex-direction: row;
-  }
-  .result__footer .btn--ink {
-    flex: 1;
-  }
-  .result__view-career {
-    display: flex;
-    width: 180px;
-  }
-}
+/* linha de tabela: clara no escuro; a sua, em laranja */
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
+.row > :last-child { text-align: right; }
+.is-you { color: var(--accent); }
+.row.is-you, .hub__row.is-you { font-weight: 700; }
+.table2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 
-/* hub */
+/* trajetória de overall */
+.traj { display: flex; align-items: flex-end; gap: 5px; margin-top: 6px; }
+.traj span { flex: 1; max-width: 56px; font-size: 14px; font-weight: 600; text-align: center; color: var(--text-dim); }
+.traj i { display: block; margin-top: 2px; border-radius: 5px 3px 0 0; background: var(--line); }
+.traj :last-child { color: var(--accent); }
+.traj :last-child i { background: var(--accent); }
+
+/* balanço da temporada */
+.result { display: grid; gap: 18px 40px; padding-bottom: 20px; }
+.result__head h1 { font-size: 32px; }
+.result__col { display: flex; flex-direction: column; gap: 18px; }
+.result__col h2 { font-size: 22px; }
+.result__stats { margin: 6px 0 12px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 12px 0; border-block: 3px solid var(--text); }
+.result__stats b { display: block; font-size: 32px; line-height: 1; }
+.result__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.result .evline { margin-top: 8px; }
+
+/* painel da carreira */
 .hub {
   position: fixed;
   inset: 0;
@@ -467,151 +326,54 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
   z-index: 20;
   padding-bottom: var(--ad-h);
 }
-.hub__inner {
-  gap: 24px;
-}
 .hub__header {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 18px 0 14px;
   margin: 0 -22px;
-  padding-left: 22px;
-  padding-right: 22px;
+  padding: 18px 22px 14px;
   border-bottom: 3px solid var(--text);
 }
-.hub__grid {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-.hub__status,
-.hub__table,
-.hub__profile,
-.hub__trophies,
-.hub__moments,
-.hub__league,
-.hub__contract {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.hub__rings {
-  display: flex;
-  gap: 6px;
-}
-.hub__row {
-  display: grid;
-  grid-template-columns: 44px 50px 44px 1fr;
-  gap: 8px;
-  align-items: center;
-  padding: 5px 0;
-}
-.hub__row--head {
-  background: var(--surface);
-  padding: 6px 4px;
-}
-.hub__row--head .hub__cell {
-  color: var(--text-dim);
-  font-weight: 600;
-}
-.hub__cell {
-  font-size: 15px;
-}
-.hub__cell--wide {
-  display: none;
-}
-.hub__monogram-block {
-  display: none;
-  align-items: center;
-  gap: 10px;
-}
-.hub__monogram {
-  width: 62px;
-  height: 62px;
-  font-size: 18px;
-}
-.hub__bars {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.hub__bar-row {
-  display: grid;
-  grid-template-columns: 104px 1fr 28px;
-  align-items: center;
-  gap: 8px;
-}
-.hub__trajectory {
-  display: none;
-}
-.hub__traj-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: 64px;
-}
-.hub__traj-bar {
-  flex: 1;
-  background: var(--text-dim);
-}
-.hub__traj-bar--last {
-  background: var(--accent);
-}
-.hub__trophy-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.hub__trophy-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 8px 10px;
-}
-.hub__trophy-row:not(.strip--red) { background: var(--surface); }
-.hub__moment-row {
-  display: flex;
-  gap: 10px;
-  font-size: 16px;
-  padding: 4px 0;
-}
+.hub h1, .hub h2 { font-size: 22px; }
+.hub h2 { margin-bottom: 8px; }
+.hub__grid { display: flex; flex-direction: column; gap: 26px; }
+.hub__status { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid var(--text); }
+.hub__status > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px 0; }
+.hub__status .headline { font-size: 30px; overflow-wrap: anywhere; }
+.hub__me { flex: none; width: 128px; height: 150px; overflow: hidden; }
+.hub__me .fig { height: 218%; margin-left: -58px; transform: translateY(-20%); }
+.hub__row { display: grid; grid-template-columns: 42px 62px 40px 1fr; gap: 8px; align-items: center; min-height: 36px; border-bottom: 1px solid var(--line-soft); }
+.hub__row--head { min-height: 28px; font-size: 14px; font-weight: 600; color: var(--text-dim); border-color: var(--text); }
+.hub__team { display: flex; align-items: center; gap: 4px; }
+.hub__cell--wide { display: none; }
+.hub__bar-row { display: grid; grid-template-columns: 104px 1fr 28px; align-items: center; gap: 10px; padding: 4px 0; }
+.hub__bar-row b { text-align: right; }
+.hub__bar-row + div:not(.hub__bar-row) { margin-top: 14px; }
+.hub__trophies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; }
+.hub__trophies > div { font-size: 14px; font-weight: 600; line-height: 1.15; color: var(--text-dim); }
+.hub__trophies b { display: block; font-size: 32px; line-height: 1; }
+.hub__trophies .is-won { color: var(--text); }
+.hub__trophies .is-won b { color: var(--accent); }
+.hub__scrollhint { text-align: center; }
 @media (min-width: 900px) {
+  .result { grid-template-columns: 1fr 1fr; }
+  .result__head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; padding-top: 6px; }
+  .result__head h1 { font-size: 44px; }
   .hub__grid {
     display: grid;
-    grid-template-columns: 320px 1fr 300px;
+    grid-template-columns: 300px 1fr 260px;
     grid-template-areas:
       'status   status status'
       'profile  table  trophies'
       'profile  table  iconics'
       'profile  table  contract'
       'league   league league';
-    gap: 0;
-    column-gap: 24px;
-    row-gap: 20px;
+    grid-template-rows: auto auto auto 1fr;
+    gap: 26px 40px;
   }
-  .hub__scrollhint {
-    display: none;
-  }
-  .hub__table,
-  .hub__trophies,
-  .hub__moments,
-  .hub__contract {
-    border-left: 2px solid var(--line-soft);
-    padding-left: 20px;
-  }
-  .hub__row {
-    grid-template-columns: 44px 1fr 44px 44px 44px 110px 1fr;
-  }
-  .hub__cell--wide {
-    display: block;
-  }
-  .hub__monogram-block {
-    display: flex;
-  }
-  .hub__trajectory {
-    display: block;
-  }
+  .hub__scrollhint { display: none; }
+  .hub__row { grid-template-columns: 42px 66px 40px 40px 40px 1fr 1fr; }
+  .hub__cell--wide { display: block; }
 }
 
 /* --- tela de jogo --- */
@@ -745,13 +507,6 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
 }
 
 /* aposentadoria (3c) — papel de carta, sem spray */
-.retire-letter {
-  font-family: var(--ui);
-  font-weight: 500;
-  text-transform: none;
-  line-height: 1.15;
-  color: var(--text);
-}
 .retire-decline {
   display: flex;
   align-items: flex-end;
@@ -760,6 +515,8 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
 }
 .retire-decline__bar {
   flex: 1;
+  max-width: 60px;
+  border-radius: 5px 3px 0 0;
   background: var(--line-soft);
 }
 .retire-decline__bar--peak {

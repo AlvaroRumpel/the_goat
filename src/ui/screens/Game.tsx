@@ -234,47 +234,40 @@ function SeriesScreen({ state, dispatch }: Props) {
   const pp = state.pendingPlayoffs!
   const opp = teamById(pp.opponentTeamId)
   const gameNumber = pp.seriesUs + pp.seriesThem + 1
-  const seriesCloses = pp.seriesUs === 3
-  const seriesOver = pp.seriesThem === 3
+  const sides = [
+    { name: teamById(state.currentOffer!.teamId).city, wins: pp.seriesUs, cls: 'series__side' },
+    { name: opp.city, wins: pp.seriesThem, cls: 'series__side series__side--opp' },
+  ]
 
   return (
-    <div className="screen">
+    <div className="screen series">
       <CareerBar state={state} dispatch={dispatch} heavy />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <div className="mono-label" style={{ textAlign: 'center' }}>{t(lang, 'game.round.' + pp.bracket.round)}</div>
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-          <div className="headline" style={{ fontSize: 92, lineHeight: 0.8, color: 'var(--accent)' }}>{pp.seriesUs}</div>
-          <div className="mono-label">{t(lang, 'series.label')}</div>
-          <div className="headline" style={{ fontSize: 92, lineHeight: 0.8, color: 'var(--rival)' }}>{pp.seriesThem}</div>
-        </div>
-
-        <div className="headline" style={{ fontSize: 20, textAlign: 'center' }}>
-          {t(lang, 'series.at', { n: gameNumber, team: opp.city })}
-        </div>
-
-        <div className="mono" style={{ fontSize: 14, color: 'var(--text-dim)', textAlign: 'center' }}>
-          {t(lang, 'game.series', { us: pp.seriesUs, them: pp.seriesThem })}
-        </div>
-
-        <div className="strip strip--ink" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="mono-label">{t(lang, 'series.stake')}</div>
-          <div className="mark--ok">
-            {t(lang, 'series.win')} · {t(lang, seriesCloses ? 'series.winCloseout' : 'series.winEffect')}
+      <h1 className="headline series__round">{t(lang, 'game.round.' + pp.bracket.round)}</h1>
+      <p className="hint series__rule">{t(lang, 'series.first4')}</p>
+      <div className="series__score">
+        {sides.map(s => (
+          <div key={s.cls} className={s.cls}>
+            <span className="series__team">{s.name}</span>
+            <b>{s.wins}</b>
+            <span className="series__pips" aria-hidden="true">{[0, 1, 2, 3].map(i => <i key={i} className={i < s.wins ? 'is-won' : undefined} />)}</span>
           </div>
-          <div className="mark--bad">
-            {t(lang, 'series.lose')} · {t(lang, seriesOver ? 'series.loseEffect' : 'series.loseGame')}
-          </div>
-        </div>
+        ))}
+      </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <button type="button" className="btn btn--primary" onClick={() => dispatch({ type: 'ADVANCE_GAME' })}>
-            {t(lang, 'series.play', { n: gameNumber })}
-          </button>
-          <button type="button" className="btn btn--outline" onClick={() => dispatch({ type: 'SKIP_SERIES' })}>
-            {t(lang, 'series.sim', { n: gameNumber })}
-          </button>
-        </div>
+      <div className="card series__stake">
+        <h2 className="headline">{t(lang, 'series.at', { n: gameNumber, team: opp.city })}</h2>
+        <div className="mono-label">{t(lang, 'series.stake')}</div>
+        <div className="mark--ok">{t(lang, 'series.win')} · {t(lang, pp.seriesUs === 3 ? 'series.winCloseout' : 'series.winEffect')}</div>
+        <div className="mark--bad">{t(lang, 'series.lose')} · {t(lang, pp.seriesThem === 3 ? 'series.loseEffect' : 'series.loseGame')}</div>
+      </div>
+
+      <div className="dock">
+        <button type="button" className="btn btn--primary" onClick={() => dispatch({ type: 'ADVANCE_GAME' })}>
+          {t(lang, 'series.play', { n: gameNumber })}
+        </button>
+        <button type="button" className="btn btn--outline" onClick={() => dispatch({ type: 'SKIP_SERIES' })}>
+          {t(lang, 'series.sim', { n: gameNumber })}
+        </button>
       </div>
     </div>
   )

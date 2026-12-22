@@ -29,7 +29,41 @@
 - [x] Momentos como marcas numa linha de giz: cheia, ✕ ou contorno.
 - [x] Lance a lance rola por dentro; linha nova em giz, antigas em cinza legível.
 - [x] Opções com um, dois ou três traços de risco. Desfecho em placa, poeira no acerto.
-- [ ] **Parada: o dono olha esta tela.**
+- [x] **Parada: o dono olha esta tela.** Aprovada em 22/12/2026 ("Pode fazer").
 
-### Task 2 em diante (depois do aval)
-Resultado do jogo e série; criação e draft da NBA; pré-temporada e temporada correndo; balanço, painel, propostas e trocas; aposentadoria. Detalhe escrito depois da Task 1, com o que o dono disser.
+### O que vale para todas as telas seguintes
+- Botão principal sempre à vista: `.dock`, preso ao pé da tela, acima do anúncio. O resto rola por baixo.
+- Uma frase em spray por tela, no máximo. Derrota: giz, sem laranja.
+- Checagem: `node tests/shots-carreira.mjs telas` (robô joga 60 carreiras e guarda uma amostra de cada tela). Falhou antes: 41 combinações com o botão fora da tela.
+- As frases que o e2e usa como marca de fase continuam nas telas.
+
+### Task 2: resultado do jogo e série (`GameResult.tsx`, `SeriesScreen` em `Game.tsx`, `rig.ts`)
+- [ ] Poses novas `cheer` (comemorando), `low` (guarda baixa), `stand` (parado, bola no quadril); `Figure` memoriza o objeto do HTML para não redesenhar a cada tecla.
+- [ ] Título pichado, boneco no círculo, placar com o adversário em azul, poeira só na vitória.
+- [ ] Série: quatro casas de cada lado (cheia = jogo ganho). Correção: fechar a final dizia "Próxima rodada"; passa a dizer que o título é seu.
+
+### Task 3: criação e draft da NBA (`Setup.tsx`, `NbaDraft.tsx`, `OfferCard.tsx`)
+- [ ] Modos: os quatro cabem na tela; só o escolhido abre as três linhas, os outros mostram o resumo (`mode.*.desc`).
+- [ ] Identidade: boneco veste o número enquanto ele é escolhido.
+- [ ] Draft: número da escolha pichado, três ofertas em cartões de giz.
+
+### Task 4: pré-temporada e temporada correndo (`Season.tsx`, `SeasonAdvance.tsx`, `src/ui/seasonView.ts`)
+- [ ] Quatro focos como jogadas de prancheta, em grade 2×2.
+- [ ] Parede com 82 marcas: vitória cheia, derrota só contorno, jogos-chave em laranja. `wallMarks` com teste em `tests/ui/seasonView.test.ts`.
+- [ ] Encruzilhadas (troca, lesão, vestiário): o efeito de cada escolha fica junto do botão dela; no computador o cartão deixa de ocupar a janela inteira.
+
+### Task 5: balanço, painel, propostas e aposentadoria (`SeasonResult.tsx`, `Hub.tsx`, `LeaguePanels.tsx`, `Season.tsx`)
+- [ ] Tabelas claras no escuro, sua linha em laranja; corrida de prêmios diz quem ficou em segundo.
+- [ ] Títulos viram marcas de giz na parede (`Tally`).
+- [ ] Propostas: "57 → 3 em duas temporadas" lia como queda para 3; passa a mostrar antes e agora.
+- [ ] Aposentadoria: quadra vazia, luz mais baixa; sai `.retire-letter`.
+
+### Task 6: conferência
+- [ ] vitest, tsc, build e peso, e2e, capturas em todos os tamanhos (pt, en, animações desligadas), revisão independente do diff desde `6841352`, uma passada de correções, HANDOFF, commits.
+
+## Review Focus
+- Nome de 22 letras e número 0 ou nenhum número no boneco.
+- Temporada sem jogo-chave restante, primeira temporada sem manchetes, jogador fora dos playoffs.
+- Save de antes do número (`career.number` nulo).
+- Celular deitado, com anúncio, e texto em inglês mais longo.
+- Animações desligadas: nenhuma tela depende de animação para mostrar conteúdo.

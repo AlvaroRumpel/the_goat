@@ -43,7 +43,7 @@ test('o spray tem todas as letras dos títulos', () => {
   const titulos = [
     ...PLAYERS.map(p => p.name),
     ...[pt, en].flatMap(d => Object.entries(d)
-      .filter(([k]) => /^(home\.title|archetype\.name\.|result\.headline\.|tier\.|slot\.|nbadraft\.pickOrd|mg\.title\.|mg\.ft\.title)/.test(k))
+      .filter(([k]) => /^(home\.title|archetype\.name\.|result\.headline\.|tier\.|slot\.|nbadraft\.pickOrd|setup\.modeTitle|run\.|retire\.title|mg\.title\.|mg\.ft\.title)/.test(k))
       .map(([, v]) => v)),
   ].join('').replace(/🐐|\{n\}/gu, '').toUpperCase()
   expect([...new Set(titulos)].filter(c => !letras.has(c))).toEqual([])

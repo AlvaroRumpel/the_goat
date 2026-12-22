@@ -5,7 +5,7 @@ import type { Era } from '../../engine/types'
 
 export const FIGURE_VIEWBOX = '0 -40 400 540'
 
-export type Pose = 'finishing' | 'handles' | 'three' | 'physical' | 'defense' | 'guard' | 'passing' | 'rebounding' | 'clutch' | 'contest'
+export type Pose = 'finishing' | 'handles' | 'three' | 'physical' | 'defense' | 'guard' | 'passing' | 'rebounding' | 'clutch' | 'contest' | 'cheer' | 'low' | 'stand'
 
 export interface FigureSpec {
   pose: Pose | PoseData
@@ -72,6 +72,18 @@ export const POSES: Record<Pose, PoseData> = {
   contest: { head: [204, 146], tilt: 0, neck: [202, 172], s1: [168, 190], s2: [238, 190], h1: [180, 300], h2: [224, 300],
     far: { e: [284, 128], w: [292, 56] }, near: { e: [106, 214], w: [54, 172] },
     lf: { k: [292, 372], a: [286, 462], t: 10 }, ln: { k: [112, 372], a: [118, 462], t: 170 }, ball: [0, 0], hold: null },
+  // vitória: braços abertos no alto
+  cheer: { head: [204, 126], tilt: -8, neck: [202, 160], s1: [168, 180], s2: [236, 180], h1: [180, 296], h2: [224, 296],
+    far: { e: [290, 136], w: [312, 74] }, near: { e: [114, 136], w: [92, 74] },
+    lf: { k: [264, 372], a: [280, 462], t: 8 }, ln: { k: [142, 372], a: [126, 462], t: 172 }, ball: [0, 0], hold: null },
+  // derrota: guarda baixa, cabeça caída
+  low: { head: [222, 160], tilt: 28, neck: [206, 182], s1: [172, 200], s2: [234, 198], h1: [180, 308], h2: [222, 308],
+    far: { e: [254, 262], w: [246, 326] }, near: { e: [150, 266], w: [156, 332] },
+    lf: { k: [238, 386], a: [242, 464], t: 6 }, ln: { k: [166, 386], a: [158, 464], t: 174 }, ball: [0, 0], hold: null },
+  // parado de frente, bola no quadril: o número aparece inteiro
+  stand: { head: [202, 126], tilt: 0, neck: [202, 160], s1: [166, 180], s2: [238, 180], h1: [178, 298], h2: [226, 298],
+    far: { e: [292, 228], w: [286, 288] }, near: { e: [132, 240], w: [128, 304] },
+    lf: { k: [246, 382], a: [252, 464], t: 6 }, ln: { k: [158, 382], a: [152, 464], t: 174 }, ball: [272, 300], hold: 'near' },
 }
 
 const UPPER = 68, FORE = 66, PALM = 34        // ombro→cotovelo, cotovelo→punho, punho→palma

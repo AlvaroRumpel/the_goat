@@ -19,7 +19,8 @@
   --read: 'Barlow', Arial, sans-serif;
   --radius: 12px 7px 14px 8px;
   /* luz do poste no alto à direita, sobre o grão */
-  --asphalt: radial-gradient(130% 440px at 100% 0, color-mix(in srgb, var(--lamp) 15%, transparent), transparent 72%), url('./grain.png');
+  --grain: url('./grain.png');
+  --asphalt: radial-gradient(130% 440px at 100% 0, color-mix(in srgb, var(--lamp) 15%, transparent), transparent 72%), var(--grain);
 
   --ad-h: 0px;           /* altura reservada pro banner fixo (ex.: 60px) */
 }

@@ -3,9 +3,9 @@ import { POSES, armTo, figureSvg, type Pose } from '../../src/ui/figure/rig'
 import type { Era } from '../../src/engine/types'
 
 const ERAS: Era[] = ['50s', '60s', '70s', '80s', '90s', '2000s', '2010s', '2020s']
-const poses: Pose[] = ['finishing', 'handles', 'three', 'physical', 'defense', 'guard', 'passing', 'rebounding', 'clutch', 'contest']
+const poses: Pose[] = ['finishing', 'handles', 'three', 'physical', 'defense', 'guard', 'passing', 'rebounding', 'clutch', 'contest', 'cheer', 'low', 'stand']
 
-test('as dez poses existem', () => {
+test('as treze poses existem', () => {
   expect(Object.keys(POSES).sort()).toEqual([...poses].sort())
 })
 

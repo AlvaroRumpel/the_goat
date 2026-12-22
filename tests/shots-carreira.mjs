@@ -1,14 +1,17 @@
-// Capturas das telas da carreira, a partir de um save montado aqui mesmo. Não entra no vitest.
-// Falha se algo passar da largura ou se a última opção do momento nascer fora da tela.
+// Capturas das telas da carreira. Um robô joga carreiras inteiras direto no reducer (segundos) e guarda
+// uma amostra de cada tela; as capturas partem delas. Não entra no vitest.
+// Falha se algo passar da largura, se a última opção do momento nascer fora da tela, ou se o botão
+// principal de qualquer tela não estiver à vista.
 //
 //   npm run dev -- --port 5190            (em outro terminal)
-//   node tests/shots-carreira.mjs         todos os tamanhos, pt
+//   node tests/shots-carreira.mjs         o Jogo, todos os tamanhos, pt
 //   node tests/shots-carreira.mjs 390x664 en off final   filtra; "final" = final da NBA com cinco momentos
+//   node tests/shots-carreira.mjs telas 390x664          as outras telas; aceita nomes: "telas=pre,serie"
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const URL_BASE = process.env.SHOTS_URL ?? 'http://localhost:5190'
-const OUT = '.superpowers/shots', SAVE = `${OUT}/save-jogo.json`   // apague para montar outra carreira
+const OUT = '.superpowers/shots', SAVES = `${OUT}/saves-carreira.json`   // apague para montar outras carreiras
 const args = process.argv.slice(2)
 const lang = args.includes('en') ? 'en' : 'pt', off = args.includes('off'), final = args.includes('final')
 const SIZES = ['390x664', '390x664-ad', '390x844', '360x640', '844x390', '1440x900']
@@ -26,24 +29,56 @@ const open = async (width, height) => {
   return page
 }
 
-// Joga do início até o primeiro jogo-chave.
-if (!existsSync(SAVE)) {
+// Uma amostra de cada tela, da carreira mais cheia que aparecer.
+if (!existsSync(SAVES)) {
   const page = await open(390, 844)
-  const tap = s => page.locator(s).first().click()
-  await tap('.btn--ink'); await tap('.btn--ink')
-  await page.fill('#setup-name', 'Ana Clara Souza'); await tap('button.card'); await tap('.btn--primary')
-  for (let i = 0; i < 8; i++) { await page.waitForTimeout(900); await tap('button[data-testid="attr-row"]:not([disabled])'); await tap('.btn--primary') }
-  await page.waitForTimeout(900)
-  await tap('.btn--primary'); await tap('.screen button:not(.btn):not(.topbar__link)'); await tap('.btn--ink'); await tap('.btn--primary')
-  for (let i = 0; i < 25 && !await page.locator('.game-score').count(); i++) {
-    const modal = page.locator('.modal-veil button.btn--outline')
-    if (await modal.count()) await modal.first().click()
-    else await page.locator('.screen .btn').first().click({ timeout: 500 }).catch(() => {})
-    await page.waitForTimeout(600)
-  }
-  writeFileSync(SAVE, await page.evaluate(() => localStorage.getItem('thegoat:v7')))
+  const saves = await page.evaluate(async () => {
+    const { gameReducer, initialState } = await import('/src/state.ts')
+    const { SLOT_ORDER } = await import('/src/engine/types.ts')
+    const out = {}
+    const keep = (k, s, score = 0) => { if (!out[k] || score > out[k].score) out[k] = { score, s: structuredClone({ ...s, resumePhase: null }) } }
+    for (let seed = 1; seed <= 60; seed++) {
+      let s = initialState('pt')
+      const go = a => { s = gameReducer(s, a) }
+      go({ type: 'START_SETUP' }); keep('modo', s)
+      go({ type: 'SET_MODE', mode: 'normal' }); keep('identidade', s)
+      go({ type: 'BEGIN_CAREER', seed: seed * 104729, name: 'Giannis Antetokounmpo', number: 34 })
+      for (const slot of SLOT_ORDER) go({ type: 'DRAFT_STEAL', slot })
+      go({ type: 'CONFIRM_BUILD' }); keep('draftnba', s)
+      for (let i = 0; i < 4000 && s.phase !== 'verdict'; i++) {
+        const n = s.career.seasons.length
+        switch (s.phase) {
+          case 'nbaDraft': go({ type: 'CHOOSE_OFFER', offer: s.offers[0] }); break
+          case 'preseason': keep(n ? 'pre' : 'pre1', s, n ? s.headlines.length : 0); go({ type: 'PLAY_SEASON', focus: ['scoring', 'defense', 'leadership', 'health'][i % 4] }); break
+          case 'seasonAdvance': keep('temporada', s, s.calendar.played > 30 ? s.calendar.played : 0); go(n > 3 ? { type: 'RUN_TO_PLAYOFFS' } : { type: 'TAKE_NEXT_GAME' }); break
+          case 'tradeDecision': keep('troca', s); go({ type: 'TRADE_DECISION', accept: i % 2 === 0 }); break
+          case 'eventDecision': keep('evento-' + s.pendingEvents.find(e => ['injury', 'lockerroom'].includes(e)), s); go({ type: 'EVENT_DECISION', choice: 'b' }); break
+          case 'keyGame': if (!s.pendingGame.outcomes.length && s.pendingGame.moments.length === 2 && !n) keep('jogo', s, -seed)
+          // falls through
+          case 'playoffGame':
+            if (!s.pendingGame) { keep('serie', s, s.pendingPlayoffs.seriesUs + s.pendingPlayoffs.seriesThem); go({ type: 'ADVANCE_GAME' }) }
+            else go({ type: 'DECIDE_MOMENT', optionId: s.pendingGame.moments[s.pendingGame.momentIndex].options[i % 2].id })
+            break
+          case 'gameResult': {
+            const { result: r, context } = s.lastGame, pp = s.pendingPlayoffs
+            const champ = pp && pp.bracket.round === 3 && pp.seriesUs === 4
+            keep(champ ? 'campeao' : r.won ? 'vitoria' : 'derrota', s, r.iconics.length * 10 + r.outcomes.length + (context.kind === 'playoff' ? 5 : 0)); go({ type: 'CONTINUE' }); break
+          }
+          case 'seasonResult': { const z = s.career.seasons.at(-1); keep(z.wonTitle ? 'balanco-titulo' : 'balanco', s, z.events.length * 3 + z.awards.length + z.iconicMoments.length * 2 + (n > 8 ? 8 : n)); keep('painel', s, n + s.career.seasons.filter(x => x.wonTitle).length * 3 + s.career.seasons.flatMap(x => x.iconicMoments).length); go({ type: 'ADVANCE' }); break }
+          case 'freeAgency': keep('propostas', s, s.age); go({ type: 'CHOOSE_OFFER', offer: s.offers[1] }); break
+          case 'retireDecision': keep('aposentadoria', s, n); go({ type: 'RETIRE_DECISION', retire: n >= 17 }); break
+          default: throw new Error('fase sem ação: ' + s.phase)
+        }
+      }
+      keep('veredito', s, s.career.seasons.length)
+    }
+    return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.s]))
+  })
+  writeFileSync(SAVES, JSON.stringify(saves))
+  console.log('amostras:', Object.keys(saves).join(' '))
 }
-const save = JSON.parse(readFileSync(SAVE, 'utf8'))
+const saves = JSON.parse(readFileSync(SAVES, 'utf8'))
+const save = saves.jogo
 if (final) {
   // só para medir a tela: cinco momentos e o cabeçalho mais comprido que existe
   const [first] = save.pendingGame.moments
@@ -82,8 +117,53 @@ const run = async id => {
   }
   console.log('ok', id)
 }
+// As outras telas, uma foto da parte visível e uma da página inteira.
+const only = args.find(a => a.startsWith('telas'))?.split('=')[1]?.split(',')
+const screens = async ([id, names]) => {
+  const [w, h] = id.split('-')[0].split('x').map(Number), ad = id.endsWith('-ad') ? 60 : 0
+  const page = await open(w, h)
+  for (const name of names) {
+    await page.evaluate(s => localStorage.setItem('thegoat:v7', s), JSON.stringify(saves[name]))
+    await page.reload()
+    if (ad) await page.addStyleTag({ content: `:root { --ad-h: ${ad}px !important; }` })
+    if (name === 'modo') await page.locator('.btn--ink').first().click()
+    else if (name === 'identidade') { await page.locator('.btn--ink').first().click(); await page.locator('.btn--ink').first().click() }
+    else await page.locator('.btn--primary').first().click()
+    const shot = async n => {
+      await page.waitForTimeout(off ? 600 : 1700)
+      await page.screenshot({ path: `${OUT}/c-${lang}-${id}-${n}${off ? '-off' : ''}.png` })
+      const m = await page.evaluate(() => {
+        const root = document.querySelector('.hub') ?? document.documentElement
+        const b = [...document.querySelectorAll('.btn--primary, .btn--ink:not(.btn--quiet)')].at(-1)?.getBoundingClientRect()
+        const wide = [...document.querySelectorAll('#root *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && !e.closest('[aria-hidden]') })
+        return { alt: root.scrollHeight - innerHeight, btn: b && Math.round(b.bottom), wide: root.scrollWidth - innerWidth, who: wide[0]?.className }
+      })
+      if (m.wide > 0) problems.push(`${id} ${n}: passa ${m.wide}px da largura (${m.who})`)
+      if (m.btn > h - ad) problems.push(`${id} ${n}: botão principal ${m.btn - h + ad}px abaixo da tela`)
+      if (m.alt > 0) await page.screenshot({ path: `${OUT}/c-${lang}-${id}-${n}-inteira${off ? '-off' : ''}.png`, fullPage: true })
+    }
+    if (name === 'identidade') { await page.fill('#setup-name', 'Giannis Antetokounmpo'); await page.locator('button.card').nth(2).click() }
+    if (name === 'painel') await page.locator('.topbar__link').first().click()
+    await shot(name)
+    if (name.startsWith('balanco')) { await page.locator('.btn--ink').click(); await shot(name + '-2') }
+  }
+  await page.context().close()
+  console.log('ok telas', id, names[0])
+}
+
 const ids = wanted.length ? wanted : SIZES
-for (let i = 0; i < ids.length; i += 3) await Promise.all(ids.slice(i, i + 3).map(run))   // três por vez: com a máquina cheia o relógio de 8 s vence antes da foto
+const list = only ?? Object.keys(saves).filter(k => k !== 'jogo' && k !== 'veredito')
+const jobs = args.some(a => a.startsWith('telas'))
+  ? ids.flatMap(id => [0, 1, 2].map(k => () => screens([id, list.filter((_, i) => i % 3 === k)])).slice(0, list.length))
+  : ids.map(id => () => run(id))
+// poucas por vez: com a máquina cheia o relógio de 8 s vence antes da foto
+await Promise.all(Array.from({ length: args.some(a => a.startsWith('telas')) ? 4 : 3 }, async () => {
+  while (jobs.length) {
+    const job = jobs.shift()
+    // com várias abas grandes o Edge às vezes derruba uma: repete uma vez, avisando
+    await job().catch(e => { if (!/crashed/.test(e.message)) throw e; console.warn('aba caiu, repetindo'); return job() })
+  }
+}))
 await Promise.race([browser.close(), new Promise(r => setTimeout(r, 5000))])
 if (problems.length) console.error(problems.join('\n'))
 process.exit(problems.length ? 1 : 0)

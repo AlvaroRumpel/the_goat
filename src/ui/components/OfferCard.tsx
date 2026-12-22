@@ -8,37 +8,17 @@ interface Props {
   lang: Lang
   featured: boolean
   onClick: () => void
-  terms?: string
-  padding?: string
 }
 
-export function OfferCard({ team, profile, lang, featured, onClick, terms, padding = '20px 16px' }: Props) {
+export function OfferCard({ team, profile, lang, featured, onClick }: Props) {
   return (
-    <button
-      type="button"
-      aria-pressed={featured}
-      className={featured ? 'card on-chalk' : 'card'}
-      onClick={onClick}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 14,
-        width: '100%',
-        padding,
-        textAlign: 'left',
-      }}
-    >
-      <Crest teamId={team.id} size={34} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
-        <div className="headline" style={{ fontSize: 22 }}>
-          {team.city} {team.name}
-        </div>
-        <div className="mono-label">{t(lang, 'profile.chip.' + profile)}</div>
-        <div >
-          {t(lang, 'profile.promise.' + profile)}
-        </div>
-        {terms && <div className="mono-label">{terms}</div>}
-      </div>
+    <button type="button" aria-pressed={featured} className={featured ? 'offer card on-chalk' : 'offer card'} onClick={onClick}>
+      <Crest teamId={team.id} size={48} />
+      <span className="offer__what">
+        <span className="mono-label">{t(lang, 'profile.chip.' + profile)}</span>
+        <b>{team.city} {team.name}</b>
+        <span>{t(lang, 'profile.promise.' + profile)}</span>
+      </span>
     </button>
   )
 }
