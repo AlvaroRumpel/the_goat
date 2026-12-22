@@ -20,7 +20,7 @@ export function Stage({ spec, id, court, draw = true, dust, onTap, children }: {
         : <svg className={draw ? 'stage__court g-draw' : 'stage__court'} viewBox="0 0 200 200" aria-hidden="true"><circle className="ink" pathLength="1" cx="100" cy="100" r="96" /></svg>}
       {spec && <Figure key={id} spec={spec} draw={draw} className="stage__fig" />}
       {children}
-      <Dust idle ref={dust} />
+      <Dust ref={dust} />
     </div>
   )
 }

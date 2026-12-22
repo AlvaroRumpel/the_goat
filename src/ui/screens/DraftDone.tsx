@@ -9,11 +9,14 @@ import { Stage } from '../figure/Stage'
 import { playerLook } from '../figure/look'
 import { track } from '../analytics'
 
+// O 8º roubo troca de tela no ato: o segundo toque de um toque duplo cairia neste botão, e confirmar não tem volta.
+const GUARD_MS = 400
 const DUST_AT = 1200   // a poeira sai quando o nome termina de ser pichado
 
 export function DraftDone({ state, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
   const [skipped, setSkipped] = useState(false)
   const dust = useRef<DustHandle>(null)
+  const [shownAt] = useState(() => performance.now())
   const lang = state.lang
   const build = state.build!
   const { best, price, more } = archetypeView(build)
@@ -62,7 +65,11 @@ export function DraftDone({ state, dispatch }: { state: GameState; dispatch: Dis
             type="button" className="btn btn--primary"
             // Toque registrado antes do dispatch: toque sem phase_view nbaDraft depois = não avançou;
             // sem toque nenhum antes do $pageleave = toque não chegou ao botão (suspeita: anúncio âncora).
-            onClick={() => { track('draft_confirm_tap', { overall: build.overall }); dispatch({ type: 'CONFIRM_BUILD' }) }}
+            onClick={() => {
+              if (performance.now() - shownAt < GUARD_MS) return
+              track('draft_confirm_tap', { overall: build.overall })
+              dispatch({ type: 'CONFIRM_BUILD' })
+            }}
           >
             {t(lang, 'draft.done.next')}
           </button>

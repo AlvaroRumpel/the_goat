@@ -11,6 +11,7 @@
   --accent: #FF6B1F;
   --on-accent: #17181B;  /* texto sobre laranja ou giz */
   --accent-soft: #FFB48A;/* laranja em texto pequeno */
+  --focus: #FFB48A;      /* anel de foco: fica fora da peça, por isso o giz não o inverte */
   --rival: #8EC5FF;
   --lamp: #FFB45E;       /* só em brilho */
   --title: 'Rubik Spray Paint', 'Barlow Condensed', Impact, sans-serif;

@@ -1,6 +1,7 @@
 import type { Dispatch } from 'react'
 import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
+import { nameSize } from '../draftView'
 import { scoreOf } from '../../engine/moments'
 import { CareerBar } from '../components/CareerBar'
 import { formatSignedDelta } from '../format'
@@ -28,7 +29,7 @@ export function GameResult({ state, dispatch }: Props) {
     <div className="screen">
       <CareerBar state={state} dispatch={dispatch} heavy />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20, flex: 1 }}>
-        <div className="headline headline--red" style={{ fontSize: 68, lineHeight: 0.88 }}>{t(lang, headlineKey)}</div>
+        <div className="headline headline--red" style={{ fontSize: nameSize(t(lang, headlineKey), 316, 68), lineHeight: 0.88 }}>{t(lang, headlineKey)}</div>
 
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <span className="headline" style={{ fontSize: 30 }}><CountUp value={us} ms={700} />–<CountUp value={them} ms={700} /></span>

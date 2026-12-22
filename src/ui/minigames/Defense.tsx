@@ -8,7 +8,7 @@ import { clamp01, GLYPH, MOVES, useDuelFlow, type DuelFlow } from './defenseFlow
 import { COURT_LAYERS, D, MAG_FILTER, S, W } from './Court'
 
 // MURALHA 2D (spec 2026-09-03 §C): meia-quadra da prancheta vista de cima, cesta no topo.
-// Ele (ímã preto) desce em direção à cesta; você (ímã vermelho) fica entre os dois. Cone de
+// Ele (azul-claro) desce em direção à cesta; você (laranja) fica entre os dois. Cone de
 // contenção aceso = `inFront`. Bola acesa e maior enquanto exposta. Botões grandes + setas/
 // Espaço/↑ + swipe no palco. O engine (defense.ts) é a verdade; o desfecho OBEDECE `outcome`.
 

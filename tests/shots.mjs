@@ -90,7 +90,13 @@ for (const { id, w, h, ad } of sizes) {
   for (let i = 1; i < 8; i++) {
     await tap('button[data-testid="attr-row"]:not([disabled])')
     if (i === 5) await shot('5-draft-meio', { button: true })
-    await tap('.btn--primary')
+    if (i < 7) await tap('.btn--primary')
+    else {
+      // segundo toque do 8º roubo cai onde nasce "Ir para o Draft da NBA": não pode pular o arquétipo
+      await page.locator('.btn--primary').evaluate(b => { b.click(); return new Promise(r => setTimeout(() => { document.querySelector('.btn--primary').click(); r() }, 120)) })
+      await page.waitForTimeout(100)
+      if (!await page.locator('.arch').count()) { console.error(`${id}: toque duplo no 8º roubo pulou o arquétipo`); process.exit(1) }
+    }
     await page.waitForTimeout(900)
   }
   await shot('6-arquetipo', { button: true })

@@ -63,3 +63,27 @@ test('cor só mora em tokens.css, no boneco e no cartão', () => {
       .match(/(?<![&\w])#[0-9A-Fa-f]{6}\b/g)?.map(c => `${f} ${c}`) ?? [])
   expect(soltas).toEqual([])
 })
+
+// O fundo da peça de giz vem de .on-chalk/.strip--red; outra classe no mesmo elemento não pode cobri-lo
+// com uma cor que o giz não inverte (texto escuro no escuro).
+test('peça de giz não perde o fundo claro para outra classe', () => {
+  const css = ler('src/styles/base.css') + ler('src/styles/asfalto.css')
+  const inverte = Object.keys(giz)
+  const ruins = globSync('src/**/*.tsx').flatMap(f => [...ler(f).matchAll(/['"]([\w -]*\b(?:on-chalk|strip--red)\b[\w -]*)['"]/g)]
+    .flatMap(m => m[1].split(' ').filter(c => c !== 'on-chalk' && c !== 'strip--red'))
+    .filter(c => [...css.matchAll(new RegExp(`(?:^|\\n)\\.${c} \\{([^}]*)\\}`, 'g'))]
+      .some(r => [...r[1].matchAll(/background(?:-color)?: var\(--([\w-]+)\)/g)].some(v => !inverte.includes(v[1]))))
+    .map(c => `${f} .${c}`))
+  expect(ruins).toEqual([])
+})
+
+test('o anel de foco não muda de cor dentro da peça de giz', () => {
+  const regra = ler('src/styles/base.css').match(/\n:focus-visible \{[^}]*var\(--([\w-]+)\)/)![1]
+  expect(Object.keys(giz)).not.toContain(regra)
+  expect(contraste(cor[regra], cor.bg)).toBeGreaterThanOrEqual(3)
+})
+
+test('título em spray com texto traduzido não tem tamanho fixo grande (sai da tela em 360px)', () => {
+  const fixos = globSync('src/ui/**/*.tsx').flatMap(f => [...ler(f).matchAll(/headline--red[^>]*fontSize: (\d+)[^>]*>\{t\(/g)].filter(m => +m[1] > 40).map(m => `${f} ${m[1]}`))
+  expect(fixos).toEqual([])
+})

@@ -567,9 +567,9 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--surface);
   padding: 8px 10px;
 }
+.hub__trophy-row:not(.strip--red) { background: var(--surface); }
 .hub__moment-row {
   display: flex;
   gap: 10px;
@@ -748,7 +748,7 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
 
 /* foco visível só por teclado (inputs do Setup tinham outline:none) */
 :focus-visible {
-  outline: 3px solid var(--accent-soft);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
