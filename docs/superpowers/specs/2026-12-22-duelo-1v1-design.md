@@ -1,6 +1,6 @@
 # Duelo 1 contra 1 por convite: design
 
-**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída em 2026-12-22, esperando o dono jogar: `npm run dev` e `/lab.html?duelo`. A etapa 1 espera esse aval e a mecânica de evolução (§11 e §12).
+**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída e aprovada pelo dono em 2026-12-22 ("Divertido, segue"): `npm run dev` e `/lab.html?duelo`. A etapa 1 espera a mecânica de evolução entrar na master (§12) e a escolha da idade inicial (§3.1).
 
 Marcação usada neste documento: **[dono]** = escolhido pelo dono na conversa; **[proposta]** = decisão minha, apresentada ou não, aceita pelo dono ao aprovar o documento; **[construtor]** = quem implementar decide.
 
@@ -60,6 +60,19 @@ Aos 19 os dois seriam novatos com números quase iguais. Nos dois casos o veredi
 
 **Por que ligas separadas.** `GameState`, `league.ts` e o calendário conhecem um humano só. Pôr dois na mesma liga refaz esse modelo e a contagem de RNG, e ainda obrigaria um a esperar o outro a cada temporada.
 
+### 3.1 Idade inicial, medida de novo com a evolução (aberta)
+
+Medido em 2026-12-22 com o motor do branch `claude/evolucao-potencial-fb07e0`: 60 drafts, 4 focos, 3 times, sempre o mesmo foco nas 3 temporadas. A tabela acima é de antes da evolução, quando 24 foi escolhido.
+
+| Começa aos | Pontos por jogo (mediana) | Atributos treinados | Os outros seis | Treinar x não treinar, no fim |
+|---|---|---|---|---|
+| 19 | 4,5 / 4,6 / 4,8 | +19 | +4 | 15 |
+| 21 | 5,1 / 5,9 / 7,3 | +16 | +6 | 10 |
+| 22 | 6,1 / 7,4 / 9,5 | +14 | +7 | 7 |
+| 24 | 9,3 / 11,4 / 13,6 | +10 | +5 | 5 |
+
+Aos 24 a escolha do treino quase some; aos 19 os números da temporada não andam. **Recomendação: 22.** Quem decide é o dono; até lá vale 24.
+
 ## 4. Quem foi melhor em cada temporada
 
 Nota da temporada **[proposta]**:
@@ -80,7 +93,7 @@ Medido com 40 jogadores, 4 focos, 3 times e 3 temporadas, no motor de hoje. Perc
 | Só produção | 80% | 40% | 39% | 42% |
 | A proposta | 58% | 49% | 52% | 41% |
 
-Por time, a proposta fica entre 46% e 52%. **Trava de aceitação:** nenhum foco e nenhum tipo de time vence mais de 60% nem menos de 40%. A medição precisa ser refeita depois da mecânica de evolução; ajustam-se as constantes, não a forma.
+Por time, a proposta fica entre 46% e 52%. **Trava de aceitação:** nenhum foco e nenhum tipo de time vence mais de 60% nem menos de 40%. Refeita com a evolução (60 drafts): começando aos 22 ou aos 24, pontuação vence 62% e 61%, saúde 39% nos dois casos, então as constantes ainda precisam de um ajuste pequeno na etapa 1; ajustam-se as constantes, não a forma. Os três tipos de time ficam entre 46% e 55%.
 
 **Vantagem [dono]:** cada temporada vencida vale 1 ponto no começo do embate. Notas iguais numa temporada: ninguém pontua.
 
@@ -264,6 +277,8 @@ O motor usa `Math.pow`, que pode variar na última casa entre navegadores. Por i
 É um projeto, não uma mudança pequena. Três etapas, cada uma com valor próprio.
 
 **Etapa 0: protótipo do embate.** Descartável, local, já com a direção visual escolhida, sem servidor nem temporadas. O dono monta 5 ataques, defende 5 e vê a revelação. Responde se é divertido, se 3 dribles e 5 posses são o tamanho certo e quais são as constantes. Uma posse de 3 dribles dura cerca de 3 segundos: se ficar curta, testar 4 ou 5 dribles. As constantes são provisórias e serão medidas de novo quando a evolução existir. **Se não for divertido, paramos e revemos o §5.**
+
+**Resultado da etapa 0:** o dono jogou e aprovou. Ficam 3 dribles e 5 posses, e o §5 não muda. Regras e constantes de partida estão em `src/proto/duelo/embate.ts`. Entre jogadores iguais: 1,08 ponto por posse contra defesa mediana, 1,44 contra defesa parada, sequência mais forte 12% acima da média. Com atributos vindos da evolução: 1,0 por posse, e nenhum foco vence menos de 44% nem mais de 56% dos embates sem a vantagem.
 
 **Etapa 1: primeira versão.**
 - Convite, entrada, montagem, 3 temporadas, 5 ataques, 5 defesas, comparação, resultado.
