@@ -1,4 +1,4 @@
-import type { EvolutionNews } from '../engine/growth'
+import { shownAttrs, type EvolutionNews } from '../engine/growth'
 import { effectiveOverall } from '../engine/season'
 import { SLOT_ORDER, type Build, type SeasonResult, type SlotId } from '../engine/types'
 import { t, type Lang } from '../i18n'
@@ -13,9 +13,9 @@ export function ovrNow(me: Me): number {
 
 /** Valor de hoje e teto de cada atributo, na ordem do jogo. */
 export function attrRows(me: Me): { slot: SlotId; now: number; ceil: number }[] {
-  const g = me.growth
-  return SLOT_ORDER.map(slot => (g
-    ? { slot, now: Math.round(g.ceil[slot] * g.form[slot]), ceil: g.ceil[slot] }
+  const g = me.growth, now = g && shownAttrs(g)
+  return SLOT_ORDER.map(slot => (g && now
+    ? { slot, now: now[slot], ceil: g.ceil[slot] }
     : { slot, now: me.build!.attributes[slot], ceil: me.build!.attributes[slot] }))
 }
 

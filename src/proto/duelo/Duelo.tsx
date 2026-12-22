@@ -6,7 +6,7 @@ import { createRng } from '../../engine/rng'
 import {
   act, botAttacks, botDefense, DT, idle, PTS, runPossession, seedOf, sideOf, start, step,
   type Attack, type Attrs, type Do, type Dribble, type End, type Finish, type Play, type State,
-} from './embate'
+} from '../../engine/duelo/clash'
 import { Aro, Cena, moveName } from './Cena'
 
 // PROTÓTIPO DESCARTÁVEL do embate (design do duelo, etapa 0): /lab.html?duelo.

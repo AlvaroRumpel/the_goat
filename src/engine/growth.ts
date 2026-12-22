@@ -42,6 +42,9 @@ export function initGrowth(build: Build, age: number): Growth {
   return { ceil: { ...build.attributes }, form: uniformForm(age, build.attributes.physical) }
 }
 
+/** O que a tela mostra hoje: teto × forma. */
+export const shownAttrs = (g: Growth): Record<SlotId, number> => bySlot(s => Math.round(g.ceil[s] * g.form[s]))
+
 export function seasonGrade(s: Pick<SeasonResult, 'awards' | 'playoffRun'>): SeasonGrade {
   if (s.awards.length > 0) return 'good'
   if (s.playoffRun === 'missed') return 'bad'

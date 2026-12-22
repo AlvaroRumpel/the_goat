@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest'
-import { act, botAttacks, botDefense, idle, replay, runPossession, seedOf, sideOf, start, step, type Attack } from '../src/proto/duelo/embate'
-import { createRng } from '../src/engine/rng'
-import type { SlotId } from '../src/engine/types'
+import {
+  act, botAttacks, botDefense, idle, points, replay, runPossession, seedOf, sideOf, start, step, validAttack, validAttacks,
+  type Attack, type Dribble, type Finish,
+} from '../../src/engine/duelo/clash'
+import { createRng } from '../../src/engine/rng'
+import type { SlotId } from '../../src/engine/types'
 
-// PROTÓTIPO do embate (etapa 0 do duelo): sai junto com ele.
 const all = (v: number) => Object.fromEntries(['three', 'finishing', 'handles', 'passing', 'defense', 'rebounding', 'physical', 'clutch'].map(k => [k, v])) as Record<SlotId, number>
 const E = sideOf(all(80))
 const games = (bot: boolean) => Array.from({ length: 300 }, (_, i) => botAttacks(i + 1)).flatMap((as, i) =>
@@ -36,4 +38,33 @@ test('roubo errado não muda o ataque; o segundo erro é falta', () => {
 
 test('o computador varia a finalização entre os cinco ataques', () => {
   for (let i = 1; i < 200; i++) expect(new Set(botAttacks(i).map(a => a.finish)).size).toBeGreaterThan(1)
+})
+
+test('ataque: 1 a 3 dribles, sem repetir em seguida, com finalização', () => {
+  const a = (dribbles: Dribble[], finish: Finish | null = 'shoot') => validAttack({ dribbles, finish })
+  expect(a(['spin'])).toBe(true)
+  expect(a(['spin', 'legs', 'spin'])).toBe(true)
+  expect(a([])).toBe(false)
+  expect(a(['spin', 'spin'])).toBe(false)
+  expect(a(['spin', 'legs', 'hesi', 'spin'])).toBe(false)
+  expect(a(['spin'], null)).toBe(false)
+  expect(validAttack({ dribbles: ['voa' as Dribble], finish: 'shoot' })).toBe(false)
+  expect(validAttack({ dribbles: ['spin'], finish: 'toString' as Finish })).toBe(false)
+})
+
+test('os cinco não podem terminar todos do mesmo jeito', () => {
+  const s: Attack = { dribbles: ['spin'], finish: 'shoot' }
+  expect(validAttacks([s, s, s, s, s])).toBe(false)
+  expect(validAttacks([s, s, s, s, { ...s, finish: 'driveL' }])).toBe(true)
+  expect(validAttacks([s, s, s, { ...s, finish: 'driveL' }])).toBe(false)
+})
+
+test('comando gravado depois do fim da posse não muda o resultado', () => {
+  const atk: Attack = { dribbles: ['spin'], finish: 'driveL' }, sd = seedOf(9, 0, 0)
+  const p = runPossession(atk, E, E, sd, botDefense(sd))
+  expect(runPossession(atk, E, E, sd, replay([...p.cmds, { at: 399, do: 'steal' }])).end).toEqual(p.end)
+})
+
+test('pontos somam os desfechos', () => {
+  expect(points(games(true).slice(0, 5))).toBe(games(true).slice(0, 5).reduce((n, p) => n + p.end.pts, 0))
 })

@@ -5,7 +5,7 @@ import { Man } from '../../ui/figure/Figure'
 import { ballSvg, POSES, type FigureSpec, type Pose } from '../../ui/figure/rig'
 import { duelView, VH, VW } from '../../ui/minigames/defenseView'
 import { Ball, fracIn, Hoop } from '../../ui/minigames/shotScene'
-import { DT, F, type End, type State } from './embate'
+import { DT, F, type End, type State } from '../../engine/duelo/clash'
 
 // PROTÓTIPO do embate. A mesma câmera da Muralha: atrás de quem defende. Laranja é sempre você,
 // atacando ou defendendo; azul é sempre o outro.

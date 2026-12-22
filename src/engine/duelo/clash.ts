@@ -1,10 +1,10 @@
-// PROTÓTIPO DESCARTÁVEL do embate (design 2026-12-22-duelo-1v1, etapa 0). Não é o jogo.
-// Puro: passos fixos de 50 ms, comandos gravados como (passo, ação), sorte só do Rng injetado.
-// Derivado da Muralha (engine/minigames/defense.ts), que não muda.
-import { createRng } from '../../engine/rng'
-import { attrMods, freeThrowP } from '../../engine/minigames/common'
-import { computeArchetype, computeOverall } from '../../engine/draft'
-import type { Build, Rng, SlotId } from '../../engine/types'
+// Embate do duelo (spec 2026-12-22-duelo-1v1, §5). Puro: passos fixos de 50 ms, comandos gravados
+// como (passo, ação), sorte só do Rng injetado. Derivado da Muralha (engine/minigames/defense.ts), que não muda.
+// Mexeu em regra, constante ou ordem de sorteio: suba DUEL_VER (rules.ts).
+import { createRng } from '../rng'
+import { attrMods, freeThrowP } from '../minigames/common'
+import { computeArchetype, computeOverall } from '../draft'
+import type { Build, Rng, SlotId } from '../types'
 
 export type Dribble = 'crossL' | 'crossR' | 'spin' | 'hesi' | 'legs'
 export type Finish = 'shoot' | 'driveL' | 'driveR' | 'pumpFake'
@@ -42,7 +42,7 @@ const D: Record<Dribble, { dur: number; dx: number; exp: number }> = {
   crossL: { dur: 0.5, dx: -1.4, exp: 0.3 },
   crossR: { dur: 0.5, dx: 1.4, exp: 0.3 },
   spin: { dur: 0.75, dx: 1.7, exp: 0 },
-  hesi: { dur: 0.6, dx: 0, exp: 0 },
+  hesi: { dur: 0.65, dx: 0, exp: 0 },
   legs: { dur: 0.5, dx: 0, exp: 0.5 },
 }
 const BOOST = { dur: 0.84, dx: 1.25 }
@@ -225,3 +225,12 @@ export function botAttacks(seed: number, n = 5): Attack[] {
   while (new Set(all.map(a => a.finish)).size < 2) all[n - 1] = one()
   return all
 }
+
+/** 1 a 3 dribles, nenhum repetido em seguida, e uma finalização. */
+export const validAttack = (a: Attack): boolean =>
+  a.dribbles.length >= 1 && a.dribbles.length <= 3 &&
+  a.dribbles.every((d, i) => DRIBBLES.includes(d) && d !== a.dribbles[i - 1]) && FINISHES.includes(a.finish as Finish)
+/** Os cinco de um lado: todos válidos, com pelo menos duas finalizações diferentes. */
+export const validAttacks = (as: Attack[]): boolean =>
+  as.length === 5 && as.every(validAttack) && new Set(as.map(a => a.finish)).size > 1
+export const points = (ds: { end: End }[]): number => ds.reduce((n, d) => n + d.end.pts, 0)
