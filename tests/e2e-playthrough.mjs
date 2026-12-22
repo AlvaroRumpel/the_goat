@@ -132,6 +132,7 @@ async function main() {
       await page.locator('button.btn--primary').click()
       await page.waitForTimeout(50)
     }
+    await page.waitForTimeout(450) // o arquétipo ignora toques nos primeiros 0,4s (toque duplo)
     await page.screenshot({ path: `${SHOTS_DIR}/02-draft.png` })
 
     log('build confirm')
@@ -500,6 +501,7 @@ async function main() {
       await desktopPage.locator('button.btn--primary').click()
       await desktopPage.waitForTimeout(50)
     }
+    await desktopPage.waitForTimeout(450) // o arquétipo ignora toques nos primeiros 0,4s (toque duplo)
     await desktopPage.locator('button.btn--primary').click() // build confirm
     await firstOptionBtn(desktopPage).click() // nba draft: pick first offer
     await desktopPage.locator('button.btn--ink').click() // nba draft: confirm
@@ -549,6 +551,7 @@ async function main() {
       await noTimerPage.locator('button.btn--primary').click()
       await noTimerPage.waitForTimeout(50)
     }
+    await noTimerPage.waitForTimeout(450) // o arquétipo ignora toques nos primeiros 0,4s (toque duplo)
     await noTimerPage.locator('button.btn--primary').click() // build confirm
     await firstOptionBtn(noTimerPage).click() // nba draft: pick first offer
     await noTimerPage.locator('button.btn--ink').click() // nba draft: confirm
@@ -618,6 +621,7 @@ async function main() {
       await rapidoPage.locator('button.btn--primary').click()
       await rapidoPage.waitForTimeout(50)
     }
+    await rapidoPage.waitForTimeout(450) // o arquétipo ignora toques nos primeiros 0,4s (toque duplo)
     await rapidoPage.locator('button.btn--primary').click() // build confirm
     await firstOptionBtn(rapidoPage).click() // nba draft: pick first offer
     await rapidoPage.locator('button.btn--ink').click() // nba draft: confirm
@@ -678,6 +682,7 @@ async function main() {
       await arcadePage.locator('button.btn--primary').click()
       await arcadePage.waitForTimeout(50)
     }
+    await arcadePage.waitForTimeout(450) // o arquétipo ignora toques nos primeiros 0,4s (toque duplo)
     await arcadePage.locator('button.btn--primary').click() // build confirm
     await firstOptionBtn(arcadePage).click() // nba draft: pick first offer
     await arcadePage.locator('button.btn--ink').click() // nba draft: confirm
