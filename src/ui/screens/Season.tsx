@@ -49,6 +49,7 @@ function headlineItems(headlines: Headline[]): Headline[] {
 function headlineText(lang: Lang, h: Headline): string {
   if (h.kind === 'trade') return t(lang, 'headline.trade', { player: h.playerName, from: h.fromTeamId.toUpperCase(), to: h.toTeamId.toUpperCase() })
   if (h.kind === 'retire') return t(lang, 'headline.retire', { player: h.playerName })
+  if (h.kind === 'mentor') return t(lang, 'headline.mentor', { player: h.playerName, from: h.from, to: h.to })
   return t(lang, 'headline.draft', { player: h.playerName, team: h.teamId.toUpperCase() })
 }
 

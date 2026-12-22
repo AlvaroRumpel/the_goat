@@ -1,6 +1,8 @@
 import { computeOverall } from './draft'
 import { ageMultiplier } from './season'
-import { SLOT_ORDER, type Build, type Focus, type Growth, type SeasonResult, type SlotId } from './types'
+import {
+  SLOT_ORDER, type Build, type Focus, type Growth, type Headline, type LeagueState, type SeasonResult, type SlotId,
+} from './types'
 
 // Evolução e potencial (spec 2026-12-22). Zero rng: depende só da build, dos focos e dos
 // resultados. Valor de hoje de um atributo = ceil (teto) × form (fração já desenvolvida).
@@ -13,6 +15,8 @@ const CEIL_GOOD = 2
 const CEIL_BAD = -1
 const CEIL_MAX_UP = 8
 const CEIL_MAX_DOWN = 4
+const MENTOR_MAX_AGE = 25
+const MENTOR_BONUS = 2
 export const PEAK_AGE = 26   // ageMultiplier chega a 1.0; última temporada em que o teto muda
 
 export const FOCUS_ATTRS: Record<Focus, [SlotId, SlotId]> = {
@@ -85,4 +89,21 @@ export function currentBuild(build: Build, g: Growth, age: number): Build {
   const m = ageMultiplier(age, g.ceil.physical)
   const attributes = bySlot(s => (g.ceil[s] * g.form[s]) / m)
   return { ...build, attributes, overall: computeOverall(attributes) }
+}
+
+// Liderança: jovens do seu time evoluem além da offseason normal, de forma permanente.
+// `before` = liga antes do advanceOffseason; `after` = depois (idades já atualizadas).
+export function mentorTeammates(
+  before: LeagueState, after: LeagueState, teamId: string,
+): { league: LeagueState; headline: Headline | null } {
+  const was = new Map(before.players.map(p => [p.id, p.ovr]))
+  let headline: Extract<Headline, { kind: 'mentor' }> | null = null
+  const players = after.players.map(p => {
+    if (p.teamId !== teamId || p.rookie || p.age > MENTOR_MAX_AGE) return p
+    const to = Math.min(99, p.ovr + MENTOR_BONUS)
+    const from = was.get(p.id) ?? p.ovr
+    if (to - from > (headline ? headline.to - headline.from : 0)) headline = { kind: 'mentor', playerName: p.name, from, to }
+    return { ...p, ovr: to }
+  })
+  return { league: { ...after, players }, headline }
 }

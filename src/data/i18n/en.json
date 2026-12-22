@@ -95,6 +95,7 @@
   "headline.trade": "{player} traded: {from} → {to}",
   "headline.retire": "{player} retires",
   "headline.draft": "{team} drafts {player}",
+  "headline.mentor": "With you on the team, {player} improved: {from} → {to}",
   "verdict.title": "Verdict",
   "verdict.score": "Legacy score: {n}",
   "verdict.points": "Points",

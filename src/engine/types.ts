@@ -88,6 +88,7 @@ export type Headline =
   | { kind: 'trade'; playerName: string; fromTeamId: string; toTeamId: string }
   | { kind: 'retire'; playerName: string; teamId: string }
   | { kind: 'draft'; playerName: string; teamId: string }
+  | { kind: 'mentor'; playerName: string; from: number; to: number }   // foco Liderança
 
 export interface LeagueSeasonOutcome {
   standings: TeamStanding[]

@@ -95,6 +95,7 @@
   "headline.trade": "{player} trocado: {from} → {to}",
   "headline.retire": "{player} se aposenta",
   "headline.draft": "{team} drafta {player}",
+  "headline.mentor": "Com você no time, {player} evoluiu: {from} → {to}",
   "verdict.title": "Veredito",
   "verdict.score": "Pontuação de legado: {n}",
   "verdict.points": "Pontos",

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { advanceGrowth, currentBuild, initGrowth, seasonGrade, type SeasonGrade } from '../../src/engine/growth'
+import { advanceGrowth, currentBuild, initGrowth, mentorTeammates, seasonGrade, type SeasonGrade } from '../../src/engine/growth'
 import { ageMultiplier } from '../../src/engine/season'
-import { SLOT_ORDER, type Build, type Focus, type Growth, type SlotId } from '../../src/engine/types'
+import { SLOT_ORDER, type Build, type Focus, type Growth, type LeaguePlayer, type LeagueState, type SlotId } from '../../src/engine/types'
 
 const B: Build = {
   attributes: { three: 87, finishing: 99, passing: 91, handles: 91, defense: 96, rebounding: 80, physical: 86, clutch: 88 },
@@ -83,5 +83,36 @@ describe('currentBuild', () => {
       expect(c.archetype).toBe('SF')
       for (const s of SLOT_ORDER) expect(c.attributes[s]).toBeCloseTo(B.attributes[s], 9)
     }
+  })
+})
+
+describe('mentorTeammates', () => {
+  const pl = (id: string, age: number, ovr: number, over: Partial<LeaguePlayer> = {}): LeaguePlayer =>
+    ({ id, name: id, pos: 'SF', age, ovr, tags: [], teamId: 'okc', rookie: false, prevPpg: 10, ...over })
+  const league = (players: LeaguePlayer[]): LeagueState => ({ players, year: 2027 })
+  const ovrs = (l: LeagueState) => Object.fromEntries(l.players.map(p => [p.id, p.ovr]))
+
+  test('só jovem do seu time, não rookie, ganha +2, com teto de 99', () => {
+    const before = league([
+      pl('a24', 23, 70), pl('a25', 24, 70), pl('a26', 25, 70),
+      pl('teto', 20, 98), pl('fora', 20, 70, { teamId: 'lal' }),
+    ])
+    const after = league([
+      pl('a24', 24, 70), pl('a25', 25, 70), pl('a26', 26, 70),
+      pl('teto', 21, 98), pl('fora', 21, 70, { teamId: 'lal' }), pl('novato', 20, 60, { rookie: true }),
+    ])
+    const copy = structuredClone(after)
+    const r = mentorTeammates(before, after, 'okc')
+    expect(ovrs(r.league)).toEqual({ a24: 72, a25: 72, a26: 70, teto: 99, fora: 70, novato: 60 })
+    expect(after).toEqual(copy)   // não muta a entrada
+  })
+  test('manchete traz quem mais evoluiu, offseason incluída', () => {
+    const before = league([pl('a', 21, 70), pl('b', 22, 71)])
+    const after = league([pl('a', 22, 70), pl('b', 23, 72)])
+    expect(mentorTeammates(before, after, 'okc').headline).toEqual({ kind: 'mentor', playerName: 'b', from: 71, to: 74 })
+  })
+  test('sem jovem no time: nada muda e não há manchete', () => {
+    const after = league([pl('vet', 30, 80)])
+    expect(mentorTeammates(after, after, 'okc')).toEqual({ league: after, headline: null })
   })
 })
