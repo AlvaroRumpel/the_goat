@@ -15,13 +15,13 @@ function StandingsRow({ entry, isPlayer, scale }: { entry: TeamStanding; isPlaye
     <div
       style={{
         display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
-        padding: '5px 0', fontSize: 13,
+        padding: '5px 0', fontSize: 16,
       }}
     >
-      <span style={{ fontWeight: isPlayer ? 700 : 400, color: isPlayer ? 'var(--red)' : undefined }}>
+      <span style={{ fontWeight: isPlayer ? 700 : 400, color: isPlayer ? 'var(--accent)' : undefined }}>
         {entry.seed ?? '–'} · {entry.teamId.toUpperCase()}
       </span>
-      <span className={isPlayer ? undefined : 'hint'} style={{ fontWeight: isPlayer ? 700 : 400, color: isPlayer ? 'var(--red)' : undefined }}>
+      <span className={isPlayer ? undefined : 'hint'} style={{ fontWeight: isPlayer ? 700 : 400, color: isPlayer ? 'var(--accent)' : undefined }}>
         {wins}-{losses}
       </span>
     </div>
@@ -55,16 +55,16 @@ export function RacesPanel(props: { races: AwardRace[]; lang: Lang; scale?: numb
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {scale < 1 && <div className="hint">{t(lang, 'races.partial')}</div>}
       {races.map(race => (
-        <div key={race.award} style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8, border: '1px solid var(--rule)' }}>
+        <div key={race.award} style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8, border: '1px solid var(--line-soft)' }}>
           <div className="mono-label mono-label--red">{t(lang, 'award.' + race.award)}</div>
           {race.top.map((entry, i) => {
             const isYou = entry.id === 'you'
             return (
-              <div key={entry.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                <span style={{ fontWeight: isYou ? 700 : 400, color: isYou ? 'var(--red)' : undefined }}>
+              <div key={entry.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16 }}>
+                <span style={{ fontWeight: isYou ? 700 : 400, color: isYou ? 'var(--accent)' : undefined }}>
                   {i + 1}. {isYou ? t(lang, 'races.you') : entry.name}
                 </span>
-                <span className={isYou ? undefined : 'hint'} style={{ fontWeight: isYou ? 700 : 400, color: isYou ? 'var(--red)' : undefined }}>
+                <span className={isYou ? undefined : 'hint'} style={{ fontWeight: isYou ? 700 : 400, color: isYou ? 'var(--accent)' : undefined }}>
                   {entry.value.toFixed(1)}
                 </span>
               </div>
@@ -98,7 +98,7 @@ export function StandingsTop4(props: { standings: TeamStanding[]; playerTeamId: 
                 className={entry.teamId === playerTeamId ? 'result__standings-row result__standings-row--you' : 'result__standings-row'}
               >
                 <span>{entry.seed ?? '–'} · {entry.teamId.toUpperCase()}</span>
-                <span className={entry.teamId === playerTeamId ? 'mono' : 'mono hint'} style={entry.teamId === playerTeamId ? { color: 'var(--red)', fontWeight: 700 } : undefined}>
+                <span className={entry.teamId === playerTeamId ? 'mono' : 'mono hint'} style={entry.teamId === playerTeamId ? { color: 'var(--accent)', fontWeight: 700 } : undefined}>
                   {entry.wins}-{82 - entry.wins}
                 </span>
               </div>
@@ -121,7 +121,7 @@ export function RaceBars(props: { races: AwardRace[]; lang: Lang; final?: boolea
         return (
           <div key={race.award} className="result__race">
             <div className="mono-label">
-              {t(lang, 'award.' + race.award)} — {leader ? (leader.id === 'you' ? t(lang, 'races.you') : leader.name) : t(lang, final ? 'races.noneFinal' : 'races.none')}
+              {t(lang, 'award.' + race.award)}: {leader ? (leader.id === 'you' ? t(lang, 'races.you') : leader.name) : t(lang, final ? 'races.noneFinal' : 'races.none')}
             </div>
             {leader && (
               <div className="bar"><div className="bar__fill" style={{ width: '100%' }} /></div>

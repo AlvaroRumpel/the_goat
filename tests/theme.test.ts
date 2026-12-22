@@ -5,7 +5,13 @@ import pt from '../src/data/i18n/pt.json'
 import en from '../src/data/i18n/en.json'
 
 const ler = (f: string) => readFileSync(f, 'utf8')
-const cor = Object.fromEntries([...ler('src/styles/tokens.css').matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m => [m[1], m[2]]))
+const tokens = ler('src/styles/tokens.css')
+const bloco = (seletor: string) => {
+  const i = tokens.indexOf(seletor)
+  return Object.fromEntries([...tokens.slice(i, tokens.indexOf('\n}', i)).matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m => [m[1], m[2]]))
+}
+const cor = bloco(':root {')
+const giz = bloco('.on-chalk')
 
 function luz(hex: string) {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
@@ -25,6 +31,10 @@ const PARES: [string, string, number][] = [
 ]
 test.each(PARES)('%s sobre %s passa de %d', (a, b, min) => {
   expect(contraste(cor[a], cor[b])).toBeGreaterThanOrEqual(min)
+})
+
+test.each([['text', 4.5], ['text-dim', 4.5], ['accent', 4.5], ['accent-soft', 4.5]] as const)('%s dentro da peça de giz passa de %d', (a, min) => {
+  expect(contraste(giz[a], giz.bg)).toBeGreaterThanOrEqual(min)
 })
 
 test('o spray tem todas as letras dos títulos', () => {

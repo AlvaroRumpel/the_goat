@@ -13,11 +13,11 @@ interface Props {
 }
 
 export function OfferCard({ team, profile, lang, featured, onClick, terms, padding = '20px 16px' }: Props) {
-  const dim = featured ? 'var(--on-red-dim)' : 'var(--dim)'
   return (
     <button
       type="button"
-      className={featured ? 'strip--red' : undefined}
+      aria-pressed={featured}
+      className={featured ? 'card on-chalk' : 'card'}
       onClick={onClick}
       style={{
         display: 'flex',
@@ -26,20 +26,18 @@ export function OfferCard({ team, profile, lang, featured, onClick, terms, paddi
         width: '100%',
         padding,
         textAlign: 'left',
-        border: featured ? 'none' : '1px solid var(--rule)',
-        color: featured ? 'var(--on-red)' : 'var(--ink)',
       }}
     >
       <Crest teamId={team.id} size={34} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1 }}>
-        <div className="headline" style={{ fontSize: 17, color: featured ? 'var(--on-red)' : 'var(--ink)' }}>
+        <div className="headline" style={{ fontSize: 22 }}>
           {team.city} {team.name}
         </div>
-        <div className="mono-label" style={{ color: dim }}>{t(lang, 'profile.chip.' + profile)}</div>
-        <div style={{ fontSize: 12, color: featured ? 'var(--on-red)' : 'var(--ink)' }}>
+        <div className="mono-label">{t(lang, 'profile.chip.' + profile)}</div>
+        <div >
           {t(lang, 'profile.promise.' + profile)}
         </div>
-        {terms && <div className="mono-label" style={{ color: dim }}>{terms}</div>}
+        {terms && <div className="mono-label">{terms}</div>}
       </div>
     </button>
   )
