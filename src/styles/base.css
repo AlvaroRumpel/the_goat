@@ -98,13 +98,6 @@ select {
   z-index: 1;
 }
 
-/* filetes */
-.rule--double {
-  border: none;
-  height: 3px;
-  background: var(--text);
-}
-
 /* rótulos e tipos */
 .mono-label {
   font-size: 14px;
@@ -521,33 +514,6 @@ button.card:not(.on-chalk):hover { background: var(--surface-2); }
 .retire-decline__bar--late {
   background: none;
   border: 2px solid var(--text);
-}
-
-/* veredito (3d) */
-.verdict-totals {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  width: 100%;
-}
-.verdict-total {
-  background: var(--surface);
-  border-radius: var(--radius);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.verdict-layer {
-  opacity: 0;
-  animation: verdict-fade-in 240ms ease-out forwards;
-}
-.verdict-layer--1 { animation-delay: 0ms; }
-.verdict-layer--2 { animation-delay: 200ms; }
-.verdict-layer--3 { animation-delay: 400ms; }
-@keyframes verdict-fade-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* --- ad slots (ciclo 2: placeholders; ciclo 3 preenche) --- */

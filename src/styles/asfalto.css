@@ -150,7 +150,7 @@
 .screen:has(> .dock) { padding-bottom: var(--ad-h); }
 .dock__note { text-align: center; }
 /* o que recebe foco rola para cima do botão preso, em vez de ficar escondido atrás dele */
-.screen:has(> .dock) > :not(.dock) :is(button, input) { scroll-margin-bottom: calc(170px + var(--ad-h)); }
+.screen:has(> .dock) > :not(.dock) :is(button, input, a) { scroll-margin-bottom: calc(170px + var(--ad-h)); }
 /* teclado aberto num navegador que encolhe a página: o botão solta e deixa o campo à vista */
 @media (max-height: 450px) and (max-width: 559px) { .dock { position: static; } }
 
@@ -278,6 +278,25 @@
 .retire .row { margin-top: 14px; }
 .retire .retire-decline { margin: 12px 0 18px; border-bottom: 3px solid var(--text); }
 
+/* --- veredito --- */
+.verdict { display: grid; gap: 18px 56px; padding-bottom: 20px; }
+.verdict-layer--1 { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.verdict__stage { display: flex; width: 100%; height: clamp(190px, 34dvh, 380px); margin: 10px 0 8px; }
+/* altura de duas linhas: a roleta troca de nome sem empurrar a tela */
+.verdict__tier { display: flex; flex-direction: column; justify-content: center; min-height: 92px; line-height: 0.95; }
+.verdict__tier--rolling { color: var(--text); opacity: 0.6; }
+.verdict__name { font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
+.verdict__what { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.verdict__what .result__stats { grid-template-columns: repeat(4, auto); justify-content: space-between; margin: 0; }
+.verdict__more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.verdict__more .btn { font-size: 18px; text-align: center; text-decoration: none; }
+/* só o GOAT acende o poste inteiro */
+.verdict-screen::before { content: ''; position: fixed; inset: 0; z-index: -1; opacity: 0; transition: opacity 0.9s ease-out;
+  background: radial-gradient(150% 95% at 100% 0, color-mix(in srgb, var(--lamp) 44%, transparent), transparent 78%); }
+.verdict-screen--goat { --text-dim: var(--text); --accent-soft: var(--text); }
+.verdict-screen--goat::before { opacity: 1; }
+:root[data-motion="off"] .verdict-screen::before { transition: none; }
+
 /* celular deitado e computador */
 @media (max-height: 480px) and (min-width: 560px) {
   .screen:has(> .dock) { max-width: 760px; }
@@ -293,12 +312,15 @@
   .play { padding-block: 5px; }
   .play svg { height: 36px; }
   .retire__court { display: none; }
+  .verdict__stage { height: clamp(48px, calc(100dvh - var(--ad-h) - 282px), 130px); margin: 4px 0 0; }
+  .verdict__stage .stage { min-height: 0; }
   .dock { flex-direction: row; }
-  .screen:has(> .dock) > :not(.dock) :is(button, input) { scroll-margin-bottom: calc(100px + var(--ad-h)); }
+  .screen:has(> .dock) > :not(.dock) :is(button, input, a) { scroll-margin-bottom: calc(100px + var(--ad-h)); }
   .dock .btn { min-height: 48px; font-size: 18px; }
 }
 @media (min-width: 900px), (max-height: 480px) and (min-width: 560px) {
-  .screen.over, .screen.setup, .screen.pick { max-width: 980px; }
+  .screen.over, .screen.setup, .screen.pick, .screen.verdict-screen { max-width: 980px; }
+  .verdict { grid-template-columns: 1fr 1fr; align-items: start; }
   .setup__modes { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
   .setup__me { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding-bottom: 20px; }
   .setup__stage { height: min(480px, calc(100dvh - 190px)); min-height: 200px; }
@@ -310,4 +332,6 @@
   .over__nums { grid-area: 2 / 2; }
 }
 /* no computador o botão vem logo depois do conteúdo, não no fundo da janela */
+/* janela alta: nada rola por baixo do botão, e o fundo dele recortaria a luz */
+@media (min-width: 900px) and (min-height: 860px) { .verdict-screen--goat .dock { background: none; } .verdict-screen--goat .dock::before { content: none; } }
 @media (min-width: 900px) { .dock { margin-top: 0; } .screen.setup, .screen.pick { justify-content: center; } }

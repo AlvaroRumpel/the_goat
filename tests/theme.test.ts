@@ -37,6 +37,17 @@ test.each([['text', 4.5], ['text-dim', 4.5], ['accent', 4.5], ['accent-soft', 4.
   expect(contraste(giz[a], giz.bg)).toBeGreaterThanOrEqual(min)
 })
 
+test('letra comum se lê sob a luz inteira do GOAT, na tela e no cartão', () => {
+  const tela = Number(ler('src/styles/asfalto.css').match(/\.verdict-screen::before[^}]*var\(--lamp\) (\d+)%/)![1]) / 100
+  const cartao = Number(ler('src/ui/share.ts').match(/globalAlpha = goat \? ([\d.]+)/)![1])
+  const hex = (c: string, i: number) => parseInt(c.slice(i, i + 2), 16)
+  const pico = (a: number) => '#' + [1, 3, 5].map(i => Math.round(hex(cor.lamp, i) * a + hex(cor.bg, i) * (1 - a)).toString(16).padStart(2, '0')).join('')
+  for (const a of [tela, cartao]) expect(contraste(cor.text, pico(a))).toBeGreaterThanOrEqual(4.5)
+  // o cinza e o laranja-claro não passam ali: viram a cor da letra comum
+  expect(ler('src/styles/asfalto.css')).toMatch(/\.verdict-screen--goat \{ --text-dim: var\(--text\); --accent-soft: var\(--text\); \}/)
+  expect(ler('src/ui/share.ts')).toContain('const DIM = goat ? TEXT : token(\'--text-dim\')')
+})
+
 test('o spray tem todas as letras dos títulos', () => {
   const url = ler('src/styles/base.css').match(/family=Rubik\+Spray\+Paint&text=([^&']+)/)
   const letras = new Set(decodeURIComponent(url?.[1] ?? ''))
@@ -62,6 +73,11 @@ test('cor só mora em tokens.css, no boneco e no cartão', () => {
     ler(f).replace(/var\(--[\w-]+, #[0-9A-Fa-f]{6}\)|theme-color" content="#1C1E22"/g, '')
       .match(/(?<![&\w])#[0-9A-Fa-f]{6}\b/g)?.map(c => `${f} ${c}`) ?? [])
   expect(soltas).toEqual([])
+})
+
+test('nada do jornal vermelho no que sai do jogo', () => {
+  const ruins = globSync(['public/*.{svg,webmanifest}', 'scripts/gen-*.mjs', '*.html']).filter(f => /#(A8231C|F6F0E4|EDE6D6|1C1A16)/i.test(ler(f)))
+  expect(ruins).toEqual([])
 })
 
 // O fundo da peça de giz vem de .on-chalk; outra classe no mesmo elemento não pode cobri-lo

@@ -79,6 +79,12 @@ if (!existsSync(SAVES)) {
 }
 const saves = JSON.parse(readFileSync(SAVES, 'utf8'))
 const save = saves.jogo
+// o nível mais alto quase nunca sai do robô: força no veredito para ver a luz inteira e números grandes
+saves.goat = structuredClone(saves.veredito)
+Object.assign(saves.goat.verdict, { tier: 'goat', score: 2140 })
+Object.assign(saves.goat.verdict.totals, { points: 34512, seasons: 19 })
+saves.goat.career.seasons[3].iconicMoments = ['finalsBuzzer', 'comeback']
+Object.assign(saves.goat.verdict.counts, { ring: 7, mvp: 5, allstar: 16, fmvp: 6, scoring: 4, dpoy: 2 })
 // primeiro jogo da carreira: a dica de como jogar ocupa a coluna das opções
 if (args.includes('primeiro')) { save.career.seasons = []; save.keyGameResults = [] }
 if (final) {
@@ -169,6 +175,14 @@ const screens = async ([id, names]) => {
     if (name === 'identidade') { await page.fill('#setup-name', 'Giannis Antetokounmpo'); await page.locator('button.card').nth(2).click() }
     if (name === 'painel') await page.locator('.topbar__link').first().click()
     await shot(name)
+    if (name === 'veredito' || name === 'goat') {
+      if (!await page.locator('.verdict-screen .fig').count()) problems.push(`${id} ${name}: veredito sem boneco`)
+      if (/\p{Extended_Pictographic}/u.test(await page.locator('.verdict-layer--1 .headline').first().innerText())) problems.push(`${id} ${name}: emoji no título`)
+      const [tierEnd, dockTop] = await page.evaluate(() => [document.querySelector('.verdict-layer--1 .headline').getBoundingClientRect().bottom, document.querySelector('.dock').getBoundingClientRect().top])
+      if (tierEnd > dockTop + 1) problems.push(`${id} ${name}: nível ${Math.round(tierEnd - dockTop)}px atrás do botão`)
+      const png = await page.locator('canvas:not(.dust)').evaluate(c => c.toDataURL('image/png'))
+      writeFileSync(`${OUT}/cartao-${lang}-${name}.png`, Buffer.from(png.split(',')[1], 'base64'))
+    }
     if (name.startsWith('balanco')) { await page.locator('.btn--ink').click(); await shot(name + '-2') }
   }
   await page.context().close()
@@ -176,7 +190,7 @@ const screens = async ([id, names]) => {
 }
 
 const ids = wanted.length ? wanted : SIZES
-const list = only ?? Object.keys(saves).filter(k => k !== 'jogo' && k !== 'veredito')
+const list = only ?? Object.keys(saves).filter(k => k !== 'jogo')
 const jobs = args.some(a => a.startsWith('telas'))
   ? ids.flatMap(id => [0, 1, 2].map(k => () => screens([id, list.filter((_, i) => i % 3 === k)])).slice(0, list.length))
   : ids.map(id => () => run(id))
