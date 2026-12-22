@@ -23,5 +23,4 @@
 .folha h3 { font-size: 18px; margin-top: 10px; }
 .folha__row { display: flex; flex-wrap: wrap; gap: 6px; }
 .folha figure { width: 130px; text-align: center; color: var(--text-dim); }
-.folha .fig { width: 130px; height: 150px; overflow: visible; }
-.fig-num { font: 700 46px var(--ui); }
+.folha .fig { width: 130px; height: 150px; }

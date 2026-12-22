@@ -1,3 +1,4 @@
+import { MotionToggle } from '../components/MotionToggle'
 import { useEffect, useRef, type Dispatch } from 'react'
 import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
@@ -209,6 +210,7 @@ export function Hub({ state, dispatch }: Props) {
                 {t(lang, state.timePressure ? 'settings.on' : 'settings.off')}
               </button>
             </div>
+            <MotionToggle lang={lang} />
           </section>
           <AdSlot slot="pause" />
         </div>

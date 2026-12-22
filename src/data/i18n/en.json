@@ -327,6 +327,7 @@
   "footer.about": "About",
   "footer.privacy": "Privacy",
   "settings.timePressure": "TIME PRESSURE ON THE LAST PLAY",
+  "settings.motion": "Animations",
   "settings.on": "ON",
   "settings.off": "OFF",
   "bar.meta": "S{n} · AGE {age} · {team}",

@@ -10,7 +10,7 @@
 .mg-pb__armed .mg-df-padbtn__key { color: var(--ink); }
 /* ímãs/bola posicionados por transform: o tick de 20 Hz vira deslize contínuo (drive interpolado no engine) */
 .mg-df__pos { transition: transform 60ms linear; }
-@media (prefers-reduced-motion: reduce) { .mg-df__pos { transition: none; } }
+:root[data-motion="off"] .mg-df__pos { transition: none; }
 
 .mg-df__cone { fill: rgba(28, 26, 22, 0.06); stroke: var(--ink); stroke-opacity: 0.5; stroke-width: 4; stroke-dasharray: 18 14; }
 .mg-df__cone--on { fill: rgba(168, 35, 28, 0.22); stroke: var(--red); stroke-opacity: 1; }

@@ -1,3 +1,4 @@
+import { MotionToggle } from '../components/MotionToggle'
 import type { Dispatch } from 'react'
 import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
@@ -90,6 +91,8 @@ export function Home({ state, dispatch }: Props) {
             </button>
           </div>
         )}
+
+        <MotionToggle lang={lang} />
 
         <button
           type="button"

@@ -618,13 +618,11 @@ button {
 .game-play--pending { opacity: 0.55; animation: pending-pulse 1.6s ease-in-out infinite; }
 @keyframes pending-pulse { 50% { opacity: 0.25; } }
 /* reduce desliga só o cosmético (fade/cursor) — o ritmo do relógio é conteúdo e fica */
-@media (prefers-reduced-motion: reduce) {
-  .game-score__num, .game-banner { animation: none; }
-  .game-momentum__marker { transition: none; }
-  .game-play { animation: none; }
-  .game-play--typing span:last-child::after { content: ''; }
-  .game-play--pending { animation: none; }
-}
+:root[data-motion="off"] .game-score__num, :root[data-motion="off"] .game-banner { animation: none; }
+:root[data-motion="off"] .game-momentum__marker { transition: none; }
+:root[data-motion="off"] .game-play { animation: none; }
+:root[data-motion="off"] .game-play--typing span:last-child::after { content: ''; }
+:root[data-motion="off"] .game-play--pending { animation: none; }
 .game-decision { background: var(--ink); color: var(--on-ink); margin: 0 -22px; margin-top: auto;
   padding: 16px 22px calc(16px + var(--ad-h)); display: flex; flex-direction: column; gap: 12px; }
 .game-decision__options { display: flex; flex-direction: column; gap: 1px; background: var(--ink-3); }
@@ -768,6 +766,4 @@ button {
 }
 .home-footer a { color: var(--dim); }
 .home-footer a:hover { background-size: 100% 1px; color: var(--ink); }
-@media (prefers-reduced-motion: reduce) {
-  .btn--ink, .chip, .home-footer a { transition: none; }
-}
+:root[data-motion="off"] .btn--ink, :root[data-motion="off"] .chip, :root[data-motion="off"] .home-footer a { transition: none; }
