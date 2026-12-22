@@ -6,7 +6,7 @@ import type { PendingGame, WatchedGameResult } from '../../engine/types'
 import { scoreOf, clockOf, defaultOption } from '../../engine/moments'
 import { CareerBar } from '../components/CareerBar'
 import { ClutchTimer } from '../components/ClutchTimer'
-import { Icon } from '../components/Icon'
+import { Dust, type DustHandle } from '../components/Dust'
 import { usePlayReveal } from '../hooks/usePlayReveal'
 import { formatSignedDelta } from '../format'
 import { ArcadePanel } from '../minigames/Minigame'
@@ -25,40 +25,30 @@ export function resultScoreText(r: WatchedGameResult): string {
   return `${us}-${them}`
 }
 
-function GameHeader({ state }: { state: GameState }) {
+/** Uma linha dentro do placar: que jogo é este e o que veio antes. */
+function gameContext(state: GameState): string {
   const lang = state.lang
+  const pg = state.pendingGame!
   if (state.phase === 'keyGame') {
-    const pg = state.pendingGame!
-    const opp = teamById(pg.context.opponentTeamId)
-    const lastResult = state.keyGameResults.at(-1)
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <div className="mono-label">{t(lang, 'game.kind.' + pg.context.kind)}</div>
-          <div className="mono-label">{opp.id.toUpperCase()}</div>
-        </div>
-        {lastResult && <div className="hint">{t(lang, 'game.lastResult', { score: resultScoreText(lastResult) })}</div>}
-      </div>
-    )
+    const last = state.keyGameResults.at(-1)
+    return [t(lang, 'game.kind.' + pg.context.kind), last && t(lang, 'game.lastResult', { score: resultScoreText(last) })].filter(Boolean).join(' · ')
   }
   const pp = state.pendingPlayoffs!
-  const finals = pp.bracket.round === 3
-  const gameNumber = state.pendingGame?.context.gameNumber ?? pp.seriesUs + pp.seriesThem + 1
+  return [
+    t(lang, 'game.round.' + pp.bracket.round),
+    pp.bracket.round === 3 && t(lang, 'game.series', { us: pp.seriesUs, them: pp.seriesThem }),
+    pp.bracket.round === 3 && t(lang, 'game.number', { n: pg.context.gameNumber ?? pp.seriesUs + pp.seriesThem + 1 }),
+  ].filter(Boolean).join(' · ') + (pp.lastSeriesOpponentId ? '\n' + t(lang, 'game.seriesWon', { team: pp.lastSeriesOpponentId.toUpperCase() }) : '')
+}
+
+const RISK = { safe: 1, bold: 2, reckless: 3 }
+
+/** Risco em traços de giz: um, dois ou três. O nome do risco vai escrito ao lado. */
+function RiskMarks({ risk }: { risk: keyof typeof RISK }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <div className="mono-label mono-label--red">{t(lang, 'game.round.' + pp.bracket.round)}</div>
-        <div className="mono-label">{teamById(pp.opponentTeamId).id.toUpperCase()}</div>
-      </div>
-      {finals && (
-        <div className="hint">
-          {t(lang, 'game.series', { us: pp.seriesUs, them: pp.seriesThem })} · {t(lang, 'game.number', { n: gameNumber })}
-        </div>
-      )}
-      {pp.lastSeriesOpponentId && (
-        <div className="hint">{t(lang, 'game.seriesWon', { team: pp.lastSeriesOpponentId.toUpperCase() })}</div>
-      )}
-    </div>
+    <svg className="game-option__risk" viewBox="0 0 34 28" aria-hidden="true">
+      {Array.from({ length: RISK[risk] }, (_, i) => <path key={i} d={`M${11 + i * 10} 3 ${4 + i * 10} 25`} />)}
+    </svg>
   )
 }
 
@@ -94,7 +84,9 @@ function MomentPanel({ state, dispatch }: Props) {
   useEffect(() => {
     const el = playsRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [reveal.shown, reveal.typing])
+  }, [reveal.shown, reveal.typing, reveal.done])
+  const dust = useRef<DustHandle>(null)
+  useEffect(() => { if (banner?.success && !banner.injury) dust.current?.burst(0.5, 0.2, 34) }, [banner])
 
   // o cronômetro RODA: segue o relógio virtual, não a última linha revelada
   const clock = clockOf(reveal.t)
@@ -129,51 +121,46 @@ function MomentPanel({ state, dispatch }: Props) {
   }, [moment, dispatch, state.hubOpen, reveal.done, arcade])
 
   return (
-    <div className="screen screen--wide">
+    <div className="screen screen--wide game">
       <CareerBar state={state} dispatch={dispatch} />
-      <GameHeader state={state} />
       <div className="game-layout">
         <div className="game-score">
-          <span className="headline" style={{ fontSize: 26 }}><span key={us} className="game-score__num">{us}</span><span className="mono" style={{ fontSize: 14, color: 'var(--text-dim)', marginLeft: 6 }}>{ourId}</span></span>
-          <span className="mono" style={{ fontSize: 16, fontWeight: 600, }}>{clock}</span>
-          <span className="headline" style={{ fontSize: 26 }}><span className="mono" style={{ fontSize: 14, color: 'var(--text-dim)', marginRight: 6 }}>{oppId}</span><span key={them} className="game-score__num">{them}</span></span>
+          <div className="game-score__ctx">{gameContext(state)}</div>
+          <div className="game-score__row">
+            <span className="game-score__side"><small>{ourId}</small><b key={us} className="game-score__num">{us}</b></span>
+            <span className={`game-score__clock${isClutch && reveal.done ? ' game-score__clock--last' : ''}`}>{clock}</span>
+            <span className="game-score__side game-score__side--opp"><b key={them} className="game-score__num">{them}</b><small>{oppId}</small></span>
+          </div>
           {/* A5: barra de momento — quem está por cima AGORA (placar exibido, nunca a margem final) */}
           <div className="game-momentum" aria-hidden="true">
-            <div className="game-momentum__marker" style={{ left: `${Math.min(92, Math.max(8, 50 + (us - them) * 2.5))}%` }} />
+            <div className="game-momentum__marker" style={{ left: `${Math.min(96, Math.max(4, 50 + (us - them) * 2.5))}%` }} />
+          </div>
+        </div>
+
+        <div className="game-feed">
+          <div className="game-plays" ref={playsRef} onClick={reveal.skip}>
+            {reveal.shown === 0 && reveal.typing === null && <div className="game-play game-play--pending">{t(lang, 'game.warmup')}</div>}
+            {pending.log.slice(0, reveal.shown).map((e, i, arr) => (
+              <div key={i} className={`game-play${e.fromDecision ? ' game-play--decision' : ''}${i === arr.length - 1 && reveal.typing === null ? ' game-play--last' : ''}`}>
+                <span className="game-play__clock">{e.clock}</span>
+                <span className="game-play__text">{texts[i]}</span>
+                <span className="game-play__score">{e.score.us}–{e.score.them}</span>
+              </div>
+            ))}
+            {reveal.typing !== null && (
+              <div className="game-play game-play--typing game-play--last">
+                <span className="game-play__clock">{pending.log[reveal.shown]?.clock}</span>
+                <span className="game-play__text">{reveal.typing}</span>
+              </div>
+            )}
           </div>
           {banner && (
             <div className={`game-banner${banner.injury || !banner.success ? ' game-banner--bad' : ''}`}>
               {t(lang, banner.injury ? 'game.banner.injury' : banner.success ? 'game.banner.hit' : 'game.banner.miss')}
-              <span className="mono" style={{ marginLeft: 10, fontSize: 14 }}>{formatSignedDelta(banner.delta)}</span>
+              <small>{formatSignedDelta(banner.delta)}</small>
             </div>
           )}
-        </div>
-
-        <div className="game-plays" ref={playsRef} onClick={reveal.skip}>
-          {reveal.shown === 0 && reveal.typing === null && (
-            <div className="game-play game-play--pending">
-              <span className="mono-label">{t(lang, 'game.warmup')}</span>
-            </div>
-          )}
-          {pending.log.slice(0, reveal.shown).map((e, i, arr) => {
-            const opacity = [0.28, 0.42, 0.58, 0.75, 1][Math.max(0, 4 - (arr.length - 1 - i))]
-            const behind = e.score.us < e.score.them
-            return (
-              <div key={i} className={e.fromDecision ? 'game-play game-play--decision' : 'game-play'} style={{ opacity }}>
-                <span className="mono" style={{ fontSize: 14, width: 64, whiteSpace: 'nowrap', flexShrink: 0 }}>{e.clock}</span>
-                <span style={{ fontSize: 16, lineHeight: 1.4, flex: 1 }}>{texts[i]}</span>
-                <span className="mono" style={{ fontWeight: 700, color: behind ? 'var(--text-dim)' : undefined }}>{e.score.us}–{e.score.them}</span>
-              </div>
-            )
-          })}
-          {reveal.typing !== null && (
-            <div className="game-play game-play--typing">
-              <span className="mono" style={{ fontSize: 14, width: 64, whiteSpace: 'nowrap', flexShrink: 0 }}>
-                {pending.log[reveal.shown]?.clock}
-              </span>
-              <span style={{ fontSize: 16, lineHeight: 1.4, flex: 1 }}>{reveal.typing}</span>
-            </div>
-          )}
+          <Dust ref={dust} />
         </div>
 
         <div className="game-desktop-hint mono-label">
@@ -182,39 +169,21 @@ function MomentPanel({ state, dispatch }: Props) {
 
         <div className="game-side">
           <div className="game-moments">
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span className="mono-label">{t(lang, 'game.momentsLabel')}</span>
-              <span className="mono-label mono-label--red">
-                {t(lang, 'game.momentsCount', {
-                  n: pending.momentIndex + (pending.momentIndex < pending.moments.length ? 1 : 0),
-                  total: pending.moments.length,
-                })}
-              </span>
-            </div>
-            <div className="moment-strip" style={{ marginTop: 8 }}>
+            <span className="mono-label">{t(lang, 'game.momentsLabel')}</span>
+            {/* marcas numa linha de giz: cheia = deu certo, ✕ = não deu, laranja = agora */}
+            <div className="moment-strip">
               {pending.moments.map((m, i) => {
                 const done = pending.outcomes[i]
-                if (done) {
-                  return (
-                    <div key={m.id} className="moment-card moment-card--done">
-                      <div className="bar" style={{ height: 6 }}><div className={done.delta > 0 ? 'bar__fill' : 'bar__fill bar__fill--bad'} /></div>
-                      <span className="mono-label">{t(lang, 'moment.' + m.id + '.label')}</span>
-                      {/* I-2: delta vem ponderado por 3/n (fracionário pra n != 3, e sujo de
-                          ponto flutuante pra n=5) — 1 casa decimal preserva a informação real
-                          de que um jogo de 5 momentos pesa menos por momento que um de 3,
-                          sem arredondar pra inteiro e escondê-la. */}
-                      <span className={done.delta > 0 ? 'mark--ok' : 'mark--bad'}>{formatSignedDelta(done.delta)}</span>
-                    </div>
-                  )
-                }
-                const now = i === pending.momentIndex
+                const how = done ? (done.delta > 0 ? 'moment-card--ok' : 'moment-card--bad') : i === pending.momentIndex ? 'moment-card--now' : ''
                 return (
-                  <div key={m.id} className={now ? 'moment-card moment-card--now' : 'moment-card'}>
-                    <span className={now ? 'mono-label mono-label--red' : 'mono-label'} style={now ? { display: 'flex', alignItems: 'center', gap: 4 } : undefined}>
-                      {now && m.id === 'clutch' && <Icon name="clutch" tone="accent" size={16} />}
-                      {t(lang, 'moment.' + m.id + '.label')}
-                    </span>
-                    {now && <span className="headline" style={{ fontSize: 16 }}>{t(lang, 'game.now')}</span>}
+                  <div key={m.id} className={`moment-card ${how}`}>
+                    <i aria-hidden="true" />
+                    <span>{t(lang, 'moment.' + m.id + '.label')}</span>
+                    {/* I-2: delta vem ponderado por 3/n (fracionário pra n != 3, e sujo de
+                        ponto flutuante pra n=5) — 1 casa decimal preserva a informação real
+                        de que um jogo de 5 momentos pesa menos por momento que um de 3,
+                        sem arredondar pra inteiro e escondê-la. */}
+                    {done && <b>{formatSignedDelta(done.delta)}</b>}
                   </div>
                 )
               })}
@@ -224,12 +193,7 @@ function MomentPanel({ state, dispatch }: Props) {
           {arcade && <ArcadePanel state={state} dispatch={dispatch} active={reveal.done && !!moment} board={{ us, them, ourId, oppId, clock }} />}
           {!arcade && reveal.done && moment && (
             <div className="game-decision">
-              {firstGame && (
-                <div className="hint" style={{ borderLeft: '2px solid var(--accent)', paddingLeft: 10, marginBottom: 10 }}>
-                  {t(lang, 'game.tutorial')}
-                </div>
-              )}
-              <div style={{ fontSize: 17, lineHeight: 1.4 }}>{t(lang, moment.situationKey, moment.params)}</div>
+              <p className="game-decision__what">{t(lang, moment.situationKey, moment.params)}</p>
               {state.timePressure && isClutch && reveal.done && (
                 <ClutchTimer
                   ms={8000}
@@ -240,22 +204,21 @@ function MomentPanel({ state, dispatch }: Props) {
               )}
               <div className="game-decision__options">
                 {moment.options.map((option, i) => (
-                  <button key={option.id} type="button"
-                    className={`game-option${option.risk === 'bold' ? ' game-option--bold' : option.risk === 'reckless' ? ' game-option--reckless' : ''}`}
+                  <button key={option.id} type="button" className="game-option"
                     onClick={() => dispatch({ type: 'DECIDE_MOMENT', optionId: option.id })}>
-                    <span style={{ fontWeight: 700, fontSize: 16 }}>
-                      <span className="mono" style={{ fontSize: 14, marginRight: 8, color: 'var(--text-dim)' }}>{i + 1}</span>
+                    <RiskMarks risk={option.risk} />
+                    <span className="game-option__what">
                       {t(lang, 'option.' + option.id)}
-                      {option.risk !== 'safe' && <span className="mono-label" style={{ marginLeft: 8 }}>{t(lang, 'risk.' + option.risk)}</span>}
+                      <small>{t(lang, 'risk.' + option.risk)}{option.injuryRisk !== undefined ? ` · ${t(lang, 'risk.injury')}` : ''}</small>
                     </span>
-                    <span className="mono" style={{ fontSize: 14, color: 'var(--text-dim)' }}>
-                      {t(lang, 'slot.' + option.attr)}{option.injuryRisk !== undefined ? ` · ${t(lang, 'risk.injury')}` : ''}
-                    </span>
+                    <span className="game-option__attr">{t(lang, 'slot.' + option.attr)}</span>
+                    <kbd>{i + 1}</kbd>
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={() => dispatch({ type: 'SKIP_GAME' })}
-                className="mono-label" style={{ background: 'none', border: 0, color: 'var(--text-dim)', textAlign: 'center', cursor: 'pointer' }}>
+              {/* embaixo das opções: ensina sem empurrar os botões para fora da tela */}
+              {firstGame && <p className="game-decision__tip">{t(lang, 'game.tutorial')}</p>}
+              <button type="button" className="game-decision__skip" onClick={() => dispatch({ type: 'SKIP_GAME' })}>
                 {t(lang, 'game.simulate')}
               </button>
             </div>

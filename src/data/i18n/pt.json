@@ -128,8 +128,6 @@
   "game.lastResult": "Último jogo: {score}",
   "game.seriesWon": "Série anterior vencida contra {team}",
   "game.momentsLabel": "Seus momentos neste jogo",
-  "game.momentsCount": "{n} de {total}",
-  "game.now": "Agora",
   "game.keys": "Teclas 1 · 2 · 3 escolhem",
   "game.clutchTimer": "8 segundos pra decidir",
   "game.warmup": "Bola ao alto · O jogo vai começar",
