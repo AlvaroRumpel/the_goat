@@ -27,6 +27,9 @@ export interface Build {
   overall: number              // 0..99
 }
 
+// Evolução do jogador: teto por atributo (muda até os 26) e fração já desenvolvida (0..1)
+export interface Growth { ceil: Record<SlotId, number>; form: Record<SlotId, number> }
+
 export type TeamProfile = 'contender' | 'rebuild' | 'bigmarket'
 
 export type Conf = 'east' | 'west'
@@ -227,6 +230,8 @@ export interface SeasonResult extends Omit<RegularSeasonResult, 'tradeOffer'> {
   playoffRun: PlayoffRun
   iconicMoments: IconicMomentId[]
   chokes: number
+  focus?: Focus              // ausente em temporadas de saves anteriores a 2026-12
+  ovr?: number               // overall efetivo do ano; idem
 }
 
 export type GameMode = 'normal' | 'arcade' | 'goat' | 'rapido'
