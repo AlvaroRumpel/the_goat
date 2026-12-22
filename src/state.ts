@@ -630,7 +630,8 @@ function advanceGame(state: GameState, pending: PendingGame, skipped: boolean, c
   return finishKeyGame(state, pending, skipped, calls)
 }
 
-function reduce(state: GameState, action: Action): GameState {
+// O reducer sem gravação: a carreira grava em gameReducer; o duelo (src/duelo/run.ts) tem save próprio.
+export function reduceGame(state: GameState, action: Action): GameState {
   switch (action.type) {
     case 'SET_LANG':
       return { ...state, lang: action.lang }
@@ -908,7 +909,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
     clearStorage()
     return { ...initialState(state.lang), timePressure: state.timePressure }
   }
-  const next = reduce(state, action)
+  const next = reduceGame(state, action)
   saveState(next)
   return next
 }
