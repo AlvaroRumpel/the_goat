@@ -1,7 +1,8 @@
 # Evolução e potencial do jogador
 
 Data: 2026-12-22
-Estado: **aguardando aprovação do dono**. Nada implementado.
+Estado: **aprovado pelo dono em 2026-12-22**. Nada implementado ainda.
+Plano: `docs/superpowers/plans/2026-12-22-evolucao-potencial.md`
 Escopo: engine (módulo novo de crescimento), `state.ts`, corte de lenda no veredito, telas de pré-temporada, balanço e Hub.
 
 Cada decisão está marcada como **[dono]** (ele escolheu ou confirmou na conversa) ou **[proposta]** (escolha minha, que ele pode vetar na leitura).
@@ -131,7 +132,7 @@ mentorTeammates(before, after, teamId): { league, best }          // 4.5
 ### As fórmulas de `season.ts` não mudam
 `currentBuild` devolve uma `Build` com `attributes[s] = ceil[s] × form[s] / ageMultiplier(age, ceil.physical)` e `overall` por `computeOverall` (média arredondada, como hoje). O motor multiplica por `ageMultiplier`, como sempre, e obtém exatamente `ceil × form`. Até 29 anos o multiplicador não depende do físico, e depois de 26 a forma é uniforme, então a conta fecha em todas as idades.
 
-A forma das fórmulas fica intacta, mas o comportamento muda: cada atributo passa a ter ritmo próprio. **Isto precisa do ok explícito do dono, e a aprovação deste documento vale como esse ok.**
+A forma das fórmulas fica intacta, mas o comportamento muda: cada atributo passa a ter ritmo próprio. **Ok explícito do dono dado na aprovação deste documento (2026-12-22).**
 
 `archetype` continua o do draft, sem recalcular. **[proposta]** Mudar de posição no meio da carreira mudaria os bônus de rebote e assistência.
 
@@ -168,12 +169,12 @@ A projeção vai do valor de hoje ao da temporada seguinte, com `advanceGrowth` 
 
 **Balanço da temporada**, logo abaixo do banner, antes das estatísticas. **[proposta]**
 ```
-SUA EVOLUÇÃO                          OVR 76 → 79
+SUA EVOLUÇÃO                          OVR 76 → 80
 Arremesso 3PT   85 → 93   teto 91 → 93 ▲
 Finalização     93 → 99   teto 99
 Os outros seis  +2 em média
 PTS 15,2 → 19,3
-"Olheiros já falam: ele pode passar do que se esperava."
+"Olheiros já falam: você pode passar do que se esperava."
 ```
 `PTS` compara a temporada anterior com a que acabou. Na 1ª temporada não há comparação: a linha mostra só o valor do ano, e a evolução dos atributos já dá o antes e depois. Atributos e OVR vão do valor desta temporada ao da próxima.
 
