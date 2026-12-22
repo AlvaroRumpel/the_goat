@@ -11,7 +11,7 @@ const ICONS: Record<IconName, ReactNode> = {
   ball: (
     <>
       <circle cx="16" cy="16" r="14" fill="currentColor" />
-      <g stroke="var(--paper)" strokeWidth="2.2">
+      <g stroke="var(--bg)" strokeWidth="2.2">
         <path d="M16 2v28M2.5 16h27M6 6c5 5 5 15 0 20M26 6c-5 5-5 15 0 20" />
       </g>
     </>
@@ -24,9 +24,9 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M16 9.4c3.6 0 5.9 2.2 5.9 5.6 0 4.6-2.4 8.4-5.9 10.6-3.5-2.2-5.9-6-5.9-10.6 0-3.4 2.3-5.6 5.9-5.6Z" fill="currentColor" />
       <path d="M10.5 13c-1.9-.9-3.7-.4-4.3 1.2 1.9.9 3.7.4 4.3-1.2ZM21.5 13c1.9-.9 3.7-.4 4.3 1.2-1.9.9-3.7.4-4.3-1.2Z" fill="currentColor" />
       <path d="M14.1 25.2h3.8L16 30.6l-1.9-5.4Z" fill="currentColor" />
-      <circle cx="13.4" cy="15.2" r="1.3" fill="var(--paper)" />
-      <circle cx="18.6" cy="15.2" r="1.3" fill="var(--paper)" />
-      <path d="M14.8 21.6h2.4" stroke="var(--paper)" strokeWidth="1.4" />
+      <circle cx="13.4" cy="15.2" r="1.3" fill="var(--bg)" />
+      <circle cx="18.6" cy="15.2" r="1.3" fill="var(--bg)" />
+      <path d="M14.8 21.6h2.4" stroke="var(--bg)" strokeWidth="1.4" />
     </>
   ),
   ring: (
@@ -46,7 +46,7 @@ const ICONS: Record<IconName, ReactNode> = {
   basket: (
     <>
       <path d="M6 4h20v12H6z" fill="currentColor" />
-      <path d="M10 8h12v5H10z" fill="var(--paper)" />
+      <path d="M10 8h12v5H10z" fill="var(--bg)" />
       <path d="M9 18h14" stroke="currentColor" strokeWidth="3" />
       <path d="M11 19.5c.6 4 2.2 7 5 8.5 2.8-1.5 4.4-4.5 5-8.5" stroke="currentColor" strokeWidth="2.2" />
     </>
@@ -54,27 +54,27 @@ const ICONS: Record<IconName, ReactNode> = {
   jersey: (
     <>
       <path d="M11.5 4 8 5.6 5 12l4.5 1.6V28h13V13.6L27 12l-3-6.4L20.5 4c-.7 2.6-8.3 2.6-9 0Z" fill="currentColor" />
-      <text x="16" y="24" textAnchor="middle" fontFamily="'Archivo Black',sans-serif" fontSize="11" fill="var(--paper)">8</text>
+      <text x="16" y="24" textAnchor="middle" fontFamily="var(--ui)" fontWeight="700" fontSize="11" fill="var(--bg)">8</text>
     </>
   ),
   training: (
     <>
       <path d="M3 24c0-4 3.6-5.6 7-5.6l3.6-5.4 3 4.6c4.4.2 9 1.6 12 5.4V26H3v-2Z" fill="currentColor" />
-      <path d="M12 18.6l2.4 2.4M16 19.4l2.4 2.4M20 20.6l2 2" stroke="var(--paper)" strokeWidth="1.8" />
+      <path d="M12 18.6l2.4 2.4M16 19.4l2.4 2.4M20 20.6l2 2" stroke="var(--bg)" strokeWidth="1.8" />
     </>
   ),
   clock: (
     <>
       <path d="M13 2h6v3.5h-6z" fill="currentColor" />
       <circle cx="16" cy="18" r="11" fill="currentColor" />
-      <path d="M16 11v7.5l5 3" stroke="var(--paper)" strokeWidth="2.4" />
+      <path d="M16 11v7.5l5 3" stroke="var(--bg)" strokeWidth="2.4" />
     </>
   ),
   clutch: <path d="M18.5 2 7 18h6.5L11.5 30 25 12h-7.5L18.5 2Z" fill="currentColor" />,
   contract: (
     <>
       <path d="M7 4h18v25l-4-2.6-5 2.6-5-2.6L7 29V4Z" fill="currentColor" />
-      <path d="M11 10h10M11 14.5h10M11 19h6" stroke="var(--paper)" strokeWidth="2" />
+      <path d="M11 10h10M11 14.5h10M11 19h6" stroke="var(--bg)" strokeWidth="2" />
     </>
   ),
   trade: (
@@ -88,15 +88,15 @@ const ICONS: Record<IconName, ReactNode> = {
     <>
       <path d="M6.5 8.5l17 17" stroke="currentColor" strokeWidth="7" />
       <path d="M11 4l4-1 14 14-1 4-4 1L10 8l1-4Z" fill="currentColor" />
-      <path d="M13.5 6.5l12 12" stroke="var(--paper)" strokeWidth="2" />
+      <path d="M13.5 6.5l12 12" stroke="var(--bg)" strokeWidth="2" />
     </>
   ),
   tactics: (
     <>
       <path d="M6 4h20v24H6z" fill="currentColor" />
       <path d="M12 2h8v4h-8z" fill="currentColor" />
-      <path d="M10.5 11.5l5 5M15.5 11.5l-5 5" stroke="var(--paper)" strokeWidth="2" />
-      <circle cx="20" cy="20" r="3.2" stroke="var(--paper)" strokeWidth="2" />
+      <path d="M10.5 11.5l5 5M15.5 11.5l-5 5" stroke="var(--bg)" strokeWidth="2" />
+      <circle cx="20" cy="20" r="3.2" stroke="var(--bg)" strokeWidth="2" />
     </>
   ),
   press: (
@@ -111,14 +111,14 @@ const ICONS: Record<IconName, ReactNode> = {
       <path d="M4 7h24v22H4z" fill="currentColor" />
       <path d="M4 7h24v5H4z" fill="currentColor" />
       <path d="M9 3v5M23 3v5" stroke="currentColor" strokeWidth="3" />
-      <path d="M8 16h5v5H8zM19 21h5v5h-5z" fill="var(--paper)" />
+      <path d="M8 16h5v5H8zM19 21h5v5h-5z" fill="var(--bg)" />
     </>
   ),
   evolution: <path d="M4 28h5V16H4zM13.5 28h5V10h-5zM23 28h5V4h-5z" fill="currentColor" />,
   streak: (
     <>
       <path d="M16 2c1.5 7 8 8.5 8 15 0 5-3.6 9-8 9s-8-4-8-9c0-6.5 6.5-8 8-15Z" fill="currentColor" />
-      <path d="M16 14c.8 3.6 3.5 4.4 3.5 8 0 2.4-1.6 4-3.5 4s-3.5-1.6-3.5-4c0-3.6 2.7-4.4 3.5-8Z" fill="var(--paper)" />
+      <path d="M16 14c.8 3.6 3.5 4.4 3.5 8 0 2.4-1.6 4-3.5 4s-3.5-1.6-3.5-4c0-3.6 2.7-4.4 3.5-8Z" fill="var(--bg)" />
     </>
   ),
   verdict: (
@@ -157,7 +157,7 @@ const ICONS: Record<IconName, ReactNode> = {
   age: (
     <>
       <path d="M6 2h20v6l-7 8 7 8v6H6v-6l7-8-7-8V2Z" fill="currentColor" />
-      <path d="M9 5h14v2.6l-7 7.4-7-7.4Z" fill="var(--paper)" />
+      <path d="M9 5h14v2.6l-7 7.4-7-7.4Z" fill="var(--bg)" />
     </>
   ),
   physical: (
@@ -175,7 +175,7 @@ const ICONS: Record<IconName, ReactNode> = {
   seed: (
     <>
       <rect x="4" y="4" width="24" height="24" rx="2" fill="currentColor" />
-      <g fill="var(--paper)">
+      <g fill="var(--bg)">
         <circle cx="11" cy="11" r="2" />
         <circle cx="21" cy="11" r="2" />
         <circle cx="16" cy="16" r="2" />
@@ -190,7 +190,7 @@ const ICONS: Record<IconName, ReactNode> = {
   career: (
     <>
       <path d="M3 7h10l2.5 3.5H29V27H3z" fill="currentColor" />
-      <path d="M6 14h20v3H6zM6 19h13v3H6z" fill="var(--paper)" />
+      <path d="M6 14h20v3H6zM6 19h13v3H6z" fill="var(--bg)" />
     </>
   ),
   language: (
@@ -216,12 +216,12 @@ const SMALL: Partial<Record<IconName, ReactNode>> = {
   ball: (
     <>
       <circle cx="16" cy="16" r="14" fill="currentColor" />
-      <path d="M16 2v28M2.5 16h27" stroke="var(--paper)" strokeWidth="3" />
+      <path d="M16 2v28M2.5 16h27" stroke="var(--bg)" strokeWidth="3" />
     </>
   ),
 }
 
-const TONE = { ink: 'var(--ink)', red: 'var(--red)', dim: 'var(--dim)' } as const
+const TONE = { ink: 'var(--text)', accent: 'var(--accent)', dim: 'var(--text-dim)' } as const
 
 interface Props { name: IconName; size?: number; tone?: keyof typeof TONE | 'inherit' }
 

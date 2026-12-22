@@ -8,18 +8,20 @@ import {
   ballPath, createScene, flightPoint, launchFromPull, RIM_H, shotQuality, simulateShot, skillOf, SPIN, stageFlight,
   type Flight, type PathPoint, type ShotScene,
 } from '../../engine/minigames/shot'
-import { Ball, Figure, Floor, GY, H, Hoop, M, py, STAND_REACH } from './shotScene'
-import { fmtM } from './fmt'
+import { Dust, type DustHandle } from '../components/Dust'
+import { Ball, Floor, fracIn, GY, H, HAND_X, Hoop, M, Marker, MARKER_X, py, Shooter } from './shotScene'
+import { Head } from './Head'
+import { fmtM, surname } from './fmt'
 
-// ARREMESSO estilingue (spec 2026-09-03 arcade-ajustes §2): vista lateral em SVG, papel sépia.
-// Você à esquerda, aro à distância sorteada, defensor PARADO com a mão erguida entre vocês
+// ARREMESSO estilingue (spec 2026-09-03 arcade-ajustes §2): vista lateral a giz em SVG.
+// Você à esquerda, aro à distância sorteada, defensor com a mão erguida entre vocês
 // (só obstáculo). Arraste em qualquer ponto do palco e solte: a puxada vira o lançamento; o
 // pontilhado mostra a fração `skill` do arco — a ÚNICA coisa em que skill entra. Sem ruído de
 // mira; backspin fixo. O engine simula o voo e devolve a quality (geometria pura); a animação
 // toca `ballPath` (aro, tabela, chão, mão, giro) de um voo que OBEDECE `outcome`.
 
-const X0 = 1.4 * M                // sua mão (x = 0 m)
-const W_MIN = 7.4 * M             // bandeja não vira zoom gigante
+const X0 = 1.2 * M                // sua mão (x = 0 m)
+const W_MIN = 6 * M             // bandeja não vira zoom gigante
 const PATH_HZ = 60, SETTLE_MS = 350, BANNER_MS = 1000
 const GUIDE_STEPS = 16
 const px = (xm: number) => X0 + xm * M
@@ -29,7 +31,7 @@ type UiFate = 'swish' | 'short' | 'long' | 'flat' | 'rimOut' | 'blocked'
 const ZONE: Record<ShotScene['kind'], string> = { layup: 'finish', dunk: 'finish', mid: 'mid', three: 'three' }
 interface Drag { sx: number; sy: number; cx: number; cy: number }
 
-export function ShotGame({ seed, context, build, age, quarter, league, number, lastName, lang, onResolve, outcome }: MinigameProps): JSX.Element {
+export function ShotGame({ seed, context, build, age, quarter, league, number, lang, onResolve, outcome }: MinigameProps): JSX.Element {
   const five = useMemo(() => opponentFive(league, context.opponentTeamId), [league, context.opponentTeamId])
   const mods = useMemo(() => attrMods(build, age, quarter), [build, age, quarter])
   // seed local: 3 calls na cena — criada UMA vez
@@ -37,13 +39,14 @@ export function ShotGame({ seed, context, build, age, quarter, league, number, l
   if (!boot.current) { const rng = createRng(seed); boot.current = { rng, scene: createScene(rng, five, build, age) } }
   const { scene } = boot.current
   const skill = skillOf(build, age, scene.kind, mods.fatigue)
-  const W = Math.max(W_MIN, X0 + (scene.d + 1.9) * M)
+  const W = Math.max(W_MIN, X0 + (scene.d + 1.2) * M)
 
   const [phase, setPhase] = useState<Phase>('aim')
   const [drag, setDrag] = useState<Drag | null>(null)
   const [flight, setFlight] = useState<Flight | null>(null)
   const [, setFrame] = useState(0)
   const svgRef = useRef<SVGSVGElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null), dust = useRef<DustHandle>(null)
   const t0 = useRef(0), now = useRef(0), resolved = useRef(false)
   const onResolveRef = useRef(onResolve)
   onResolveRef.current = onResolve
@@ -109,43 +112,43 @@ export function ShotGame({ seed, context, build, age, quarter, league, number, l
     : outcome.success ? 'swish' : flight.fate === 'blocked' ? 'blocked' : flight.fate === 'in' ? 'rimOut' : flight.fate
   const guide = drag ? guideDots(scene, drag, skill) : []
   const ball = ballAt(phase, drag, path, now.current - t0.current, scene)
-  const spinDeg = ball.r
-  const lift = Math.max(0, scene.releaseH - STAND_REACH)
-  const hand = phase === 'aim' ? ball : { x: 0, y: scene.releaseH }
+  // na mira as mãos seguram a bola; depois de soltar ficam estendidas, acompanhando
+  const hand = phase === 'aim' ? ball : { x: 0.2, y: scene.releaseH + 0.45 }
+
+  // a bola atravessou o aro: a rede balança e sobe poeira, uma vez
+  const in_ = outcome?.success && path ? path.findIndex(p => p.y < RIM_H && Math.abs(p.x - scene.d) < 0.3) : -1
+  const hit = in_ > 0 && (phase === 'done' || (now.current - t0.current) / 1000 * PATH_HZ >= in_)
+  useEffect(() => {
+    if (hit) dust.current?.burst(...fracIn(svgRef.current, stageRef.current, px(scene.d), py(RIM_H - 0.3)), 50)
+  }, [hit, scene])
 
   return (
     <div className="mg mg-shot">
-      <div className="mg-sh-stage">
-        <svg ref={svgRef} className="mg-sh-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true"
+      <Head kind="shot" lang={lang} hint />
+      <div className="mg-sh-stage" ref={stageRef}>
+        <svg ref={svgRef} className="mg-sh-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true"
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}>
-          <rect className="mg-sh__paper" x={0} y={0} width={W} height={H} />
           <Floor w={W} />
-          <Hoop x={px(scene.d)} />
-          <Figure x={px(scene.gap + 0.28)} dir={-1} them hand={{ x: px(scene.gap), y: py(scene.who.reach) }} shoulder={scene.who.reach - 0.85} label={scene.who.short} />
-          <Figure x={px(-0.3)} dir={1} lift={lift} hand={{ x: px(hand.x), y: py(hand.y) }} label={`${number ?? ''} ${lastName}`.trim()} />
-          {guide.map((p, i) => <circle key={i} className="mg-sh__guide" cx={px(p.x)} cy={py(p.y)} r={1.4} />)}
-          <Ball x={px(ball.x)} y={py(ball.y)} r={spinDeg} />
+          <Hoop x={px(scene.d)} hit={hit} />
+          <Marker x={px(scene.gap + MARKER_X)} reach={scene.who.reach} />
+          <Shooter x={px(-HAND_X)} ball={hand} releaseH={scene.releaseH} num={number} />
+          {guide.map((p, i) => <circle key={i} className="mg-sh__guide" cx={px(p.x)} cy={py(p.y)} r={2 - i * 0.06} />)}
+          <Ball x={px(ball.x)} y={py(ball.y)} r={ball.r} />
         </svg>
-        <div className="mg-sh-hud">
-          <div className="mg-sh-hud__row">
-            <span className="mono-label mono-label--red">{t(lang, 'mg.shot.phase.' + (phase === 'aim' ? 'aim' : 'flight'))}</span>
-            <span className="mg-sh-tagline">{t(lang, 'mg.shot.defender')} · {scene.who.short} · {fmtM(lang, scene.gap)}</span>
-          </div>
-          <span className="mg-sh-tagline">{t(lang, 'mg.shot.zone.' + ZONE[scene.kind])} · {fmtM(lang, scene.d)}</span>
-        </div>
+        <Dust ref={dust} />
       </div>
 
-      <div className="mg-sh-bar">
-        <span className="mg-sh-label">{t(lang, phase === 'aim' ? 'mg.shot.dragHint' : 'mg.shot.zone.' + ZONE[scene.kind])}</span>
-        <span className="mg-sh-bar__line">
-          <span className="mg-sh-bar__label">{t(lang, 'mg.shot.skill')}</span>
+      <div className="mg-card mg-sh-bar">
+        <span>{t(lang, 'mg.shot.zone.' + ZONE[scene.kind])}, {fmtM(lang, scene.d)}</span>
+        <span className="mg-sh-skill">{t(lang, 'mg.shot.skill')}
           <span className="bar"><span className="bar__fill" style={{ width: `${Math.round(skill * 100)}%` }} /></span>
         </span>
+        <span className="mg-rival">{t(lang, 'mg.shot.defender', { name: surname(scene.who.name), m: fmtM(lang, scene.gap) })}</span>
       </div>
 
       {phase === 'done' && outcome && (
         <div className={'mg-result' + (!outcome.success || outcome.injury ? ' mg-result--bad' : '')}>
-          <span>{t(lang, outcome.injury ? 'mg.result.injury' : outcome.success ? 'mg.result.hit' : 'mg.result.miss')}</span>
+          <span className="mg-shout">{t(lang, outcome.injury ? 'mg.result.injury' : outcome.success ? 'mg.result.hit' : 'mg.result.miss')}</span>
           {fate && <span className="mg-result__sub">{t(lang, 'mg.shot.' + fate)}</span>}
         </div>
       )}

@@ -61,6 +61,9 @@ function firstOptionBtn(page) {
   return page.locator('.screen button:not(.btn):not(.topbar__link)').first()
 }
 
+// Enfeite desligado pela chave do próprio jogo (Animações). Ritmo de jogo não muda.
+const noMotion = () => localStorage.setItem('thegoat:motion', '0')
+
 // Setup is now a 2-step flow (Phase 2): Home "Nova carreira" -> 10b mode pick
 // -> 10c identity (name + number) -> BEGIN_CAREER -> draft, as before. `mode`
 // (optional) is the visible text of an unselected mode row on 10b (e.g.
@@ -94,7 +97,7 @@ async function main() {
     await waitForServer(BASE_URL)
     log('server up')
 
-    const browser = await chromium.launch()
+    const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined })
 
     // ---- Mobile playthrough: 390x844 ----
     // reducedMotion: 'reduce' only disables the cosmetic CSS (fade/cursor) now — the
@@ -102,6 +105,7 @@ async function main() {
     // animations off and the game must NOT skip there). Fast-forwarding is done by
     // tapping the feed (= usePlayReveal.skip), see the .game-plays branches below.
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await context.addInitScript(noMotion)
     const page = await context.newPage()
     page.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`[mobile] ${msg.text()}`)
@@ -128,6 +132,7 @@ async function main() {
       await page.locator('button.btn--primary').click()
       await page.waitForTimeout(50)
     }
+    await page.waitForTimeout(450) // o arquétipo ignora toques nos primeiros 0,4s (toque duplo)
     await page.screenshot({ path: `${SHOTS_DIR}/02-draft.png` })
 
     log('build confirm')
@@ -144,15 +149,15 @@ async function main() {
     //   seasonAdvance (6b): text "A TEMPORADA CORRE" (advance.title)
     //   gameResult (6a):    text "PLACAR FINAL" (result.final)
     //   keyGame/playoffGame (moment open): button "SIMULAR O RESTO DO JOGO" (game.simulate)
-    //   playoffGame (finals series screen): button /Simular o jogo/ (series.sim)
+    //   playoffGame (finals series screen): button /Simular o resto da série/ (series.sim)
     //   preseason:      text "NO QUE VOCÊ VAI TRABALHAR" (preseason.work)
     //   freeAgency:     text "O CONTRATO ACABOU" (fa.over) — checked BEFORE the
     //                   generic retire-button branch, since freeAgency can also
     //                   show its own `.btn--outline-red` "hang it up" button
     //   tradeDecision/eventDecision: .modal-veil present
     //   retireDecision: button.btn--outline-red present (pure retire screen)
-    //   seasonResult:   text "A TEMPORADA EM CINCO LINHAS" (result.lines)
-    //   verdict:        <canvas> present
+    //   seasonResult:   text "SUA TEMPORADA" (result.lines)
+    //   verdict:        .verdict-screen present
     let seasons = 0
     let sawSeasonResultShot = false
     let sawSeasonAdvanceShot = false
@@ -162,7 +167,7 @@ async function main() {
     // Season 1 plays exactly one key game by deciding every moment (2-5, count varies
     // by game — see engine/moments.ts momentCount); every other key/playoff game (rest
     // of season 1, every later season, every playoff round, finals) is skipped via
-    // "Simular jogo" / "Simular o jogo {n}".
+    // "Simular jogo" / "Simular o resto da série".
     const MAX_SEASONS = 40 // hard safety cap against infinite loop
     let iterations = 0
     const MAX_ITERATIONS = 1000 // hard safety cap against a stuck sub-loop within one season
@@ -193,10 +198,10 @@ async function main() {
       }
 
       // Verdict also has a lone `.btn--primary` (the share button), which would
-      // otherwise collide with other primary-CTA branches below. Its <canvas>
-      // share card is the one marker unique to it — bail out of the loop,
+      // otherwise collide with other primary-CTA branches below. `.verdict-screen`
+      // is unique to it: bail out of the loop,
       // verdict is handled explicitly after.
-      if (await page.locator('canvas').count() > 0) break
+      if (await page.locator('.verdict-screen').count() > 0) break
 
       // seasonAdvance (6b): primeira temporada assume os jogos; depois corre até os playoffs
       if (await page.locator('text=A TEMPORADA CORRE').count() > 0) {
@@ -258,14 +263,16 @@ async function main() {
           const playCount = await page.locator('.game-play').count()
           const momentCardCount = await page.locator('.moment-card').count()
           // Invariant, not a magic number: usePlayReveal only reveals log lines whose
-          // `at` is before the first pending moment's `at`. The first moment is always
-          // at minute FIRST_AT=10 (engine/moments.ts), and the ambient lines before it
-          // sit at nominal minutes 3 and 6 (always) plus 9 only when its ±1.2' jitter
-          // pulls it under the skip zone — so 2-3 lines, for any moment count (2-5).
-          // (The feed-tap fast-forward above skipped the clock straight there.)
-          console.log(`[assert] first keyGame play-log lines revealed pre-decision: ${playCount} (expect 2-3)`)
+          // `at` is before the first pending moment's `at`, which depends on the slot the
+          // game opens with (engine/moments.ts SLOT_AT) — so read the expected count from
+          // the save. (The feed-tap fast-forward above skipped the clock straight there.)
+          const expectedPlays = await page.evaluate(() => {
+            const g = JSON.parse(localStorage.getItem('thegoat:v7')).pendingGame
+            return g.log.filter(e => e.at <= g.moments[0].at).length
+          })
+          console.log(`[assert] first keyGame play-log lines revealed pre-decision: ${playCount} (expect ${expectedPlays})`)
           console.log(`[assert] first keyGame moment cards: ${momentCardCount} (expect 2..5)`)
-          if (playCount < 2 || playCount > 3) exitCode = 1
+          if (playCount < 2 || playCount !== expectedPlays) exitCode = 1
           if (momentCardCount < 2 || momentCardCount > 5) exitCode = 1
         }
         if (isFirstKeyGame) {
@@ -340,7 +347,7 @@ async function main() {
         continue
       }
 
-      const simulateSeriesBtn = page.locator('button', { hasText: /Simular o jogo/ })
+      const simulateSeriesBtn = page.locator('button', { hasText: /Simular o resto da série/ })
       if (await simulateSeriesBtn.count() > 0) {
         log('finals series screen: simulate rest of series')
         await simulateSeriesBtn.click()
@@ -381,7 +388,7 @@ async function main() {
         continue
       }
 
-      if (await page.locator('text=A TEMPORADA EM CINCO LINHAS').count() > 0) {
+      if (await page.locator('text=SUA TEMPORADA').count() > 0) {
         log(`seasonResult (season ${seasons}): advance`)
         if (!sawSeasonResultShot) {
           await page.screenshot({ path: `${SHOTS_DIR}/04-season-result.png` })
@@ -473,6 +480,7 @@ async function main() {
 
     // ---- Desktop viewport check ----
     const desktopContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+    await desktopContext.addInitScript(noMotion)
     const desktopPage = await desktopContext.newPage()
     desktopPage.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`[desktop] ${msg.text()}`)
@@ -495,6 +503,7 @@ async function main() {
       await desktopPage.locator('button.btn--primary').click()
       await desktopPage.waitForTimeout(50)
     }
+    await desktopPage.waitForTimeout(450) // o arquétipo ignora toques nos primeiros 0,4s (toque duplo)
     await desktopPage.locator('button.btn--primary').click() // build confirm
     await firstOptionBtn(desktopPage).click() // nba draft: pick first offer
     await desktopPage.locator('button.btn--ink').click() // nba draft: confirm
@@ -521,6 +530,7 @@ async function main() {
 
     // ---- Clutch timer off: I-3, must NOT fire when timePressure is off ----
     const noTimerContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await noTimerContext.addInitScript(noMotion)
     const noTimerPage = await noTimerContext.newPage()
     noTimerPage.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`[timePressureOff] ${msg.text()}`)
@@ -536,13 +546,14 @@ async function main() {
     // "Nova carreira" wipes that save but preserves the timePressure choice (state.ts:637).
     await newCareer(noTimerPage)
     await noTimerPage.reload()
-    await noTimerPage.locator('button.chip', { hasText: 'LIGADO' }).click()
+    await noTimerPage.locator('button.chip', { hasText: 'Ligado' }).first().click() // cronômetro; o segundo é Animações
     await newCareer(noTimerPage)
     for (let i = 0; i < 8; i++) {
       await noTimerPage.locator('[data-testid="attr-row"]').first().click()
       await noTimerPage.locator('button.btn--primary').click()
       await noTimerPage.waitForTimeout(50)
     }
+    await noTimerPage.waitForTimeout(450) // o arquétipo ignora toques nos primeiros 0,4s (toque duplo)
     await noTimerPage.locator('button.btn--primary').click() // build confirm
     await firstOptionBtn(noTimerPage).click() // nba draft: pick first offer
     await noTimerPage.locator('button.btn--ink').click() // nba draft: confirm
@@ -558,17 +569,17 @@ async function main() {
         break
       }
     }
+    // the first moment can sit as late as the 4th quarter — tap the feed to skip the reveal
+    await noTimerPage.locator('.game-plays').click()
     await noTimerPage.waitForSelector('.game-option', { timeout: 10000 })
     while (await noTimerPage.locator('.moment-card--now', { hasText: 'CLUTCH' }).count() === 0) {
       await noTimerPage.locator('.game-option').first().click()
       await noTimerPage.waitForTimeout(120)
     }
 
-    // Fixed waits here are seed-dependent: with n=2 moments the first sits at game-minute
-    // 10 and the clutch at ~47.65 (engine/moments.ts slotsFor) — ~21 real seconds of
-    // play-by-play at the 1.8 game-min/s virtual-clock pace before the decision panel
-    // opens (it opens only once the clock reaches the moment AND the line queue finishes
-    // typing). A fixed 8.6s wait here missed the panel on ~1/3 of seeds. Tap the feed —
+    // Between two moments ~5 real seconds of play-by-play run at the 1.8 game-min/s
+    // virtual-clock pace before the decision panel opens (it opens only once the clock
+    // reaches the moment AND the line queue finishes typing). Tap the feed —
     // the designed skip gesture (same as lines ~219/255) — to fast-forward the reveal
     // instead; poll for the panel, tapping again if a tap lands mid-segment.
     for (let tap = 0; tap < 5; tap++) {
@@ -595,6 +606,7 @@ async function main() {
     // in state.ts — key games and postseason resolve inline, see startSeasonCalendar/
     // advanceCalendar/closeRegularSeason) — only the trade/event crossroads veils pause it ----
     const rapidoContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await rapidoContext.addInitScript(noMotion)
     const rapidoPage = await rapidoContext.newPage()
     rapidoPage.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`[rapido] ${msg.text()}`)
@@ -611,6 +623,7 @@ async function main() {
       await rapidoPage.locator('button.btn--primary').click()
       await rapidoPage.waitForTimeout(50)
     }
+    await rapidoPage.waitForTimeout(450) // o arquétipo ignora toques nos primeiros 0,4s (toque duplo)
     await rapidoPage.locator('button.btn--primary').click() // build confirm
     await firstOptionBtn(rapidoPage).click() // nba draft: pick first offer
     await rapidoPage.locator('button.btn--ink').click() // nba draft: confirm
@@ -638,7 +651,7 @@ async function main() {
       }
 
       if (await rapidoPage.locator('text=Ver o balanço').count() > 0
-          || await rapidoPage.locator('text=A TEMPORADA EM CINCO LINHAS').count() > 0) {
+          || await rapidoPage.locator('text=SUA TEMPORADA').count() > 0) {
         rapidoReachedResult = true
         break
       }
@@ -654,6 +667,7 @@ async function main() {
     // 2-3 option list; "Simular o resto do jogo" (SKIP_GAME) still closes the game;
     // the reaction defense is played with the keyboard when it shows up first.
     const arcadeContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await arcadeContext.addInitScript(noMotion)
     const arcadePage = await arcadeContext.newPage()
     arcadePage.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`[arcade] ${msg.text()}`)
@@ -670,6 +684,7 @@ async function main() {
       await arcadePage.locator('button.btn--primary').click()
       await arcadePage.waitForTimeout(50)
     }
+    await arcadePage.waitForTimeout(450) // o arquétipo ignora toques nos primeiros 0,4s (toque duplo)
     await arcadePage.locator('button.btn--primary').click() // build confirm
     await firstOptionBtn(arcadePage).click() // nba draft: pick first offer
     await arcadePage.locator('button.btn--ink').click() // nba draft: confirm
@@ -700,6 +715,10 @@ async function main() {
     // (mg-defense) gets alternating held slides (A/D) and a contest (W), the playbook (mg-pb) rolls the default
     // routes and takes whatever shot the ball-handler has, the slingshot (mg-shot) gets one
     // drag-and-release — that is the whole shot.
+    // vigia o desfecho desde já: ele fica ~0,9s na tela e some para o próximo momento
+    const resolvedWait = arcadePage.locator('.mg-result')
+      .or(arcadePage.locator('text=PLACAR FINAL')).first()
+      .waitFor({ timeout: 25000 }).then(() => true, () => false)
     if (await arcadePage.locator('.mg-defense').count() > 0) {
       log('arcade minigame: muralha (duelo 1x1) — holding A/D alternately for ~9s, W every 4th')
       for (let k = 0; k < 20; k++) {
@@ -729,12 +748,7 @@ async function main() {
       await arcadePage.mouse.up()
     }
 
-    // The `.mg-result` overlay holds for >=1s — right after the last input wait for either
-    // the overlay or the arcade having already reached gameResult (PLACAR FINAL), whichever
-    // renders first, so a missed overlay window does not cost the full timeout.
-    const resolved = await arcadePage.locator('.mg-result')
-      .or(arcadePage.locator('text=PLACAR FINAL')).first()
-      .waitFor({ timeout: 6000 }).then(() => true, () => false)
+    const resolved = await resolvedWait
     console.log(`[assert] modo arcade: first minigame resolved with an outcome overlay (or gameResult): ${resolved}`)
     if (!resolved) exitCode = 1
     await arcadePage.screenshot({ path: `${SHOTS_DIR}/21-arcade-outcome.png` })
@@ -759,9 +773,8 @@ async function main() {
       console.log('[assert] modo arcade: SKIP_GAME from a minigame lands on gameResult: true')
     }
 
-    await arcadeContext.close()
-
-    await browser.close()
+    // o Edge às vezes não responde ao fechar; o processo sai logo abaixo de qualquer jeito
+    await Promise.race([browser.close(), new Promise(r => setTimeout(r, 5000))])
 
     if (consoleErrors.length > 0) {
       console.log(`\n[console errors] ${consoleErrors.length} found:`)

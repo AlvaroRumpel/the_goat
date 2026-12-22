@@ -1,4 +1,4 @@
-# The GOAT — Design Reference (pre-redesign)
+# The GOAT: referência de design
 
 Estado atual da UI, telas, fluxos e sistema visual. Base para redesign. Fonte de verdade: `src/state.ts` (union `Phase`), `src/ui/screens/*`, `src/data/i18n/*.json`, `src/styles/tokens.css` + `base.css`.
 
@@ -214,27 +214,31 @@ Sem biblioteca de componentes (sem shadcn/MUI), sem Tailwind — CSS puro escrit
 
 ---
 
-## 7. Sistema visual atual ("legado dourado")
+## 7. Sistema visual: Asfalto
 
-Sem Tailwind/framework CSS. Tokens em `src/styles/tokens.css`, utilitários em `src/styles/base.css`. Portado do projeto claude-design "The GOAT" (3 canvases aprovados: mobile core, fluxo completo de 13 telas, desktop).
+Quadra de rua à noite: asfalto escuro, giz e laranja. Regras completas e motivos em `docs/superpowers/specs/2026-12-22-visual-asfalto-design.md`, seção 5. As seções acima descrevem telas e fluxo; a aparência é esta aqui.
 
-**Cores** (`tokens.css`):
-```
---bg: #0d0b08              fundo quase-preto
---surface: #161209         --surface2: #1e1810     superfícies de card
---border: #2a2318          --border-gold: #4a3c1c
---gold: #d4a73c   --gold-hi: #efc75e   --gold-dim: #7a6224   acento primário da marca
---text: #f1ead8   --dim: #9c9080   --faint: #5c543f          hierarquia de texto
---danger: #c4553b   --danger-border: #6b3325                 retire/lesão/evento ruim
-```
+Sem Tailwind nem framework de CSS. Cores e letras em `src/styles/tokens.css`, classes em `src/styles/base.css`, gestos em `src/styles/asfalto.css`. `tests/theme.test.ts` trava contraste, cor solta e a volta do tema antigo.
 
-**Tipografia:** `--serif: 'Marcellus', serif` (display/headline, hero text gold gradient via `.goldtext`), `--sans: 'Archivo', sans-serif` (corpo/UI). Carregadas via Google Fonts em `base.css`.
+**Cor.** Três com função:
 
-**Raios:** `--radius: 12px` (cards), `--radius-btn: 8px` (botões).
+| Papel | Nome |
+|---|---|
+| Fundo, cartão, selecionado leve | `--bg`, `--surface`, `--surface-2` |
+| Texto e giz, texto secundário | `--text`, `--text-dim` |
+| Borda de controle, filete | `--line`, `--line-soft` |
+| Seu, disponível agora, botão principal | `--accent` (texto em cima: `--on-accent`; texto pequeno: `--accent-soft`) |
+| Adversário, e nada mais | `--rival` |
 
-**Layout:** mobile-first single-column, shell `.screen` max-width 430px, breakpoint desktop 900px (max-width 1080px). Sem grid system responsivo além disso — cada tela usa flex/grid ad hoc inline.
+- Um botão laranja por tela. Os demais: contorno de giz (`btn--outline`, `btn--quiet`).
+- Erro, derrota e perda não têm cor: `.mark--ok` é cheio, `.mark--bad` é apagado com ✕.
+- Peça escolhida é de giz: `.on-chalk` inverte os papéis de cor lá dentro, e ícone, brasão e texto se ajustam sozinhos.
 
-**Motivos visuais recorrentes:** textura de grão (`.grain`), glow radial gold atrás de hero content (`.screen__glow`), texto gold gradient clip (`.goldtext`), cards "featured" com borda gold (`.card--gold`), placeholders de monograma no lugar de foto/logo real (`.mono-ring` — decisão explícita de design, sem licenciamento NBA).
+**Letra.** Rubik Spray Paint (`.headline--red`) só em título, lenda, arquétipo, desfecho e um número por tela, a partir de 28 px. Só há maiúsculas na fonte baixada; letra nova em título precisa entrar no `&text=` do `@import` (o teste acusa). Nome digitado pelo jogador nunca vai em spray. Todo o resto é Barlow Condensed; parágrafo das páginas de texto é Barlow. Corpo a partir de 16 px, rótulo a partir de 13 px, frases em caixa normal.
+
+**Bonecos.** `src/ui/figure/`: `legendLook` e `playerLook` escolhem pose, época e detalhes; `<Figure>` desenha. Folha com todos: `/lab.html?figuras`.
+
+**Movimento.** Desenhar a giz (`g-draw`), pichar (`g-spray`), riscar (`g-strike`) e poeira (`<Dust>`). Nada bloqueia o toque. A chave "Animações" (`src/ui/motion.ts`) desliga os enfeites; ritmo de jogo, contagem e roleta continuam.
 
 ---
 

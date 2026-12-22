@@ -4,7 +4,7 @@ import { teamById } from '../../data/teams'
 
 // Escudo constante do grid 12a (docs/superpowers/plans/assets/2026-07-31-icones-canvas.html).
 // Motivos verbatim do asset, no espaço 32×32 próprio, cor principal parametrizada:
-// #EDE6D6 → currentColor; detalhes internos em #1C1A16 → var(--ink).
+// o motivo é currentColor; detalhes internos usam a cor do escudo (var(--text)).
 const SHIELD = 'M4 3h24v15c0 6-5 10.5-12 12.5C9 28.5 4 24 4 18V3Z'
 
 export const MOTIFS: Record<Motif, ReactNode> = {
@@ -12,8 +12,8 @@ export const MOTIFS: Record<Motif, ReactNode> = {
   bull: (
     <>
       <path d="M4 8c0-3 2.4-2.4 3-.8.7 2.2 2.4 3 4.2 3h9.6c1.8 0 3.5-.8 4.2-3 .6-1.6 3-2.2 3 .8 0 3.2-2.2 5-4.4 5.6.2 5-2.4 7.8-5.4 7.8h-4.4c-3 0-5.6-2.8-5.4-7.8C6.2 13 4 11.2 4 8Z" fill="currentColor" />
-      <circle cx="12.6" cy="15" r="1.4" fill="var(--ink)" />
-      <circle cx="19.4" cy="15" r="1.4" fill="var(--ink)" />
+      <circle cx="12.6" cy="15" r="1.4" fill="var(--text)" />
+      <circle cx="19.4" cy="15" r="1.4" fill="var(--text)" />
     </>
   ),
   anchor: (
@@ -28,13 +28,13 @@ export const MOTIFS: Record<Motif, ReactNode> = {
         <path d="M16 3c3.4 3.2 5.2 7.2 5.2 12v6.4H10.8V15c0-4.8 1.8-8.8 5.2-12Z" />
         <path d="M10.8 16.6 7 21.6v4.4l3.8-2.8ZM21.2 16.6l3.8 5v4.4l-3.8-2.8ZM13.6 22h4.8L16 28.6Z" />
       </g>
-      <circle cx="16" cy="11" r="2" fill="var(--ink)" />
+      <circle cx="16" cy="11" r="2" fill="var(--text)" />
     </>
   ),
   flame: (
     <>
       <path d="M18.4 2c-.6 4.6 1.2 7.4 3.6 10.2 2.6 3 4.2 5.8 4.2 9.2 0 5.2-4.4 9.2-10.2 9.2S5.8 26.6 5.8 21.4c0-3.2 1.4-5.8 3.6-7.8 1 1.6 2.4 2.2 3.8 1.8-2.2-3.8-.8-8.8 5.2-13.4Z" fill="currentColor" />
-      <path d="M16.6 15.6c1.8 2.4 3.6 4.4 3.6 7 0 2.8-2 4.8-4.6 4.8s-4.6-1.8-4.6-4.4c0-2 1.2-3.6 2.8-4.8.4 1 1.2 1.6 2 1.4-.8-1.4-.4-2.8.8-4Z" fill="var(--ink)" />
+      <path d="M16.6 15.6c1.8 2.4 3.6 4.4 3.6 7 0 2.8-2 4.8-4.6 4.8s-4.6-1.8-4.6-4.4c0-2 1.2-3.6 2.8-4.8.4 1 1.2 1.6 2 1.4-.8-1.4-.4-2.8.8-4Z" fill="var(--text)" />
     </>
   ),
   crown: <path d="M4 26 6.4 8.4l6.4 6.2L16 4l3.2 10.6 6.4-6.2L28 26Z" fill="currentColor" />,
@@ -63,9 +63,9 @@ export const MOTIFS: Record<Motif, ReactNode> = {
         <rect x="3" y="22" width="26" height="4.4" />
         <path d="M8.4 5h15.2v17H8.4z" />
       </g>
-      <rect x="8.4" y="14.4" width="15.2" height="5" fill="var(--ink)" />
+      <rect x="8.4" y="14.4" width="15.2" height="5" fill="var(--text)" />
       <rect x="13.6" y="14.8" width="4.8" height="4.2" fill="currentColor" />
-      <rect x="15" y="16" width="2" height="1.8" fill="var(--ink)" />
+      <rect x="15" y="16" width="2" height="1.8" fill="var(--text)" />
     </>
   ),
   claw: (
@@ -88,8 +88,8 @@ export const MOTIFS: Record<Motif, ReactNode> = {
       </g>
       <path d="M16 10.6c3.8 0 6.2 2.4 6.2 6 0 4.6-2.4 8.6-6.2 11.4-3.8-2.8-6.2-6.8-6.2-11.4 0-3.6 2.4-6 6.2-6Z" fill="currentColor" />
       <path d="M10.4 13.4c-2-1-4-.6-4.6 1.2 2 1 4 .6 4.6-1.2ZM21.6 13.4c2-1 4-.6 4.6 1.2-2 1-4 .6-4.6-1.2Z" fill="currentColor" />
-      <circle cx="13.4" cy="16.4" r="1.3" fill="var(--ink)" />
-      <circle cx="18.6" cy="16.4" r="1.3" fill="var(--ink)" />
+      <circle cx="13.4" cy="16.4" r="1.3" fill="var(--text)" />
+      <circle cx="18.6" cy="16.4" r="1.3" fill="var(--text)" />
     </>
   ),
   gear: (
@@ -103,7 +103,7 @@ export const MOTIFS: Record<Motif, ReactNode> = {
         </g>
         <circle cx="16" cy="16" r="11" />
       </g>
-      <circle cx="16" cy="16" r="4" fill="var(--ink)" />
+      <circle cx="16" cy="16" r="4" fill="var(--text)" />
     </>
   ),
   cactus: (
@@ -145,15 +145,15 @@ export const MOTIFS: Record<Motif, ReactNode> = {
       <circle cx="10" cy="9" r="5.2" fill="currentColor" />
       <path d="M13.2 11 30 18.6l-3 4.2L12.6 15Z" fill="currentColor" />
       <path d="M12.4 16.4c3.8 4.4 8.6 7.4 13.8 8.4-2.8 4-9 4.6-13.4 1.2Z" fill="currentColor" />
-      <path d="M12.8 14.4 28 21.4" stroke="var(--ink)" strokeWidth="1.7" />
-      <circle cx="9" cy="7.8" r="1.5" fill="var(--ink)" />
+      <path d="M12.8 14.4 28 21.4" stroke="var(--text)" strokeWidth="1.7" />
+      <circle cx="9" cy="7.8" r="1.5" fill="var(--text)" />
     </>
   ),
   horseshoe: <path d="M16 3c7 0 12 6 12 14 0 5-2 9-5 12l-4-3c2.6-2.4 4-5.4 4-9 0-5-3-8-7-8s-7 3-7 8c0 3.6 1.4 6.6 4 9l-4 3c-3-3-5-7-5-12C4 9 9 3 16 3Z" fill="currentColor" />,
   wolf: (
     <>
       <path d="M5.6 4.4 11 10.6h10L26.4 4.4 27.6 15c0 7-4.8 12.4-11.6 15.6C9.2 27.4 4.4 22 4.4 15Z" fill="currentColor" />
-      <g fill="var(--ink)">
+      <g fill="var(--text)">
         <path d="M9.6 14.4 14.6 16l-5 1.6ZM22.4 14.4 17.4 16l5 1.6Z" />
         <path d="M16 21.4l3.4 3-3.4 2.4-3.4-2.4Z" />
       </g>
@@ -166,9 +166,9 @@ export const MOTIFS: Record<Motif, ReactNode> = {
         <path d="M10.2 19.4h3l-1.5 2.4ZM14.8 19.4h3l-1.5 2.4ZM19.4 19.4h3l-1.5 2.4Z" />
       </g>
       <path d="M6.8 23.2h17.6c1 0 1.6.8 1.4 1.8l-.6 2.4c-.4 1.8-1.8 2.8-3.6 2.8H11.2c-1.8 0-3.2-1-3.6-2.6l-1.2-3c-.3-1 .3-1.4 1.4-1.4Z" fill="currentColor" />
-      <circle cx="21.6" cy="12.4" r="1.7" fill="var(--ink)" />
-      <path d="M17.8 9.2c2.2-1.4 4.8-1.6 7 0l-.6 1.8c-1.8-1.2-4-1-5.8.2Z" fill="var(--ink)" />
-      <circle cx="5.4" cy="14.6" r="1.1" fill="var(--ink)" />
+      <circle cx="21.6" cy="12.4" r="1.7" fill="var(--text)" />
+      <path d="M17.8 9.2c2.2-1.4 4.8-1.6 7 0l-.6 1.8c-1.8-1.2-4-1-5.8.2Z" fill="var(--text)" />
+      <circle cx="5.4" cy="14.6" r="1.1" fill="var(--text)" />
     </>
   ),
   bee: (
@@ -179,7 +179,7 @@ export const MOTIFS: Record<Motif, ReactNode> = {
         <ellipse cx="16" cy="20" rx="6.8" ry="8.6" />
         <path d="M14.6 28.4h2.8L16 31.4Z" />
       </g>
-      <g fill="var(--ink)">
+      <g fill="var(--text)">
         <rect x="9.6" y="15.6" width="12.8" height="2.4" />
         <rect x="9.4" y="21" width="13.2" height="2.4" />
       </g>
@@ -204,7 +204,7 @@ export const MOTIFS: Record<Motif, ReactNode> = {
   wheel: (
     <>
       <circle cx="16" cy="16" r="13.4" fill="currentColor" />
-      <circle cx="16" cy="16" r="8.4" fill="var(--ink)" />
+      <circle cx="16" cy="16" r="8.4" fill="var(--text)" />
       <g fill="currentColor">
         <rect x="14.8" y="4" width="2.4" height="24" />
         <rect x="4" y="14.8" width="24" height="2.4" />
@@ -252,8 +252,8 @@ export function Crest({ teamId, size = 32 }: { teamId: string; size?: number }) 
     )
   }
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true" style={{ flex: 'none', color: 'var(--paper)' }}>
-      <path d={SHIELD} fill="var(--ink)" />
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true" style={{ flex: 'none', color: 'var(--bg)' }}>
+      <path d={SHIELD} fill="var(--text)" />
       <g transform="translate(6.7,5.4) scale(0.58)">{MOTIFS[motif]}</g>
     </svg>
   )

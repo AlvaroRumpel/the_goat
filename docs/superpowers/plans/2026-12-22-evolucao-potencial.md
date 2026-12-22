@@ -255,7 +255,7 @@ expect(goatRate).toBeLessThan(0.02)
 
 - [ ] **Step 1:** `guia-atributos` e espelho: na seção "A curva de idade", explicar teto, treino (2 atributos por foco), potencial +2/−1 até os 26 e companheiros com Liderança. Nos outros guias, só as frases que tratam atributo ou foco como fixo.
 - [ ] **Step 2:** `npx vitest run --project unit tests/pages.test.ts` → PASS.
-- [ ] **Step 3:** HANDOFF: decisão 31 vira "implementada", com os números finais da calibração; `growth.ts` entra na árvore de arquitetura.
+- [ ] **Step 3:** HANDOFF: decisão 32 (era 31 antes da junção com o Asfalto) vira "implementada", com os números finais da calibração; `growth.ts` entra na árvore de arquitetura.
 - [ ] **Step 4:** commit `docs: evolução e potencial nos guias e no handoff`.
 
 Deploy não faz parte deste plano: só com pedido do dono.

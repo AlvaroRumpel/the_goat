@@ -1,11 +1,15 @@
-import type { Dispatch } from 'react'
+import { useEffect, useRef, useState, type Dispatch } from 'react'
 import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
+import { nameSize } from '../draftView'
 import { scoreOf } from '../../engine/moments'
 import { CareerBar } from '../components/CareerBar'
 import { formatSignedDelta } from '../format'
 import { Icon } from '../components/Icon'
 import { CountUp } from '../components/CountUp'
+import type { DustHandle } from '../components/Dust'
+import { Stage } from '../figure/Stage'
+import { playerLook } from '../figure/look'
 
 interface Props { state: GameState; dispatch: Dispatch<Action> }
 
@@ -24,68 +28,70 @@ export function GameResult({ state, dispatch }: Props) {
   const yourImpact = Math.round(rawYourImpact)
   const teamImpact = result.margin - yourImpact
 
+  const title = t(lang, headlineKey)
+  const [skip, setSkip] = useState(false)
+  const dust = useRef<DustHandle>(null)
+  useEffect(() => {
+    if (!result.won) return
+    const id = setTimeout(() => dust.current?.burst(0.5, 0.9, champion ? 60 : 44), 500)   // quando o boneco termina de ser desenhado
+    return () => clearTimeout(id)
+  }, [result.won, champion])
+
   return (
-    <div className="screen">
+    <div className={skip ? 'screen over g-skip' : 'screen over'}>
       <CareerBar state={state} dispatch={dispatch} heavy />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20, flex: 1 }}>
-        <div className="headline headline--red" style={{ fontSize: 68, lineHeight: 0.88 }}>{t(lang, headlineKey)}</div>
-
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-          <span className="headline" style={{ fontSize: 30 }}><CountUp value={us} ms={700} />–<CountUp value={them} ms={700} /></span>
-          <span className="mono" style={{ fontSize: 10, color: 'var(--dim)' }}>
-            {t(lang, 'result.final')} · {context.opponentTeamId.toUpperCase()}
-          </span>
+      <div className="over__grid">
+        <h1 className={`headline headline--red g-spray over__title${result.won ? '' : ' over__title--loss'}`} style={{ fontSize: nameSize(title, 330, 76) }}>{title}</h1>
+        <div className="over__who">
+          <Stage court="circle" id="me" dust={dust} spec={{ ...playerLook(state.build!, state.career.number), pose: result.won ? 'cheer' : 'low', ball: false }} onTap={() => setSkip(true)} />
         </div>
-
-        <hr className="rule" />
-        <div style={{ display: 'flex', justifyContent: 'space-around', padding: '18px 0' }}>
-          {([['result.stats.pts', result.playerPts], ['result.stats.reb', result.reb], ['result.stats.ast', result.ast]] as const).map(([k, v]) => (
-            <div key={k} style={{ textAlign: 'center' }}>
-              <div className="headline" style={{ fontSize: 28 }}><CountUp value={v} ms={800} /></div>
-              <div className="mono-label">{t(lang, k)}</div>
-            </div>
-          ))}
-        </div>
-        <hr className="rule" />
-
-        <div className="hint" style={{ textAlign: 'center' }}>
-          {t(lang, 'result.impact', { you: formatSignedDelta(yourImpact, 0), team: formatSignedDelta(teamImpact, 0) })}
-        </div>
-        <div className="hint" style={{ textAlign: 'center', opacity: 0.8 }}>{t(lang, 'result.impactNote')}</div>
-
-        {!skipped && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="mono-label">{t(lang, 'result.decided')}</div>
-            {result.outcomes.map((o, i) => (
-              <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
-                <span className="mono" style={{ fontSize: 11, width: 52, flexShrink: 0 }}>{o.clock}</span>
-                <span style={{ fontSize: 13, flex: 1 }}>{t(lang, 'option.' + o.optionId)}</span>
-                <span className="headline" style={{ fontSize: 11, color: o.injury || !o.success ? 'var(--red)' : undefined }}>
-                  {t(lang, o.injury ? 'result.verdict.hurt' : o.success ? 'result.verdict.ok' : 'result.verdict.fail')}
-                </span>
-              </div>
+        <div className="over__nums">
+          <div className="over__score"><CountUp value={us} ms={700} />–<span><CountUp value={them} ms={700} /></span></div>
+          <div className="mono-label">{t(lang, 'result.final')} · {context.opponentTeamId.toUpperCase()}</div>
+          <div className="over__stats">
+            {([['result.stats.pts', result.playerPts], ['result.stats.reb', result.reb], ['result.stats.ast', result.ast]] as const).map(([k, v]) => (
+              <div key={k}><b><CountUp value={v} ms={800} /></b><span className="mono-label">{t(lang, k)}</span></div>
             ))}
           </div>
-        )}
+        </div>
 
-        {result.iconics.length > 0 && (
-          <div className="strip strip--red" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div className="over__more">
+          {result.iconics.length > 0 && (
+            <div className="card on-chalk over__iconic">
               <Icon name="clutch" tone="inherit" size={24} />
-              <span className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'result.iconic')}</span>
+              <div>
+                <span className="mono-label">{t(lang, 'result.iconic')}</span>
+                {result.iconics.map((id, i) => <div key={i} className="headline">{t(lang, 'iconic.' + id)}</div>)}
+                <span className="mono-label">{t(lang, 'result.iconicPts')}</span>
+              </div>
             </div>
-            {result.iconics.map((id, i) => (
-              <div key={i} className="headline" style={{ fontSize: 19 }}>{t(lang, 'iconic.' + id)}</div>
-            ))}
-            <div className="mono" style={{ fontSize: 10, color: 'var(--on-red-dim)' }}>{t(lang, 'result.iconicPts')}</div>
+          )}
+
+          {!skipped && (
+            <div>
+              <div className="mono-label">{t(lang, 'result.decided')}</div>
+              {result.outcomes.map((o, i) => (
+                <div key={i} className="over__row">
+                  <span className="hint">{o.clock}</span>
+                  <span>{t(lang, 'option.' + o.optionId)}</span>
+                  <span className={o.injury || !o.success ? 'mark--bad' : 'mark--ok'}>
+                    {t(lang, o.injury ? 'result.verdict.hurt' : o.success ? 'result.verdict.ok' : 'result.verdict.fail')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div>
+            <b>{t(lang, 'result.impact', { you: formatSignedDelta(yourImpact, 0), team: formatSignedDelta(teamImpact, 0) })}</b>
+            <p className="hint">{t(lang, 'result.impactNote')}</p>
+            {context.kind === 'playoff' && !champion && <p className="hint">{t(lang, 'result.pivotalNote')}</p>}
           </div>
-        )}
+        </div>
+      </div>
 
-        {context.kind === 'playoff' && (
-          <div className="hint" style={{ textAlign: 'center' }}>{t(lang, 'result.pivotalNote')}</div>
-        )}
-
-        <button type="button" className="btn btn--ink" style={{ marginTop: 'auto' }} onClick={() => dispatch({ type: 'CONTINUE' })}>
+      <div className="dock">
+        <button type="button" className="btn btn--ink" onClick={() => dispatch({ type: 'CONTINUE' })}>
           {t(lang, champion ? 'result.ceremony' : 'result.continue')}
         </button>
       </div>

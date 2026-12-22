@@ -1,12 +1,15 @@
+import { MotionToggle } from '../components/MotionToggle'
 import { useEffect, useRef, type Dispatch } from 'react'
 import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
 import { effectiveOverall } from '../../engine/season'
 import { teamById } from '../../data/teams'
 import { SLOT_ORDER, type Award } from '../../engine/types'
-import { StandingsTable } from '../components/LeaguePanels'
+import { StandingsTable, TrajectoryBars } from '../components/LeaguePanels'
+import { Tally } from '../components/Tally'
+import { Figure } from '../figure/Figure'
+import { playerLook } from '../figure/look'
 import { Crest } from '../components/Crest'
-import { Icon } from '../components/Icon'
 import { AdSlot } from '../components/AdSlot'
 
 interface Props { state: GameState; dispatch: Dispatch<Action> }
@@ -33,173 +36,117 @@ export function Hub({ state, dispatch }: Props) {
     closeRef.current?.focus()
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') dispatch({ type: 'CLOSE_HUB' }) }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.querySelector<HTMLElement>('.topbar__link')?.focus({ preventScroll: true })
+    }
   }, [dispatch])
   const finished = state.phase === 'seasonResult' || state.phase === 'verdict'
-  const last9 = seasons.slice(-9).map((s, i, arr) => ({
-    eov: build ? effectiveOverall(build.overall, s.age, build.attributes.physical) : 0,
-    isLast: i === arr.length - 1,
-  }))
 
   return (
     <div className="hub" role="dialog" aria-modal="true" aria-label={t(lang, 'hub.title')}>
       <div className="screen hub__inner">
         <header className="hub__header">
-          <span className="headline" style={{ fontSize: 22 }}>{t(lang, 'hub.title')}</span>
+          <h1 className="headline">{t(lang, 'hub.title')}</h1>
           <button ref={closeRef} type="button" className="topbar__link" onClick={() => dispatch({ type: 'CLOSE_HUB' })}>
             {t(lang, 'hub.close')}
           </button>
         </header>
 
         <div className="hub__grid">
-          {/* status */}
+          {/* quem é você hoje */}
           <section className="hub__status" style={{ gridArea: 'status' }}>
-            {teamId && (
-              <span className="mono-label">
-                {t(lang, 'bar.meta', { n: seasons.length + (finished ? 0 : 1), age, team: teamId.toUpperCase() })}
-              </span>
-            )}
-            {team && (
-              <span className="headline headline--red" style={{ fontSize: 22 }}>
-                {team.city} {team.name}
-              </span>
-            )}
-            {rings > 0 && (
-              <div className="hub__rings">
-                {Array.from({ length: rings }).map((_, i) => <Icon key={i} name="ring" tone="red" size={16} />)}
-              </div>
-            )}
+            <div>
+              {teamId && <span className="mono-label">{t(lang, 'bar.meta', { n: seasons.length + (finished ? 0 : 1), age, team: teamId.toUpperCase() })}</span>}
+              <span className="headline">{career.name}</span>
+              {build && <span className="mono-label mono-label--red">{t(lang, 'archetype.name.' + build.archetype)}{team && ` · ${team.city} ${team.name}`}</span>}
+              {rings > 0 && <Tally n={rings} lang={lang} />}
+            </div>
+            {build && <div className="hub__me"><Figure spec={{ ...playerLook(build, career.number), pose: 'stand' }} /></div>}
           </section>
 
           {/* tabela de temporadas */}
-          <section className="hub__table" style={{ gridArea: 'table' }}>
-            <div className="mono-label">{t(lang, 'hub.seasons')}</div>
+          <section style={{ gridArea: 'table' }}>
+            <h2 className="headline">{t(lang, 'hub.seasons')}</h2>
             <div className="hub__row hub__row--head">
-              <span className="hub__cell">{t(lang, 'hub.col.year')}</span>
-              <span className="hub__cell">{t(lang, 'hub.col.team')}</span>
-              <span className="hub__cell">{t(lang, 'hub.col.ppg')}</span>
-              <span className="hub__cell hub__cell--wide">{t(lang, 'hub.col.rpg')}</span>
-              <span className="hub__cell hub__cell--wide">{t(lang, 'hub.col.apg')}</span>
-              <span className="hub__cell">{t(lang, 'hub.col.outcome')}</span>
-              <span className="hub__cell hub__cell--wide">{t(lang, 'hub.col.honors')}</span>
+              <span>{t(lang, 'hub.col.year')}</span>
+              <span>{t(lang, 'hub.col.team')}</span>
+              <span>{t(lang, 'hub.col.ppg')}</span>
+              <span className="hub__cell--wide">{t(lang, 'hub.col.rpg')}</span>
+              <span className="hub__cell--wide">{t(lang, 'hub.col.apg')}</span>
+              <span>{t(lang, 'hub.col.outcome')}</span>
+              <span className="hub__cell--wide">{t(lang, 'hub.col.honors')}</span>
             </div>
-            {seasons.length === 0 && (
-              <>
-                <hr className="rule--soft" />
-                <div className="mono-label">{t(lang, 'hub.empty')}</div>
-              </>
-            )}
+            {seasons.length === 0 && <div className="hint">{t(lang, 'hub.empty')}</div>}
             {seasons.map((s, i) => (
-              <div key={i}>
-                <hr className="rule--soft" />
-                <div className="hub__row">
-                  <span className="hub__cell mono">{2026 + i}</span>
-                  <span className="hub__cell mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <Crest teamId={s.finalTeamId} size={16} />
-                    {s.finalTeamId.toUpperCase()}
-                  </span>
-                  <span className="hub__cell mono">{s.ppg.toFixed(1)}</span>
-                  <span className="hub__cell hub__cell--wide mono">{s.rpg.toFixed(1)}</span>
-                  <span className="hub__cell hub__cell--wide mono">{s.apg.toFixed(1)}</span>
-                  <span className="hub__cell mono">{t(lang, 'run.' + s.playoffRun)}</span>
-                  <span className="hub__cell hub__cell--wide mono">
-                    {s.awards.map(a => t(lang, 'award.' + a)).join(' · ')}
-                  </span>
-                </div>
+              <div key={i} className={s.awards.includes('ring') ? 'hub__row is-you' : 'hub__row'}>
+                <span>{2026 + i}</span>
+                <span className="hub__team"><Crest teamId={s.finalTeamId} size={16} />{s.finalTeamId.toUpperCase()}</span>
+                <span>{s.ppg.toFixed(1)}</span>
+                <span className="hub__cell--wide">{s.rpg.toFixed(1)}</span>
+                <span className="hub__cell--wide">{s.apg.toFixed(1)}</span>
+                <span>{t(lang, 'run.' + s.playoffRun)}</span>
+                <span className="hub__cell--wide">{s.awards.map(a => t(lang, 'award.' + a)).join(' · ')}</span>
               </div>
             ))}
           </section>
 
-          {/* atributos + monograma/arquétipo/trajetória (desktop) */}
-          <section className="hub__profile" style={{ gridArea: 'profile' }}>
+          {/* atributos e trajetória */}
+          <section style={{ gridArea: 'profile' }}>
             {build && (
               <>
-                <div className="hub__monogram-block">
-                  <div className="mono-ring hub__monogram">{build.archetype}</div>
-                  <span className="mono-label mono-label--red">{t(lang, 'archetype.name.' + build.archetype)}</span>
-                </div>
-                <div className="mono-label">{t(lang, 'hub.attrs', { n: ovr, base: build?.overall ?? 0 })}</div>
-                <div className="hub__bars">
-                  {SLOT_ORDER.map(slot => {
-                    const val = build.attributes[slot]
-                    const low = val < 70
-                    return (
-                      <div key={slot} className="hub__bar-row">
-                        <span className="mono-label" style={{ fontSize: 11 }}>{t(lang, 'slot.' + slot)}</span>
-                        <div className="bar">
-                          <div className={low ? 'bar__fill bar__fill--bad' : 'bar__fill'} style={{ width: `${val}%` }} />
-                        </div>
-                        <span className="mono">{val}</span>
-                      </div>
-                    )
-                  })}
-                </div>
-                {last9.length > 0 && (
-                  <div className="hub__trajectory">
-                    <div className="mono-label">{t(lang, 'hub.trajectory')}</div>
-                    <div className="hub__traj-bars">
-                      {last9.map((s, i) => {
-                        const h = Math.max(4, Math.round(((s.eov - 40) / (99 - 40)) * 64))
-                        return (
-                          <div
-                            key={i}
-                            className={s.isLast ? 'hub__traj-bar hub__traj-bar--last' : 'hub__traj-bar'}
-                            style={{ height: h }}
-                          />
-                        )
-                      })}
+                <h2 className="headline">{t(lang, 'hub.attrs', { n: ovr, base: build.overall })}</h2>
+                {SLOT_ORDER.map(slot => (
+                  <div key={slot} className="hub__bar-row">
+                    <span>{t(lang, 'slot.' + slot)}</span>
+                    <div className="bar">
+                      <div className={build.attributes[slot] < 70 ? 'bar__fill bar__fill--bad' : 'bar__fill'} style={{ width: `${build.attributes[slot]}%` }} />
                     </div>
+                    <b>{build.attributes[slot]}</b>
                   </div>
-                )}
+                ))}
+                <TrajectoryBars state={state} />
               </>
             )}
           </section>
 
-          <div className="mono-label hub__scrollhint" style={{ textAlign: 'center' }}>
+          <div className="mono-label hub__scrollhint">
             {t(lang, 'hub.scrollHint')}
           </div>
 
           {/* troféus */}
-          <section className="hub__trophies" style={{ gridArea: 'trophies' }}>
-            <div className="mono-label">{t(lang, 'hub.trophies')}</div>
-            <div className="hub__trophy-list">
+          <section style={{ gridArea: 'trophies' }}>
+            <h2 className="headline">{t(lang, 'hub.trophies')}</h2>
+            <div className="hub__trophies">
               {TROPHY_AWARDS.map(a => (
-                <div key={a} className={a === 'ring' && counts[a] > 0 ? 'hub__trophy-row strip--red' : 'hub__trophy-row'}>
-                  <span className="mono-label" style={a === 'ring' && counts[a] > 0 ? { color: 'inherit' } : undefined}>
-                    {t(lang, 'award.' + a)}
-                  </span>
-                  <span className="headline" style={{ fontSize: 18 }}>{counts[a]}</span>
-                </div>
+                <div key={a} className={counts[a] ? 'is-won' : undefined}><b>{counts[a]}</b>{t(lang, 'award.' + a)}</div>
               ))}
             </div>
           </section>
 
           {/* momentos icônicos */}
           {iconics.length > 0 && (
-            <section className="hub__moments" style={{ gridArea: 'iconics' }}>
-              <div className="mono-label">{t(lang, 'hub.moments')}</div>
+            <section style={{ gridArea: 'iconics' }}>
+              <h2 className="headline">{t(lang, 'hub.moments')}</h2>
               {iconics.map((m, i) => (
-                <div key={i} className="hub__moment-row">
-                  <span className="mono" style={{ color: 'var(--red)' }}>{m.year}</span>
-                  <span>{t(lang, 'iconic.' + m.id)}</span>
-                </div>
+                <div key={i} className="row"><span>{t(lang, 'iconic.' + m.id)}</span><span className="hint">{m.year}</span></div>
               ))}
             </section>
           )}
 
           {/* liga */}
           {seasonOutcome?.standings && teamId && (
-            <section className="hub__league" style={{ gridArea: 'league' }}>
-              <div className="mono-label">{t(lang, 'hub.league')}</div>
+            <section style={{ gridArea: 'league' }}>
+              <h2 className="headline">{t(lang, 'hub.league')}</h2>
               <StandingsTable standings={seasonOutcome.standings} playerTeamId={teamId} lang={lang} />
             </section>
           )}
 
           {/* contrato/fama */}
-          <section className="hub__contract" style={{ gridArea: 'contract' }}>
+          <section style={{ gridArea: 'contract' }}>
             <div className="mono-label">{t(lang, contractYearsLeft === 1 ? 'hub.contract1' : 'hub.contract', { n: contractYearsLeft })}</div>
             <div className="mono-label">{t(lang, 'hub.fame', { n: career.fame })}</div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 }}>
+            <div className="setting-row">
               <span className="mono-label">{t(lang, 'settings.timePressure')}</span>
               <button
                 type="button"
@@ -209,6 +156,7 @@ export function Hub({ state, dispatch }: Props) {
                 {t(lang, state.timePressure ? 'settings.on' : 'settings.off')}
               </button>
             </div>
+            <MotionToggle lang={lang} />
           </section>
           <AdSlot slot="pause" />
         </div>

@@ -2,6 +2,7 @@ import { StrictMode, useState, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/tokens.css'
 import './styles/base.css'
+import './styles/asfalto.css'
 import './styles/minigames.css'
 import './styles/mg-playbook.css'
 import './styles/mg-shot.css'
@@ -18,7 +19,9 @@ import type { MinigameProps } from './ui/minigames/types'
 import { PlaybookGame } from './ui/minigames/Playbook'
 import { ShotGame } from './ui/minigames/Shot'
 import { DefenseGame } from './ui/minigames/Defense'
+import { MinigameFrame } from './ui/minigames/Minigame'
 import { ErrorBoundary } from './ui/ErrorBoundary'
+import { LabFigures } from './labFigures'
 
 // Laboratório: monta um minigame por vez com props sintéticos. NÃO é o jogo — sem save,
 // sem reducer; o `outcome` é sorteado aqui com Math.random (fora do engine) só pra animar.
@@ -103,14 +106,14 @@ function Lab() {
       </aside>
       <main className="lab__stage">
         <ErrorBoundary>
-          <div className="game-decision mg-frame lab__frame">
+          <MinigameFrame kind={kind} className="lab__frame" board={{ us: 98, them: 99, ourId: myTeamId.toUpperCase(), oppId: teamId.toUpperCase(), clock: `${quarter}Q 00:21` }}>
             <Game key={`${kind}-${run}`} seed={seed} context={{ kind: gameKind, opponentTeamId: teamId }} build={build} age={age}
               quarter={quarter} league={league} teamId={myTeamId} number={23} lastName="TESTE" lang={lang} onResolve={onResolve} outcome={outcome} />
-          </div>
+          </MinigameFrame>
         </ErrorBoundary>
       </main>
     </div>
   )
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><Lab /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode>{location.search === '?figuras' ? <LabFigures /> : <Lab />}</StrictMode>)
