@@ -386,7 +386,7 @@ export function PlaybookGame({ seed, context, build, age, quarter, league, teamI
           <g className={ballCls} style={{ transform: `translate(${ballAt.x}px, ${ballAt.y}px)` }} dangerouslySetInnerHTML={BALL} />
         </svg>
         <Dust ref={dust} />
-        {heads[0] && <div className={'mg-shout mg-shout--over' + headTone(heads[0])}>{t(lang, heads[0])}</div>}
+        {heads[0] && !(landed && outcome) && <div className={'mg-shout mg-shout--over' + headTone(heads[0])}>{t(lang, heads[0])}</div>}
       </div>
 
       {(drawing || paused) && (

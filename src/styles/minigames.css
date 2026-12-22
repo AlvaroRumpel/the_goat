@@ -64,3 +64,15 @@
 .mg-result__sub { padding: 3px 12px; border-radius: var(--radius); background: var(--bg); font-size: 18px; font-weight: 600; }
 @keyframes mg-in { from { opacity: 0; } to { opacity: 1; } }
 :root[data-motion="off"] .mg-result { animation: none; }
+
+/* celular deitado: tudo na tela, o duelo começa sozinho e o palco não rola */
+@media (max-height: 480px) {
+  .game-decision.mg-frame { gap: 4px; padding-top: 6px; }
+  .mg-board { min-height: 28px; }
+  .mg-title { font-size: 28px; }
+  .mg-frame .mg { gap: 4px; }
+  .mg-frame .mg:not(.mg-ready) .mg-head__hint { display: none; }
+  .mg-frame :is(.mg-df-stage, .mg-pb__stage, .mg-sh-stage) { flex-basis: 140px; min-height: 140px; }
+  .mg-frame .mg-pb__chips { grid-template-columns: repeat(6, 1fr); }
+  .mg-frame .mg-df-padbtn { min-height: 44px; }
+}

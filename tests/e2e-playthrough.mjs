@@ -713,6 +713,10 @@ async function main() {
     // (mg-defense) gets alternating held slides (A/D) and a contest (W), the playbook (mg-pb) rolls the default
     // routes and takes whatever shot the ball-handler has, the slingshot (mg-shot) gets one
     // drag-and-release — that is the whole shot.
+    // vigia o desfecho desde já: ele fica ~0,9s na tela e some para o próximo momento
+    const resolvedWait = arcadePage.locator('.mg-result')
+      .or(arcadePage.locator('text=PLACAR FINAL')).first()
+      .waitFor({ timeout: 25000 }).then(() => true, () => false)
     if (await arcadePage.locator('.mg-defense').count() > 0) {
       log('arcade minigame: muralha (duelo 1x1) — holding A/D alternately for ~9s, W every 4th')
       for (let k = 0; k < 20; k++) {
@@ -742,12 +746,7 @@ async function main() {
       await arcadePage.mouse.up()
     }
 
-    // The `.mg-result` overlay holds for >=1s — right after the last input wait for either
-    // the overlay or the arcade having already reached gameResult (PLACAR FINAL), whichever
-    // renders first, so a missed overlay window does not cost the full timeout.
-    const resolved = await arcadePage.locator('.mg-result')
-      .or(arcadePage.locator('text=PLACAR FINAL')).first()
-      .waitFor({ timeout: 6000 }).then(() => true, () => false)
+    const resolved = await resolvedWait
     console.log(`[assert] modo arcade: first minigame resolved with an outcome overlay (or gameResult): ${resolved}`)
     if (!resolved) exitCode = 1
     await arcadePage.screenshot({ path: `${SHOTS_DIR}/21-arcade-outcome.png` })

@@ -27,27 +27,27 @@
 ### Task 1: boneco com braço calculado
 **Files:** `src/ui/figure/rig.ts`, `Figure.tsx`, `src/labFigures.tsx`; teste `tests/ui/rig.test.ts`.
 **Produces:** `Pose` ganha `'contest'`; `FigureSpec.pose: Pose | PoseData`; `armTo(shoulder: Pt, palm: Pt): Arm`; `<Man x y k spec />` para uso dentro de um `<svg>`.
-- [ ] Teste: `armTo` alcança a palma quando dá, para no comprimento do braço quando não dá, nunca devolve NaN.
-- [ ] Implementar, ver passar, commit com a Task 2.
+- [x] Teste: `armTo` alcança a palma quando dá, para no comprimento do braço quando não dá, nunca devolve NaN.
+- [x] Implementar, ver passar, commit com a Task 2.
 
 ### Task 2: moldura comum
 **Files:** `Minigame.tsx`, novo `Head.tsx`, `Game.tsx` (passa placar e relógio), `minigames.css`, `base.css`, i18n `mg.hint.*`.
-- [ ] Placar, nome em spray, dica de uma linha, "Está pronto?" com a situação, as regras e "Jogar" sempre visível, desfecho como placa (cheia = deu certo; contorno e ✕ = não deu).
-- [ ] `tests/theme.test.ts`: as letras de `mg.title.*` entram na conferência do spray.
+- [x] Placar, nome em spray, dica de uma linha, "Está pronto?" com a situação, as regras e "Jogar" sempre visível, desfecho como placa (cheia = deu certo; contorno e ✕ = não deu).
+- [x] `tests/theme.test.ts`: as letras de `mg.title.*` entram na conferência do spray.
 
 ### Task 3: Jogada
 **Files:** `Playbook.tsx`, `Court.tsx`, `mg-playbook.css`.
-- [ ] Vocês = círculo laranja numerado com nome; eles = X azul-claro; rotas de giz com seta; relógio e abertura ao lado do nome do minigame.
+- [x] Vocês = círculo laranja numerado com nome; eles = X azul-claro; rotas de giz com seta; relógio e abertura ao lado do nome do minigame.
 
 ### Task 4: Arremesso e lances livres
 **Files:** `Shot.tsx`, `FreeThrows.tsx`, `shotScene.tsx`, `mg-shot.css`.
-- [ ] Bonecos do rig em metros reais, braço seguindo a bola, alambrado, poeira e rede balançando na cesta.
+- [x] Bonecos do rig em metros reais, braço seguindo a bola, alambrado, poeira e rede balançando na cesta.
 
 ### Task 5: Muralha
 **Files:** novo `defenseView.ts`, `Defense.tsx`, `defenseFlow.ts` (saem os símbolos), `mg-defense.css`; teste `tests/ui/defenseView.test.ts`.
 **Produces:** `duelView(s): { him: Spot; you: Spot }`, `Spot = { x; y; k }`, em unidades de um viewBox 390×400.
-- [ ] Teste: esquerda fica à esquerda; mesmo x quando alinhados; mais perto = maior e mais baixo; infiltração termina maior que você; ±2,5 fica dentro do viewBox.
+- [x] Teste: esquerda fica à esquerda; mesmo x quando alinhados; mais perto = maior e mais baixo; infiltração termina maior que você; ±2,5 fica dentro do viewBox.
 
 ### Task 6: textos, guias, conferência
-- [ ] Regras, guias pt/en e HANDOFF; chaves sem uso saem.
-- [ ] `npm test`, `tsc`, build, e2e, capturas de todas as fases nos tamanhos do §6, peso, revisão independente.
+- [x] Regras, guias pt/en e HANDOFF; chaves sem uso saem.
+- [x] `npm test`, `tsc`, build, e2e, capturas de todas as fases nos tamanhos do §6, peso, revisão independente.

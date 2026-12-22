@@ -28,5 +28,8 @@
 .mg-df-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .mg-df-padbtn { min-height: 60px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .mg-df-padbtn__key { font: inherit; font-size: 14px; font-weight: 600; }
+/* palco baixo: o histórico cede o lugar ao nome do movimento em cima dele */
+.mg-df-stage { container-type: size; }
+@container (max-height: 400px) { .mg-df-card small { display: none; } }
 /* no toque as teclas não existem */
 @media (pointer: coarse) { .mg-df-padbtn__key { display: none; } }

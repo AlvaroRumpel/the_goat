@@ -13,9 +13,8 @@ export interface Spot { x: number; y: number; k: number }   // pés em (x, y); k
 export function duelView(s: Pick<DuelState, 'attX' | 'defX' | 'attDist'>): { him: Spot; you: Spot } {
   const near = clamp01((7.5 - s.attDist) / 3.5)             // 7,5 m → 4 m: ele vem vindo
   const past = clamp01((4 - s.attDist) / 2.8)               // 4 m → 1,2 m: passou por você
-  const side = s.attX >= s.defX ? 1 : -1
   return {
-    him: { x: VW / 2 + s.attX * PX + side * past * 60, y: 272 + 44 * near + 80 * past, k: 0.36 + 0.1 * near + 0.16 * past },
+    him: { x: VW / 2 + s.attX * PX, y: 272 + 44 * near + 80 * past, k: 0.36 + 0.1 * near + 0.16 * past },
     you: { x: VW / 2 + s.defX * PX, y: 392, k: 0.52 },
   }
 }

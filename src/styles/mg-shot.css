@@ -1,5 +1,5 @@
 /* --- minigame ARREMESSO estilingue — prefixo mg-sh-. Vista lateral a giz, em metros reais. --- */
-.mg-sh-stage { position: relative; flex: 1 0 200px; min-height: 200px; margin-inline: calc(var(--side) * -1); overflow: hidden; touch-action: none; cursor: grab; }
+.mg-sh-stage { position: relative; flex: 1 0 200px; min-height: 200px; margin-inline: calc(var(--side) * -1); overflow: hidden; overflow: clip visible; touch-action: none; cursor: grab; }
 .mg-sh-stage:active { cursor: grabbing; }
 .mg-ft .mg-sh-stage { cursor: default; }
 /* sem corte: o arco alto usa o espaço acima da cena */

@@ -1,4 +1,4 @@
-import type { JSX } from 'react'
+import { useMemo, type JSX } from 'react'
 import { BALL_R, BOARD_HI, BOARD_LO, BOARD_X, RIM_H, RIM_R } from '../../engine/minigames/shot'
 import { armTo, ballSvg, POSES, type FigureSpec, type Pt } from '../figure/rig'
 import { Man } from '../figure/Figure'
@@ -13,12 +13,12 @@ const REACH = 2.25                             // m: mão erguida em pé; acima 
 
 /** Você. `ball` em metros a partir da sua mão de soltura (x) e do chão (y); as duas mãos vão nela. */
 export function Shooter({ x, ball, releaseH, num }: { x: number; ball: { x: number; y: number }; releaseH: number; num: number | null }): JSX.Element {
-  const lift = Math.max(0, releaseH - REACH), P = POSES.three
-  const palm: Pt = [200 + (ball.x + HAND_X) * U, 470 - (ball.y - lift) * U]
-  const spec: FigureSpec = {
-    pose: { ...P, near: armTo(P.s1, palm), far: armTo(P.s2, [palm[0] + 8, palm[1] + 6]) },
+  const lift = Math.max(0, releaseH - REACH)
+  const px = 200 + (ball.x + HAND_X) * U, py_ = 470 - (ball.y - lift) * U
+  const spec = useMemo<FigureSpec>(() => ({
+    pose: { ...POSES.three, near: armTo(POSES.three.s1, [px, py_]), far: armTo(POSES.three.s2, [px + 8, py_ + 6]) },
     era: '2020s', side: 'you', num: num ?? undefined, sleeve: true, wrist: true,
-  }
+  }), [px, py_, num])
   return <><Shadow x={x} /><Man x={x} y={py(lift)} k={M / U} spec={spec} className="mg-man" /></>
 }
 export const HAND_X = 0.3                      // m: a mão solta à frente dos pés
@@ -27,11 +27,11 @@ export const HAND_X = 0.3                      // m: a mão solta à frente dos 
 const BIG = 1.1
 export function Marker({ x, reach }: { x: number; reach: number }): JSX.Element {
   const lift = reach - REACH * BIG
-  const tip: Pt = [200 + MARKER_X * U / BIG, 470 - REACH * U + 12]
-  return <><Shadow x={x} /><Man x={x} y={py(lift)} k={M * BIG / U} spec={{ ...MARKER, pose: { ...POSES.defense, far: armTo(POSES.defense.s2, tip) } }} className="mg-man" /></>
+  return <><Shadow x={x} /><Man x={x} y={py(lift)} k={M * BIG / U} spec={MARKER} className="mg-man" /></>
 }
 export const MARKER_X = 0.35                   // m: corpo atrás da própria mão
-const MARKER: FigureSpec = { pose: 'defense', era: '2000s', side: 'rival', hair: 2, flip: true }
+const TIP: Pt = [200 + MARKER_X * U / BIG, 470 - REACH * U + 12]
+const MARKER: FigureSpec = { pose: { ...POSES.defense, far: armTo(POSES.defense.s2, TIP) }, era: '2000s', side: 'rival', hair: 2, flip: true }
 
 const Shadow = ({ x }: { x: number }) => <ellipse className="mg-sh__shadow" cx={x} cy={GY + 1.5} rx={0.42 * M} ry={1.6} />
 

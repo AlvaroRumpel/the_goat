@@ -71,8 +71,9 @@ export function DefenseGame(props: MinigameProps): JSX.Element {
       {loose || won ? <g dangerouslySetInnerHTML={HOT} /> : <g className="mg-df__cold"><circle r={BALL_R} /><path d={`M${-BALL_R} 0H${BALL_R}M0 ${-BALL_R}V${BALL_R}`} /></g>}
     </g>
   )
-  // de quem está mais longe para quem está mais perto; a bola que dá para roubar fica sempre à vista
-  const layers = st.attDist < 3 ? [yourMan, hisMan, ballG] : loose || phase === 'end' ? [hisMan, yourMan, ballG] : [hisMan, ballG, yourMan]
+  // de quem está mais longe para quem está mais perto; a bola que dá para roubar fica sempre à vista.
+  // no desfecho a ordem não muda: trocar o nó de lugar mata a transição da bola
+  const layers = st.attDist < 3 ? [yourMan, hisMan, ballG] : loose || st.phase === 'steal' ? [hisMan, yourMan, ballG] : [hisMan, ballG, yourMan]
   const tagX = Math.min(VW - 62, Math.max(62, him.x))
 
   return (

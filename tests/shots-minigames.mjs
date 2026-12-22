@@ -11,7 +11,7 @@ const OUT = '.superpowers/shots'
 const args = process.argv.slice(2)
 const lang = args.includes('en') ? 'en' : 'pt', motion = args.includes('off') ? '0' : '1'
 const wanted = args.filter(a => /^\d+x\d+/.test(a))
-const SIZES = ['390x664', '390x664-ad', '390x844', '360x640', '1440x900'].filter(s => !wanted.length || wanted.includes(s))
+const SIZES = ['390x664', '390x664-ad', '390x844', '360x640', '1440x900', '844x390'].filter(s => !wanted.length || wanted.includes(s))
 mkdirSync(OUT, { recursive: true })
 const problems = []
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined })
@@ -39,7 +39,7 @@ const PLAY = {
     const b = await page.locator('.mg-sh-svg').boundingBox()
     const x = b.x + b.width * 0.4, y = b.y + b.height * 0.5
     await page.mouse.move(x, y); await page.mouse.down()
-    await page.mouse.move(x - b.width * 0.12, y + b.width * 0.17, { steps: 5 })
+    await page.mouse.move(x - Math.min(48, b.width * 0.12), y + Math.min(80, b.width * 0.2), { steps: 5 })
     await shot('2-puxada')
     await page.mouse.up()
     await page.waitForTimeout(450)
@@ -85,10 +85,13 @@ async function run(size, kind) {
   await side.nth(0).selectOption(kind === 'shot' ? 'playbook' : kind)
   if (kind === 'shot') await side.nth(0).selectOption(kind)
   await page.addStyleTag({ content: '.lab__side { display: none !important }' })
+  if (motion === '0') await page.evaluate(() => { document.documentElement.dataset.motion = 'off' })   // o laboratório não lê a opção
   const shot = async name => {
     await page.screenshot({ path: `${OUT}/mg-${lang}-${size}-${kind}-${name}${motion === '1' ? '' : '-off'}.png` })
     const bad = await page.evaluate(limit => {
       const out = []
+      const st = document.querySelector('.mg-sh-stage')
+      if (st && getComputedStyle(st).overflowY !== 'visible') out.push('arco alto cortado')
       if (document.documentElement.scrollWidth > innerWidth) out.push(`passa ${document.documentElement.scrollWidth - innerWidth}px da largura`)
       for (const b of document.querySelectorAll('.mg-frame button, .mg-card')) {
         const r = b.getBoundingClientRect()
