@@ -16,7 +16,7 @@ const sql = q => execSync(`npx wrangler d1 execute DB --local --command "${q}"`,
 async function actor(who, size, lang, num) {
   const [width, height] = size.split('x').map(Number)
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 900, locale: lang === 'pt' ? 'pt-BR' : 'en-US', permissions: ['clipboard-read', 'clipboard-write'] })
-  await ctx.route(/googlesyndication|doubleclick/, r => r.abort())
+  await ctx.route(/googlesyndication|doubleclick|posthog|cloudflareinsights/, r => r.abort())
   await ctx.addInitScript(() => { delete Navigator.prototype.share })     // o compartilhar do Windows abre fora da página
   const page = await ctx.newPage()
   page.setDefaultTimeout(20000)
