@@ -1,6 +1,6 @@
 # Asfalto: a nova cara do The GOAT
 
-**Data:** 2026-12-22 · **Estado:** aguardando aprovação do dono · **Implementação:** não iniciada
+**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** não iniciada
 
 Marcação: **[dono]** = escolhido pelo dono na conversa. **[proposta]** = decisão minha, para o dono conferir. **[construtor]** = quem implementar decide.
 
