@@ -61,6 +61,9 @@ function firstOptionBtn(page) {
   return page.locator('.screen button:not(.btn):not(.topbar__link)').first()
 }
 
+// Enfeite desligado pela chave do próprio jogo (Animações). Ritmo de jogo não muda.
+const noMotion = () => localStorage.setItem('thegoat:motion', '0')
+
 // Setup is now a 2-step flow (Phase 2): Home "Nova carreira" -> 10b mode pick
 // -> 10c identity (name + number) -> BEGIN_CAREER -> draft, as before. `mode`
 // (optional) is the visible text of an unselected mode row on 10b (e.g.
@@ -94,7 +97,7 @@ async function main() {
     await waitForServer(BASE_URL)
     log('server up')
 
-    const browser = await chromium.launch()
+    const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined })
 
     // ---- Mobile playthrough: 390x844 ----
     // reducedMotion: 'reduce' only disables the cosmetic CSS (fade/cursor) now — the
@@ -102,6 +105,7 @@ async function main() {
     // animations off and the game must NOT skip there). Fast-forwarding is done by
     // tapping the feed (= usePlayReveal.skip), see the .game-plays branches below.
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await context.addInitScript(noMotion)
     const page = await context.newPage()
     page.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`[mobile] ${msg.text()}`)
@@ -152,7 +156,7 @@ async function main() {
     //   tradeDecision/eventDecision: .modal-veil present
     //   retireDecision: button.btn--outline-red present (pure retire screen)
     //   seasonResult:   text "A TEMPORADA EM CINCO LINHAS" (result.lines)
-    //   verdict:        <canvas> present
+    //   verdict:        .verdict-screen present
     let seasons = 0
     let sawSeasonResultShot = false
     let sawSeasonAdvanceShot = false
@@ -193,10 +197,10 @@ async function main() {
       }
 
       // Verdict also has a lone `.btn--primary` (the share button), which would
-      // otherwise collide with other primary-CTA branches below. Its <canvas>
-      // share card is the one marker unique to it — bail out of the loop,
+      // otherwise collide with other primary-CTA branches below. `.verdict-screen`
+      // is unique to it: bail out of the loop,
       // verdict is handled explicitly after.
-      if (await page.locator('canvas').count() > 0) break
+      if (await page.locator('.verdict-screen').count() > 0) break
 
       // seasonAdvance (6b): primeira temporada assume os jogos; depois corre até os playoffs
       if (await page.locator('text=A TEMPORADA CORRE').count() > 0) {
@@ -473,6 +477,7 @@ async function main() {
 
     // ---- Desktop viewport check ----
     const desktopContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+    await desktopContext.addInitScript(noMotion)
     const desktopPage = await desktopContext.newPage()
     desktopPage.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`[desktop] ${msg.text()}`)
@@ -521,6 +526,7 @@ async function main() {
 
     // ---- Clutch timer off: I-3, must NOT fire when timePressure is off ----
     const noTimerContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await noTimerContext.addInitScript(noMotion)
     const noTimerPage = await noTimerContext.newPage()
     noTimerPage.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`[timePressureOff] ${msg.text()}`)
@@ -536,7 +542,7 @@ async function main() {
     // "Nova carreira" wipes that save but preserves the timePressure choice (state.ts:637).
     await newCareer(noTimerPage)
     await noTimerPage.reload()
-    await noTimerPage.locator('button.chip', { hasText: 'LIGADO' }).click()
+    await noTimerPage.locator('button.chip', { hasText: 'Ligado' }).first().click() // cronômetro; o segundo é Animações
     await newCareer(noTimerPage)
     for (let i = 0; i < 8; i++) {
       await noTimerPage.locator('[data-testid="attr-row"]').first().click()
@@ -595,6 +601,7 @@ async function main() {
     // in state.ts — key games and postseason resolve inline, see startSeasonCalendar/
     // advanceCalendar/closeRegularSeason) — only the trade/event crossroads veils pause it ----
     const rapidoContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await rapidoContext.addInitScript(noMotion)
     const rapidoPage = await rapidoContext.newPage()
     rapidoPage.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`[rapido] ${msg.text()}`)
@@ -654,6 +661,7 @@ async function main() {
     // 2-3 option list; "Simular o resto do jogo" (SKIP_GAME) still closes the game;
     // the reaction defense is played with the keyboard when it shows up first.
     const arcadeContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
+    await arcadeContext.addInitScript(noMotion)
     const arcadePage = await arcadeContext.newPage()
     arcadePage.on('console', msg => {
       if (msg.type() === 'error') consoleErrors.push(`[arcade] ${msg.text()}`)
@@ -759,9 +767,8 @@ async function main() {
       console.log('[assert] modo arcade: SKIP_GAME from a minigame lands on gameResult: true')
     }
 
-    await arcadeContext.close()
-
-    await browser.close()
+    // o Edge às vezes não responde ao fechar; o processo sai logo abaixo de qualquer jeito
+    await Promise.race([browser.close(), new Promise(r => setTimeout(r, 5000))])
 
     if (consoleErrors.length > 0) {
       console.log(`\n[console errors] ${consoleErrors.length} found:`)
