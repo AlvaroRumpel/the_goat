@@ -26,3 +26,69 @@
 .g-skip :is(.g-draw .ink, .g-spray) { animation: none; }
 
 .setting-row { margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+
+/* --- palco: boneco sobre a marcação da quadra --- */
+.stage { position: relative; flex: 1 1 130px; min-height: 130px; }
+.stage > svg, .stage__gone, .stage__gone > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage__court { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; }
+.stage__gone { pointer-events: none; }
+.g-strike { fill: none; stroke: var(--accent); stroke-width: 4.5; stroke-linecap: round; }
+
+/* --- peça de atributo --- */
+.tile { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 54px; padding: 5px 10px;
+  border: 2px solid var(--text); border-radius: var(--radius); background-color: var(--bg); text-align: left; font-weight: 600; font-size: 16px; line-height: 1.15; }
+.tile small { display: block; font-size: 14px; font-weight: 500; color: var(--text-dim); }
+.tile__num { font-weight: 700; font-size: 26px; line-height: 1; text-align: right; color: var(--accent); }
+.tile__num small { white-space: nowrap; }
+.tile--mine { border: 2px dashed var(--line); background: none; }
+.tile--mine .tile__num { color: var(--text); }
+
+/* --- draft das lendas --- */
+.draft { padding: 12px 22px calc(14px + var(--ad-h) + env(safe-area-inset-bottom, 0px)); }
+.draft__who { position: relative; flex: 1; display: flex; flex-direction: column; border-bottom: 4px solid var(--text); }
+.draft__round { display: flex; justify-content: space-between; align-items: center; }
+.draft__steps { display: flex; gap: 4px; }
+.draft__steps i { width: 16px; height: 5px; background: var(--line-soft); }
+.draft__steps .is-done { background: var(--text); }
+.draft__steps .is-now { background: var(--accent); }
+/* altura fixa: nem o sorteio de nomes nem a fonte chegando depois empurram o resto */
+.draft__name { min-height: 92px; margin: 4px 0 0; font: 400 28px/0.95 var(--title); text-transform: uppercase; }
+.draft__name span { display: block; color: var(--accent); }
+.draft__name .draft__first { color: var(--text); }
+.draft__era { position: absolute; right: 0; top: 28px; }
+.draft__pick { padding-top: 10px; }
+.draft__tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.draft__note { min-height: 20px; margin: 7px 0; font-size: 14px; line-height: 20px; color: var(--text-dim); }
+.draft__note--goat { min-height: 40px; }
+.draft__actions { display: flex; gap: 8px; }
+.draft__actions .btn--outline { width: auto; min-height: 56px; white-space: nowrap; }
+
+/* --- arquétipo --- */
+.arch { padding: 12px 22px calc(20px + var(--ad-h) + env(safe-area-inset-bottom, 0px)); }
+.arch__main { min-height: calc(100dvh - var(--ad-h) - 72px); display: flex; flex-direction: column; }
+.arch__who { position: relative; flex: 1; display: flex; flex-direction: column; }
+.arch__ovr { position: absolute; left: 0; top: 0; }
+.arch__ovr b { display: block; font: 400 52px/0.9 var(--title); color: var(--accent); }
+.arch__what { text-align: center; }
+.arch__what .mono-label { margin-top: 12px; }
+/* entra depois do boneco */
+.arch__name { --wait: 0.75s; margin: 2px 0 6px; }
+.arch__what p { margin: 0 0 4px; font-size: 16px; line-height: 1.35; }
+.arch__what .arch__price { color: var(--accent-soft); }
+.arch__best { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.arch__best .tile { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 7px 4px; text-align: center; font-size: 15px; }
+.arch__all { margin-top: 8px; }
+.arch__all summary { display: flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.arch__row { display: grid; grid-template-columns: 110px 1fr 26px; align-items: center; gap: 10px; padding: 5px 0; }
+.arch__row b { text-align: right; }
+
+@media (min-width: 900px) {
+  .screen.draft, .screen.arch { max-width: 1040px; padding-inline: 32px; }
+  .draft, .arch__main { flex-direction: row; align-items: center; gap: 48px; }
+  .draft { justify-content: center; }
+  .draft__who, .arch__who { flex: 1; height: min(680px, calc(100dvh - 90px)); }
+  .draft__pick, .arch__what { flex: 1; }
+  .draft__tiles { gap: 10px; }
+  .tile { min-height: 64px; }
+  .arch__all { max-width: 480px; margin-inline: auto; width: 100%; }
+}

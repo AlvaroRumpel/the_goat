@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
 import { MOTION_EVENT, motionActive } from '../motion'
 
-export interface DustHandle { burst: (x: number, y: number, n?: number) => void }
+export interface DustHandle { burst: (fx: number, fy: number, n?: number) => void }  // posição em fração (0 a 1) da área
 
 interface Grain { x: number; y: number; vx: number; vy: number; g: number; s: number; life: number; fade: number; lamp: boolean }
 
@@ -14,8 +14,10 @@ export function Dust({ idle = false, ref }: { idle?: boolean; ref?: Ref<DustHand
   const wake = useRef(() => {})
 
   useImperativeHandle(ref, () => ({
-    burst(x, y, n = 40) {
-      if (!motionActive()) return
+    burst(fx, fy, n = 40) {
+      const c = canvas.current
+      if (!c || !motionActive()) return
+      const x = c.clientWidth * fx, y = c.clientHeight * fy
       const room = Math.min(n, MAX - grains.current.length)
       for (let i = 0; i < room; i++) {
         const a = Math.random() * 6.28, v = 6 * (0.25 + Math.random())
