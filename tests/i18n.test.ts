@@ -33,3 +33,13 @@ describe('i18n do catálogo de momentos', () => {
     expect(missing).toEqual([])
   })
 })
+
+// o spray põe a caixa alta por CSS; frase gritada no texto não passa
+const SIGLA = /\b(PTS|REB|AST|PPG|RPG|APG|MVP|DPOY|ROY|MIP|FMVP|GOAT|THE GOAT|NBA|OVR|PT|EN)\b/g
+test.each([['pt', pt], ['en', en]] as const)('%s: nenhuma frase toda em maiúsculas', (_lang, dict) => {
+  const gritos = Object.entries(dict).filter(([, v]) => {
+    const s = v.replace(/\{\w+\}/g, '').replace(SIGLA, '')
+    return s === s.toUpperCase() && (s.match(/\p{L}/gu)?.length ?? 0) > 2
+  }).map(([k]) => k)
+  expect(gritos).toEqual([])
+})

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { percentileOf, shareText } from '../src/ui/share'
+import { percentileOf, shareText, tierLines, tierName } from '../src/ui/share'
 import type { Verdict } from '../src/engine/types'
 
 const v: Verdict = {
@@ -13,6 +13,14 @@ test('shareText fills template', () => {
   expect(s).toContain('5')      // rings
   expect(s).toContain('30000')  // points
   expect(s).toContain('🐐')
+})
+
+test('o nível sem emoji, quebrado em até duas linhas parecidas', () => {
+  expect(tierName('pt', 'goat')).toBe('THE GOAT')
+  expect(tierLines('Lenda')).toEqual(['Lenda'])
+  expect(tierLines('THE GOAT')).toEqual(['THE GOAT'])
+  expect(tierLines('Peladeiro de Quadra')).toEqual(['Peladeiro', 'de Quadra'])
+  expect(tierLines('Playground Baller')).toEqual(['Playground', 'Baller'])
 })
 
 test('percentil é monotônico e bate as faixas', () => {

@@ -6,12 +6,12 @@ import { teamById } from '../../data/teams'
 import { attrMods, difficulty, opponentFive, tendencies, type OppPlayer, type Tendencies } from '../../engine/minigames/common'
 import {
   createDuel, contest, slide, step, trySteal,
-  type DuelInput, type DuelState, type Move,
+  type DuelInput, type DuelState,
 } from '../../engine/minigames/defense'
 import { useSwipe, type Gesture } from './useSwipe'
 
 // MURALHA — fluxo (cartão → duelo ao vivo → desfecho, laço do engine a 20 Hz, gestos + WASD),
-// compartilhado com o desenho 2D (`Defense.tsx`). O engine (defense.ts) é a verdade; o
+// separado do desenho (`Defense.tsx`, `defenseView.ts`). O engine (defense.ts) é a verdade; o
 // desfecho OBEDECE `outcome.success` (roubo limpo que o engine reprovou vira apito do juiz).
 
 export const CARD_MS = 1200, END_MS = 1200, OVERLAY_MS = 800
@@ -20,14 +20,8 @@ const TICK_MS = 50, DT = 0.05
 
 export type Phase = 'card' | 'live' | 'end'
 
-// top-down visto de trás do atacante: esquerda da tela = −x
+// esquerda da tela = −x, para você e para ele
 export const DIR: Record<'left' | 'right', -1 | 1> = { left: -1, right: 1 }
-export const GLYPH: Record<Move, string> = {
-  hesi: '~', crossL: '←', crossR: '→', spin: '↺', legs: 'V',
-  driveL: '«', driveR: '»', pumpFake: '↑?', shoot: '↑', pass: 'P',
-}
-export const MOVES = Object.keys(GLYPH) as Move[]
-
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 export interface DuelFlow {

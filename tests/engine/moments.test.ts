@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { createRng } from '../../src/engine/rng'
 import {
   applyMoment, autoResolveGame, clockOf, dagger, expectedAutoDelta, finishWatchedGame, gameRngCalls,
-  makeMoments, momentAts, momentCount, momentWeight, resolveMoment, scoreOf, selectKeyGames, SITUATIONS, SLOT_SEQUENCE, startWatchedGame,
+  makeMoments, momentCount, momentWeight, resolveMoment, scoreOf, selectKeyGames, SITUATIONS, SLOT_SEQUENCE, startWatchedGame,
 } from '../../src/engine/moments'
 import { SLOT_ORDER, type Build, type SlotId, type WatchedGameContext } from '../../src/engine/types'
 import { initLeague } from '../../src/data/league'
@@ -76,13 +76,11 @@ describe('log do jogo', () => {
       const n = g.moments.length
       const ambient = g.log.length
       expect(g.log.every(e => !e.fromDecision)).toBe(true)
-      // o primeiro segmento revelado (linhas antes do 1º momento, em FIRST_AT=10) tem
-      // 2-3 linhas (nominais 3 e 6 sempre entram; a 9 só com jitter negativo) —
-      // invariante usado pelo e2e
+      // o primeiro segmento revelado (linhas antes do 1º momento) tem pelo menos 2
+      // linhas: nominais 3 e 6 sempre entram, porque nenhum slot vem antes de 10'
       const pre = g.log.filter(e => e.at < g.moments[0].at)
       expect(pre.length).toBeGreaterThanOrEqual(2)
-      expect(pre.length).toBeLessThanOrEqual(3)
-      expect(pre.every(e => e.at < 8.6)).toBe(true)
+      expect(pre.every(e => e.at <= g.moments[0].at - 1.5)).toBe(true)
       g = autoResolveGame(g, b, 25, rng)
       expect(g.log).toHaveLength(ambient + n)
       expect(g.log.filter(e => e.fromDecision)).toHaveLength(n)
@@ -188,8 +186,8 @@ describe('peso constante 3/n', () => {
     // build flat: toda safe tem o mesmo atributo efetivo, então o peso é a única
     // variável — é exatamente a invariância que segura a calibração.
     const b = flatBuild(85)
-    const mk = (n: number) => momentAts(n).map((at, _i) => ({
-      id: 'clutch' as const, situationKey: `moment.clutch.s0`, at, clock: '',
+    const mk = (n: number) => Array.from({ length: n }, () => ({
+      id: 'clutch' as const, situationKey: `moment.clutch.s0`, at: 0, clock: '',
       params: {}, options: SITUATIONS.clutch[0],
     }))
     const e2 = expectedAutoDelta(b, 27, mk(2))
@@ -322,12 +320,22 @@ describe('contagem e posição dos momentos', () => {
       expect(ids).toEqual(expected)
     }
   })
-  test('ats estritamente crescentes, começando em 10', () => {
-    const { rng } = countedRng(11)
-    const ms = makeMoments({ kind: 'finals', opponentTeamId: 'bos' }, rng)
-    expect(ms[0].at).toBeCloseTo(10, 5)
-    for (let i = 1; i < ms.length; i++) expect(ms[i].at).toBeGreaterThan(ms[i - 1].at)
-    expect(ms.every(m => m.clock === clockOf(m.at))).toBe(true)
+  test('o relógio está no quarto do slot, em ordem, com qualquer n de 2 a 5', () => {
+    const quarterOf = { openTone: '1Q', q2tactic: '2Q', q3swing: '3Q', q4pressure: '4Q', clutch: '4Q' }
+    const seen = new Set<number>()
+    for (const kind of ['rivalry', 'playoff', 'finals'] as const) for (const arcade of [false, true]) {
+      for (let s = 0; s < 60; s++) {
+        const ms = makeMoments({ kind, opponentTeamId: 'bos' }, countedRng(s).rng, arcade)
+        seen.add(ms.length)
+        for (const m of ms) {
+          expect(clockOf(m.at).slice(0, 2)).toBe(quarterOf[m.id])
+          expect(m.clock).toBe(clockOf(m.at))
+        }
+        for (let i = 1; i < ms.length; i++) expect(ms[i].at).toBeGreaterThan(ms[i - 1].at)
+        expect(ms[ms.length - 1].clock).toBe('4Q 00:21')
+      }
+    }
+    expect([...seen].sort()).toEqual([2, 3, 4, 5])
   })
   test('situationKey aponta para a situação sorteada e as opções batem', () => {
     const { rng } = countedRng(13)

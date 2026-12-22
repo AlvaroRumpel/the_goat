@@ -4,10 +4,11 @@ import { t } from '../../i18n'
 import { teamById } from '../../data/teams'
 import { projectedSeed } from '../../engine/schedule'
 import { partialMvpRace, projectedNpcLines, projectedStandings } from '../../engine/league'
-import { RaceBars } from '../components/LeaguePanels'
+import { RaceRows } from '../components/LeaguePanels'
 import { CareerBar } from '../components/CareerBar'
 import { useReveal } from '../hooks/useMotion'
 import { CountUp } from '../components/CountUp'
+import { wallMarks } from '../seasonView'
 
 interface Props { state: GameState; dispatch: Dispatch<Action> }
 
@@ -28,62 +29,50 @@ export function SeasonAdvanceBody({ state }: { state: GameState }) {
   const pos = projectedSeed(state.league!, teamId, cal.ticker.length ? cal.ticker.filter(g => g.won).length / cal.ticker.length : 0.5)
   const reg = state.pendingRegular!
   const played = cal.played - hidden
-  const doneW = (played / 82) * 100
-  const currentW = next ? ((next.gameIndex - played) / 82) * 100 : 0
   const mvpRace = partialMvpRace(
     state.league!, projectedNpcLines(state.league!), projectedStandings(state.league!),
     { ppg: reg.ppg, rpg: reg.rpg, apg: reg.apg, teamWinPct: cal.ticker.length ? wins / cal.ticker.length : 0.5 },
   )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, flex: 1 }} onClick={reveal.done ? undefined : reveal.skip}>
-      <div className="mono-label">{t(lang, 'advance.title')}</div>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <div className="headline" style={{ fontSize: 44 }}>
-          <CountUp value={wins} ms={200} /><span style={{ color: 'var(--dim)' }}>—</span><span style={{ color: 'var(--red)' }}><CountUp value={losses} ms={200} /></span>
+    <div className="run" onClick={reveal.done ? undefined : reveal.skip}>
+      <div className="run__head">
+        <div>
+          <div className="mono-label">{t(lang, 'advance.title')}</div>
+          <div className="run__record"><CountUp value={wins} ms={200} />-<CountUp value={losses} ms={200} /></div>
         </div>
-        <div className="mono" style={{ fontSize: 11, color: 'var(--dim)', textAlign: 'right' }}>
+        <div className="hint">
           <div>{t(lang, 'advance.gameOf', { n: played })}</div>
           <div>{t(lang, 'advance.pos', { pos, conf: t(lang, 'advance.conf.' + conf) })}</div>
         </div>
       </div>
 
       <div>
-        <div style={{ display: 'flex', height: 8, background: 'var(--track)' }}>
-          <div style={{ width: `${doneW}%`, background: 'var(--ink)', transition: 'width 140ms linear' }} />
-          <div style={{ width: `${currentW}%`, background: 'var(--red)', transition: 'width 140ms linear' }} />
+        <div className="wall" aria-hidden="true">{wallMarks(cal, hidden).map((m, i) => <i key={i} className={m} />)}</div>
+        <div className="wall__legend mono-label">
+          <span><i className="win" />{t(lang, 'keygames.win')}</span>
+          <span><i className="loss" />{t(lang, 'keygames.loss')}</span>
+          <span><i className="win key" />{t(lang, 'advance.keyGames')}</span>
         </div>
-        {next && <div className="mono-label" style={{ marginTop: 6 }}>{t(lang, 'advance.nextKey', { n: next.gameIndex })}</div>}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <div>
+        <div className="run__label">
           <span className={reveal.done ? 'mono-label' : 'mono-label mono-label--red'}>{t(lang, reveal.done ? 'advance.ticker' : 'advance.simulating')}</span>
           {!reveal.done && <span className="mono-label">{t(lang, 'advance.skipHint')}</span>}
         </div>
-        {recent.slice(0, reveal.shown).reverse().map((g, i) => (
-          <div key={g.gameIndex} style={{ display: 'flex', gap: 10, alignItems: 'baseline', opacity: 1 - i * 0.1025 }}>
-            <span className="mono" style={{ fontSize: 12, width: 30, flexShrink: 0 }}>{t(lang, 'advance.gameAbbr', { n: g.gameIndex })}</span>
-            <span className="headline" style={{ fontSize: 12, color: g.won ? undefined : 'var(--red)' }}>
-              {t(lang, g.won ? 'advance.win' : 'advance.loss')}
-            </span>
-            <span className="mono" style={{ fontSize: 12, flex: 1 }}>
-              {g.opponentTeamId.toUpperCase()} {g.ourScore}–{g.oppScore}
-            </span>
-            <span className="mono" style={{ fontSize: 12, color: 'var(--dim)' }}>{t(lang, 'advance.pts', { n: g.playerPts })}</span>
+        {recent.slice(0, reveal.shown).slice(-4).reverse().map(g => (
+          <div key={g.gameIndex} className="run__game">
+            <span className="hint">{t(lang, 'advance.gameAbbr', { n: g.gameIndex })}</span>
+            <span className={g.won ? 'mark--ok' : 'mark--bad'}>{t(lang, g.won ? 'advance.win' : 'advance.loss')}</span>
+            <span>{g.opponentTeamId.toUpperCase()} {g.ourScore}–{g.oppScore}</span>
+            <span className="hint">{t(lang, 'advance.pts', { n: g.playerPts })}</span>
           </div>
         ))}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="mono-label">{t(lang, 'advance.raceLabel')}</div>
-        <RaceBars races={[mvpRace]} lang={lang} />
-      </div>
-
-      <div style={{ borderLeft: '2px solid var(--red)', paddingLeft: 12 }}>
-        <span className="mono-label">{t(lang, 'advance.stops')}</span>
-      </div>
+      <RaceRows races={[mvpRace]} lang={lang} label={t(lang, 'advance.raceLabel')} />
+      {next && <div className="hint">{t(lang, 'advance.nextKey', { n: next.gameIndex })}</div>}
     </div>
   )
 }
@@ -94,7 +83,7 @@ export function SeasonAdvance({ state, dispatch }: Props) {
     <div className="screen">
       <CareerBar state={state} dispatch={dispatch} />
       <SeasonAdvanceBody state={state} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 20 }}>
+      <div className="dock">
         <button type="button" className="btn btn--ink" onClick={() => dispatch({ type: 'TAKE_NEXT_GAME' })}>
           {t(lang, 'advance.take')}
         </button>

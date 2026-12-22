@@ -3,13 +3,17 @@ import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
 import type { Award } from '../../engine/types'
 import { teamById } from '../../data/teams'
-import { drawShareCard, shareText, type CardData } from '../share'
+import { drawShareCard, shareText, tierLines, tierName, tierSize } from '../share'
 import { track } from '../analytics'
 import { CareerBar } from '../components/CareerBar'
-import { Icon } from '../components/Icon'
 import { AdSlot } from '../components/AdSlot'
-import { useSpin } from '../hooks/useMotion'
 import { CountUp } from '../components/CountUp'
+import type { DustHandle } from '../components/Dust'
+import { Tally } from '../components/Tally'
+import { Stage } from '../figure/Stage'
+import { playerLook } from '../figure/look'
+import type { FigureSpec } from '../figure/rig'
+import { useSpin } from '../hooks/useMotion'
 
 interface Props {
   state: GameState
@@ -19,43 +23,56 @@ interface Props {
 // Link de apoio (Ko-fi, Pix via link de pagamento, etc.). Vazio = botão some.
 const SUPPORT_URL = 'https://ko-fi.com/alvarorumpel'
 
-const AWARDS: Award[] = ['allstar', 'mvp', 'dpoy', 'scoring', 'fmvp', 'ring']
+// anéis e MVPs já estão nos quatro números
+const AWARDS: Award[] = ['fmvp', 'allstar', 'scoring', 'dpoy', 'roy', 'mip']
 const TIERS = ['peladeiro', 'rolePlayer', 'starter', 'allstar', 'superstar', 'legend', 'goat'] as const
 
 export function Verdict({ state, dispatch }: Props) {
-  const lang = state.lang
+  const { lang, career } = state
   const verdict = state.verdict!
   const { totals, counts, tier, score } = verdict
-  const iconicMoments = state.career.seasons.flatMap(s => s.iconicMoments ?? [])
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const blobRef = useRef<Blob | null>(null)
+  const dust = useRef<DustHandle>(null)
   const [copied, setCopied] = useState(false)
+  const [skip, setSkip] = useState(false)
+  const [ready, setReady] = useState(false)   // cartão pronto, ou desistiu dele: aí compartilha só o texto
   // A7: roleta do tier — cicla os 7 tiers por 1.4s antes de cravar o veredito real
-  const spin = useSpin('tier', t(lang, 'tier.' + tier), TIERS.map(x => t(lang, 'tier.' + x)), 1400, 95)
+  const spin = useSpin('tier', tierName(lang, tier), TIERS.map(x => tierName(lang, x)), 1400, 95)
+  const lines = tierLines(spin.text)
+  const reveal = () => { setSkip(true); spin.skip() }
 
-  const finalTeamId = state.career.seasons.at(-1)?.finalTeamId
+  const goat = tier === 'goat'
+  const look: FigureSpec | null = state.build && { ...playerLook(state.build, career.number), ...(goat ? { pose: 'cheer' as const, ball: false } : {}) }
+
+  const finalTeamId = career.seasons.at(-1)?.finalTeamId
   const finalTeam = finalTeamId ? teamById(finalTeamId) : null
-  const teamLabel = finalTeam ? `${finalTeam.id.toUpperCase()} ${finalTeam.name.toUpperCase()}` : ''
-  const memories = state.career.seasons
-    .flatMap((s, i) => s.iconicMoments.map(id => ({ year: 2026 + i, text: t(lang, 'iconic.' + id) })))
-    .slice(0, 2)
+  const teamLabel = finalTeam ? `${finalTeam.id.toUpperCase()} ${finalTeam.name}` : ''
+  const iconics = career.seasons.flatMap((s, i) => (s.iconicMoments ?? []).map(id => ({ year: 2026 + i, id })))
+  const moments = new Map<string, number>()
+  for (const { id } of iconics) moments.set(id, (moments.get(id) ?? 0) + 1)
+
+  useEffect(() => {
+    if (spin.settled) dust.current?.burst(0.5, 0.95, goat ? 60 : 44)
+  }, [spin.settled, goat])
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const data: CardData = {
-      verdict, name: state.career.name, number: state.career.number ?? 0, mode: state.career.mode ?? 'normal',
-      teamLabel, seasons: state.career.seasons.length,
-      yearFrom: 2026, yearTo: 2026 + Math.max(0, state.career.seasons.length - 1),
-      memories, lang,
-    }
-    document.fonts.ready.then(() => {
-      drawShareCard(canvas, data)
+    blobRef.current = null
+    setReady(false)
+    let stale = false
+    void drawShareCard(canvas, {
+      verdict, name: career.name, look, mode: career.mode ?? 'normal',
+      teamLabel, seasons: career.seasons.length,
+      yearFrom: 2026, yearTo: 2026 + Math.max(0, career.seasons.length - 1),
+      memories: iconics.slice(0, 2).map(m => ({ year: m.year, text: t(lang, 'iconic.' + m.id) })), lang,
       // blob pronto ANTES do toque: navigator.share precisa da ativação do usuário (iOS)
-      canvas.toBlob(b => { blobRef.current = b })
-    })
+    }).then(() => new Promise<Blob | null>(ok => canvas.toBlob(ok))).catch(() => null)
+      .then(blob => { if (!stale) { blobRef.current = blob; setReady(true) } })
+    return () => { stale = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang, verdict, state.career, state.leagueHistory, teamLabel])
+  }, [lang, verdict, career, teamLabel])
 
   async function handleShare() {
     track('share_click', { tier: verdict.tier })
@@ -91,79 +108,73 @@ export function Verdict({ state, dispatch }: Props) {
   }
 
   return (
-    <div className="screen verdict-screen">
+    <div className={`screen verdict-screen${goat && spin.settled ? ' verdict-screen--goat' : ''}${skip ? ' g-skip' : ''}`}>
       <CareerBar state={state} dispatch={dispatch} heavy />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'center', textAlign: 'center' }}>
-        <div className="verdict-layer verdict-layer--1" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', width: '100%' }}>
-          <Icon name="verdict" size={32} tone="inherit" />
-          <div className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.title')}</div>
-          <div className="headline" style={{ fontSize: 64, opacity: spin.settled ? 1 : 0.6 }} onClick={spin.skip}>{spin.text}</div>
-          <div className="mono" style={{ color: 'var(--on-red-dim)' }}>{spin.settled ? t(lang, 'verdict.score', { n: score }) : t(lang, 'verdict.rolling')}</div>
-          <hr className="rule--double" style={{ width: '100%' }} />
+      <div className="verdict">
+        <div className="verdict-layer--1">
+          <div className="verdict__stage">
+            <Stage court="circle" id="me" dust={dust} spec={look} onTap={reveal} />
+          </div>
+          <div className="mono-label">{spin.settled ? t(lang, 'verdict.title') : t(lang, 'verdict.rolling')}</div>
+          {/* a roleta corre em giz; o nível de verdade é pichado em laranja quando ela para */}
+          <h1
+            key={String(spin.settled)} aria-label={tierName(lang, tier)} onClick={reveal}
+            className={`headline headline--red verdict__tier${spin.settled ? ' g-spray' : ' verdict__tier--rolling'}`}
+            style={{ fontSize: tierSize(lines) }}
+          >
+            {lines.map(l => <span key={l}>{l}</span>)}
+          </h1>
+          <b className="verdict__name">{career.name}</b>
+          <div className="mono-label">{t(lang, 'card.teamSeasons', { team: teamLabel, n: totals.seasons })}</div>
+          {counts.ring > 0 && <Tally n={counts.ring} lang={lang} />}
         </div>
 
-        <div className="verdict-layer verdict-layer--2 verdict-totals">
-          <div className="verdict-total">
-            <span className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.points')}</span>
-            <span className="headline" style={{ fontSize: 26 }}><CountUp value={totals.points} ms={1200} /></span>
+        <div className="verdict__what">
+          <div className="result__stats">
+            {([[totals.points, 'verdict.points'], [counts.ring, 'verdict.rings'], [counts.mvp, 'verdict.mvps'], [score, 'card.legacy']] as const).map(([v, k]) => (
+              <div key={k}><b><CountUp value={v} ms={skip ? 0 : 1200} /></b><span className="mono-label">{t(lang, k)}</span></div>
+            ))}
           </div>
-          <div className="verdict-total">
-            <span className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.seasons2')}</span>
-            <span className="headline" style={{ fontSize: 26 }}><CountUp value={totals.seasons} ms={900} /></span>
-          </div>
-          <div className="verdict-total">
-            <span className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.rings')}</span>
-            <span className="headline" style={{ fontSize: 26 }}><CountUp value={counts.ring} ms={900} /></span>
-          </div>
-          <div className="verdict-total">
-            <span className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.mvps')}</span>
-            <span className="headline" style={{ fontSize: 26 }}><CountUp value={counts.mvp} ms={900} /></span>
-          </div>
-        </div>
 
-        <div className="verdict-layer verdict-layer--2" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-          {AWARDS.filter(a => counts[a] > 0).map(a => (
-            <span key={a} className="chip" style={{ borderColor: 'var(--on-red-dim)', color: 'var(--on-red)' }}>
-              {counts[a]}× {t(lang, 'award.' + a)}
-            </span>
-          ))}
-        </div>
-
-        <div className="verdict-layer verdict-layer--3" style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
-          {iconicMoments.length > 0 && (
-            <>
-              <div className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.moments')} · +{verdict.iconicPoints}</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-                {iconicMoments.map((id, i) => (
-                  <span key={i} className="chip" style={{ borderColor: 'var(--on-red-dim)', color: 'var(--on-red)' }}>{t(lang, 'iconic.' + id)}</span>
-                ))}
-              </div>
-            </>
-          )}
-          {verdict.chokes > 0 && (
-            <span className="chip" style={{ borderColor: 'var(--on-red-dim)', color: 'var(--on-red-dim)', opacity: 0.72 }}>
-              {t(lang, 'verdict.chokes', { n: verdict.chokes })}
-            </span>
+          {AWARDS.some(a => counts[a] > 0) && (
+            <div>
+              <div className="mono-label">{t(lang, 'result.honors')}</div>
+              {AWARDS.filter(a => counts[a] > 0).map(a => (
+                <div key={a} className="row"><span>{t(lang, 'award.' + a)}</span><b>{counts[a]}×</b></div>
+              ))}
+            </div>
           )}
 
-          <canvas
-            ref={canvasRef}
-            style={{ display: 'none' }}
-          />
-
-          <AdSlot slot="pause" />
-          <button type="button" className="btn btn--primary" style={{ width: '100%' }} onClick={handleShare}>
-            {t(lang, copied ? 'share.copied' : 'share.button')}
-          </button>
-          <button type="button" className="btn btn--outline" style={{ width: '100%' }} onClick={() => dispatch({ type: 'RESET' })}>
-            {t(lang, 'share.again')}
-          </button>
-          {SUPPORT_URL && (
-            <a className="btn btn--outline" style={{ width: '100%', textAlign: 'center' }} href={SUPPORT_URL} onClick={() => track('kofi_click', { tier: verdict.tier })} target="_blank" rel="noopener noreferrer">
-              {t(lang, 'support.button')}
-            </a>
+          {(moments.size > 0 || verdict.chokes > 0) && (
+            <div>
+              {moments.size > 0 && <div className="mono-label">{t(lang, 'verdict.moments')} · +{verdict.iconicPoints}</div>}
+              {[...moments].map(([id, n]) => (
+                <div key={id} className="row"><span>{t(lang, 'iconic.' + id)}</span><b>{n}×</b></div>
+              ))}
+              {verdict.chokes > 0 && <div className="row"><span className="mark--bad">{t(lang, 'verdict.chokes', { n: verdict.chokes })}</span></div>}
+            </div>
           )}
+
+          {/* "Jogar de novo" apaga a carreira: fica no fim da página, longe do Compartilhar */}
+          <div className="verdict__more">
+            <button type="button" className="btn btn--outline" onClick={() => dispatch({ type: 'RESET' })}>
+              {t(lang, 'share.again')}
+            </button>
+            {SUPPORT_URL && (
+              <a className="btn btn--outline" href={SUPPORT_URL} onClick={() => track('kofi_click', { tier: verdict.tier })} target="_blank" rel="noopener noreferrer">
+                {t(lang, 'support.button')}
+              </a>
+            )}
+          </div>
         </div>
+      </div>
+
+      <canvas ref={canvasRef} hidden />
+      <AdSlot slot="pause" />
+      <div className="dock">
+        <button type="button" className="btn btn--primary" disabled={!ready} onClick={handleShare}>
+          {t(lang, copied ? 'share.copied' : 'share.button')}
+        </button>
       </div>
     </div>
   )

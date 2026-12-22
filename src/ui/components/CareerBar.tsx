@@ -18,9 +18,9 @@ export function CareerBar({ state, dispatch, heavy }: Props) {
   const n = career.seasons.length + (finished ? 0 : 1)
   const team = teamId.toUpperCase()
   const meta = career.name
-    ? t(lang, 'bar.metaId', { name: shortName(career), number: career.number ?? '—', n, team })
+    ? t(lang, 'bar.metaId', { name: shortName(career) + (career.number == null ? '' : ` · ${career.number}`), n, team })
     : t(lang, 'bar.meta', { n, age: state.age, team })
-  const full = meta + (rings > 0 ? t(lang, 'bar.rings', { n: rings }) : '')
+  const full = meta + (rings > 0 ? ' · ' + t(lang, rings === 1 ? 'titles.one' : 'titles.many', { n: rings }) : '')
   return (
     <div className={heavy ? 'topbar topbar--heavy' : 'topbar'}>
       <span className="topbar__meta">{full}</span>

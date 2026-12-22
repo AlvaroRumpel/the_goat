@@ -1,4 +1,4 @@
-import { useState, type Dispatch } from 'react'
+import { useState, type Dispatch, type ReactNode } from 'react'
 import type { Action, GameState } from '../../state'
 import { t, type Lang } from '../../i18n'
 import { teamById } from '../../data/teams'
@@ -8,7 +8,9 @@ import type { Focus, Headline } from '../../engine/types'
 import { OfferCard } from '../components/OfferCard'
 import { CareerBar } from '../components/CareerBar'
 import { Crest } from '../components/Crest'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
+import { ballSvg } from '../figure/rig'
+import { nameSize } from '../draftView'
 import { SeasonResult } from './SeasonResult'
 import { SeasonAdvanceBody } from './SeasonAdvance'
 
@@ -17,6 +19,7 @@ interface Props {
   dispatch: Dispatch<Action>
 }
 
+const BALL = { __html: ballSvg(11) }
 const FOCUSES: Focus[] = ['scoring', 'defense', 'leadership', 'health']
 
 export function Season(props: Props) {
@@ -52,6 +55,14 @@ function headlineText(lang: Lang, h: Headline): string {
   return t(lang, 'headline.draft', { player: h.playerName, team: h.teamId.toUpperCase() })
 }
 
+// cada foco é uma jogada de prancheta: bola = você, x = marcador, linha cheia = corrida, tracejada = passe
+const PLAY: Record<Focus, ReactNode> = {
+  scoring: <><path d="M22 60C34 34 60 22 92 25" /><path className="tip" d="M83 18L94 25L84 32" /><path className="x" d="M54 46l10 10m0-10l-10 10" /><circle className="you" cx="20" cy="66" r="7" /></>,
+  defense: <><path d="M30 24V44M22 44H38M62 38V58M54 58H70M94 24V44M86 44H102" /><path className="x" d="M25 11l10 10m0-10L25 21M57 25l10 10m0-10L57 35M89 11l10 10m0-10L89 21" /><path className="pass" d="M18 68C42 78 84 78 106 68" /></>,
+  leadership: <><path className="pass" d="M53 42L28 25M67 42L92 25M53 50L28 64M67 50L92 64" /><circle cx="21" cy="20" r="7" /><circle cx="99" cy="20" r="7" /><circle cx="21" cy="69" r="7" /><circle cx="99" cy="69" r="7" /><circle className="you" cx="60" cy="46" r="8" /></>,
+  health: <><path d="M20 58C22 6 92 4 98 48" /><path className="tip" d="M90 40L99 50L106 38" /><path className="x" d="M54 40l11 11m0-11L54 51M42 58l9 9m0-9l-9 9M69 58l9 9m0-9l-9 9" /><circle className="you" cx="20" cy="66" r="7" /></>,
+}
+
 function Preseason({ state, dispatch }: Props) {
   const lang = state.lang
   const offer = state.currentOffer!
@@ -60,61 +71,32 @@ function Preseason({ state, dispatch }: Props) {
   const headlines = headlineItems(state.headlines).slice(0, 3)
 
   return (
-    <div className="screen">
+    <div className="screen pre">
       <CareerBar state={state} dispatch={dispatch} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div className="headline" style={{ fontSize: 26 }}>{team.city} {team.name}</div>
-          <Crest teamId={offer.teamId} size={34} />
+      <div className="pre__team">
+        <Crest teamId={offer.teamId} size={52} />
+        <h1 className="headline">{team.city} {team.name}</h1>
+      </div>
+
+      {headlines.length > 0 && (
+        <div className="pre__news">
+          <div className="mono-label">{t(lang, 'preseason.league')}</div>
+          {headlines.map((h, i) => <div key={i}>{headlineText(lang, h)}</div>)}
         </div>
+      )}
 
-        {headlines.length > 0 && (
-          <>
-            <hr className="rule--double" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div className="mono-label">{t(lang, 'preseason.league')}</div>
-              {headlines.map((h, i) => (
-                <div
-                  key={i}
-                  style={{
-                    borderLeft: `2px solid ${i === 0 ? 'var(--red)' : 'var(--ink)'}`,
-                    paddingLeft: 12, fontSize: 13, fontWeight: 600,
-                  }}
-                >
-                  {headlineText(lang, h)}
-                </div>
-              ))}
-            </div>
-            <hr className="rule" />
-          </>
-        )}
+      <h2 className="headline pre__work">{t(lang, 'preseason.work')}</h2>
+      <div className="plays">
+        {FOCUSES.map(f => (
+          <button key={f} type="button" aria-pressed={f === selected} className={f === selected ? 'play card on-chalk' : 'play card'} onClick={() => setSelected(f)}>
+            <svg viewBox="0 0 120 84" aria-hidden="true">{PLAY[f]}</svg>
+            <b>{t(lang, 'focus.' + f)}</b>
+            <span className="hint">{t(lang, `focus.${f}.desc`)}</span>
+          </button>
+        ))}
+      </div>
 
-        <div className="mono-label">{t(lang, 'preseason.work')}</div>
-        <div>
-          {FOCUSES.map((f, i) => {
-            const isSel = f === selected
-            return (
-              <div key={f}>
-                <button
-                  type="button"
-                  className={isSel ? 'strip strip--ink' : undefined}
-                  onClick={() => setSelected(f)}
-                  style={{
-                    display: 'flex', flexDirection: 'column', gap: 4, width: '100%',
-                    textAlign: 'left', padding: isSel ? undefined : '11px 0',
-                  }}
-                >
-                  <span className="headline" style={{ fontSize: 16 }}>{t(lang, 'focus.' + f)}</span>
-                  {isSel
-                    ? <span className="mono" style={{ fontSize: 11, color: 'var(--accent-warm)' }}>{t(lang, `focus.${f}.desc`)}</span>
-                    : <span className="hint">{t(lang, `focus.${f}.desc`)}</span>}
-                </button>
-                {i < FOCUSES.length - 1 && <hr className="rule--soft" />}
-              </div>
-            )
-          })}
-        </div>
-
+      <div className="dock">
         <button type="button" className="btn btn--primary" onClick={() => dispatch({ type: 'PLAY_SEASON', focus: selected })}>
           {t(lang, 'preseason.start')}
         </button>
@@ -123,38 +105,43 @@ function Preseason({ state, dispatch }: Props) {
   )
 }
 
+// Encruzilhada: cada escolha com a consequência embaixo do próprio botão.
+function Crossroads({ lang, icon, title, desc, choices }: {
+  lang: Lang; icon: IconName; title: string; desc?: string; choices: { label: string; effect: string; go: () => void }[]
+}) {
+  return (
+    <div className="modal-veil">
+      <div className="crossroads-card">
+        <div className="crossroads__tag"><Icon name={icon} tone="accent" size={20} />{t(lang, 'crossroads.label')}</div>
+        <h1 className="headline">{title}</h1>
+        {desc && <p>{desc}</p>}
+        {choices.map((c, i) => (
+          <div key={c.label}>
+            <button type="button" className={i === 0 ? 'btn btn--primary' : 'btn btn--outline'} onClick={c.go}>{c.label}</button>
+            <p className="hint">{c.effect}</p>
+          </div>
+        ))}
+        <div className="mono-label crossroads__note">{t(lang, 'crossroads.note')}</div>
+      </div>
+    </div>
+  )
+}
+
 function TradeDecision({ state, dispatch }: Props) {
   const lang = state.lang
-  const pendingRegular = state.pendingRegular!
-  const tradeOffer = pendingRegular.tradeOffer!
-  const team = teamById(tradeOffer.teamId)
-
+  const team = teamById(state.pendingRegular!.tradeOffer!.teamId)
+  const go = (accept: boolean) => () => dispatch({ type: 'TRADE_DECISION', accept })
   return (
     <div className="screen">
       <CareerBar state={state} dispatch={dispatch} />
       {state.calendar && <SeasonAdvanceBody state={state} />}
-      <div className="modal-veil">
-        <div className="crossroads-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Icon name="trade" tone="red" size={16} />
-            <div className="mono-label mono-label--red">{t(lang, 'crossroads.label')}</div>
-          </div>
-          <div className="headline" style={{ fontSize: 26 }}>
-            {t(lang, 'trade.desc', { team: `${team.city} ${team.name}` })}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div className="mono-label">{t(lang, 'crossroads.ifStay')} · {t(lang, 'trade.stay.effect')}</div>
-            <div className="mono-label mono-label--red">{t(lang, 'crossroads.ifAccept')} · {t(lang, 'trade.accept.effect')}</div>
-          </div>
-          <button type="button" className="btn btn--primary" onClick={() => dispatch({ type: 'TRADE_DECISION', accept: true })}>
-            {t(lang, 'trade.accept')}
-          </button>
-          <button type="button" className="btn btn--outline" onClick={() => dispatch({ type: 'TRADE_DECISION', accept: false })}>
-            {t(lang, 'trade.reject')}
-          </button>
-          <div className="mono-label" style={{ textAlign: 'center' }}>{t(lang, 'crossroads.note')}</div>
-        </div>
-      </div>
+      <Crossroads
+        lang={lang} icon="trade" title={t(lang, 'trade.desc', { team: `${team.city} ${team.name}` })}
+        choices={[
+          { label: t(lang, 'trade.accept'), effect: t(lang, 'trade.accept.effect'), go: go(true) },
+          { label: t(lang, 'trade.reject'), effect: t(lang, 'trade.stay.effect'), go: go(false) },
+        ]}
+      />
     </div>
   )
 }
@@ -165,27 +152,12 @@ function EventDecision({ state, dispatch }: Props) {
   return (
     <div className="screen">
       <CareerBar state={state} dispatch={dispatch} />
-      <div className="modal-veil">
-        <div className="crossroads-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Icon name={ev === 'injury' ? 'injury' : 'crossroads'} tone="red" size={16} />
-            <div className="mono-label mono-label--red">{t(lang, 'crossroads.label')}</div>
-          </div>
-          <div className="headline" style={{ fontSize: 26 }}>{t(lang, `eventdec.${ev}.title`)}</div>
-          <div style={{ fontSize: 15, lineHeight: 1.55 }}>{t(lang, `eventdec.${ev}.desc`)}</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div className="mono-label mono-label--red">{t(lang, 'eventdec.ifA')} · {t(lang, `eventdec.${ev}.aEffect`)}</div>
-            <div className="mono-label">{t(lang, 'eventdec.ifB')} · {t(lang, `eventdec.${ev}.bEffect`)}</div>
-          </div>
-          <button type="button" className="btn btn--primary" onClick={() => dispatch({ type: 'EVENT_DECISION', choice: 'a' })}>
-            {t(lang, `eventdec.${ev}.a`)}
-          </button>
-          <button type="button" className="btn btn--outline" onClick={() => dispatch({ type: 'EVENT_DECISION', choice: 'b' })}>
-            {t(lang, `eventdec.${ev}.b`)}
-          </button>
-          <div className="mono-label" style={{ textAlign: 'center' }}>{t(lang, 'crossroads.note')}</div>
-        </div>
-      </div>
+      <Crossroads
+        lang={lang} icon={ev === 'injury' ? 'injury' : 'crossroads'} title={t(lang, `eventdec.${ev}.title`)} desc={t(lang, `eventdec.${ev}.desc`)}
+        choices={(['a', 'b'] as const).map(c => ({
+          label: t(lang, `eventdec.${ev}.${c}`), effect: t(lang, `eventdec.${ev}.${c}Effect`), go: () => dispatch({ type: 'EVENT_DECISION', choice: c }),
+        }))}
+      />
     </div>
   )
 }
@@ -198,62 +170,29 @@ function FreeAgency({ state, dispatch }: Props) {
   const offer = state.offers[selected]
   const team = teamById(offer.teamId)
   const build = state.build!
-  const effNow = effectiveOverall(build.overall, state.age, build.attributes.physical)
-  const effPast = state.career.seasons.length >= 2
-    ? effectiveOverall(build.overall, state.age - 2, build.attributes.physical)
-    : 0
-  const delta = effPast - effNow
-  const showOvr = state.career.seasons.length >= 2 && delta > 0
-  const [ovrBefore, ovrAfter] = showOvr ? t(lang, 'fa.ovrDrop', { n: effNow, delta }).split('↓') : ['', '']
+  const ovrAt = (age: number) => effectiveOverall(build.overall, age, build.attributes.physical)
+  const now = ovrAt(state.age), before = ovrAt(state.age - 2)
 
   return (
-    <div className="screen">
+    <div className="screen fa">
       <CareerBar state={state} dispatch={dispatch} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <div className="mono-label">{t(lang, 'fa.over')}</div>
-        <div className="headline" style={{ fontSize: 30 }}>
-          {t(lang, 'fa.headline').split('\n').map((line, i) => <div key={i}>{line}</div>)}
-        </div>
-        <div style={{ fontSize: 14, lineHeight: 1.5 }}>{t(lang, 'fa.desc')}</div>
+      <div className="mono-label">{t(lang, 'fa.over')}</div>
+      <h1 className="headline">{t(lang, 'fa.headline')}</h1>
+      {state.career.seasons.length >= 2 && before > now && <p className="hint">{t(lang, 'fa.ovrDrop', { n: now, before })}</p>}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {state.offers.map((o, i) => (
-            <OfferCard
-              key={o.teamId}
-              team={teamById(o.teamId)}
-              profile={o.profile}
-              lang={lang}
-              featured={i === selected}
-              onClick={() => setSelected(i)}
-              terms={t(lang, 'nbadraft.contractNote')}
-              padding="27px 16px"
-            />
-          ))}
-        </div>
+      <div className="offers">
+        {state.offers.map((o, i) => (
+          <OfferCard key={o.teamId} team={teamById(o.teamId)} profile={o.profile} lang={lang} featured={i === selected} onClick={() => setSelected(i)} />
+        ))}
+      </div>
+      <p className="mono-label">{t(lang, 'nbadraft.contractNote')}</p>
 
-        {showOvr && (
-          <>
-            <hr className="rule" />
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <div className="mono-label">{t(lang, 'fa.ovrToday')}</div>
-              <div className="mono" style={{ fontSize: 12 }}>
-                {ovrBefore}<span style={{ color: 'var(--red)' }}>↓{ovrAfter}</span>
-              </div>
-            </div>
-            <hr className="rule" />
-          </>
-        )}
-
+      <div className="dock">
         <button type="button" className="btn btn--ink" onClick={() => dispatch({ type: 'CHOOSE_OFFER', offer })}>
           {t(lang, 'nbadraft.sign', { team: `${team.city} ${team.name}` })}
         </button>
-
         {(state.age >= 31 || (heavyDecline && state.age >= RETIRE_MIN_AGE)) && (
-          <button
-            type="button"
-            className="btn btn--outline btn--outline-red"
-            onClick={() => dispatch({ type: 'RETIRE_DECISION', retire: true })}
-          >
+          <button type="button" className="btn btn--outline btn--outline-red" onClick={() => dispatch({ type: 'RETIRE_DECISION', retire: true })}>
             {t(lang, 'fa.hang')}
           </button>
         )}
@@ -273,38 +212,32 @@ function RetireDecision({ state, dispatch }: Props) {
   const current = eovs.at(-1) ?? build.overall
   const peak = Math.max(...eovs)
 
-  return (
-    <div className="screen retire-screen">
-      <CareerBar state={state} dispatch={dispatch} />
-      <div
-        style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 16, textAlign: 'center' }}
-      >
-        <div className="mono-label">
-          {t(lang, 'retire.season', { n })} · {t(lang, 'season.age', { age: state.age })}
-        </div>
-        <div className="retire-letter" style={{ fontSize: 34 }}>{t(lang, 'retire.title')}</div>
-        <div style={{ fontSize: 16, lineHeight: 1.6, color: 'var(--body-dim)' }}>
-          {t(lang, heavyDecline ? 'retire.desc.pressure' : 'retire.desc', { age: state.age })}
-        </div>
+  const title = t(lang, 'retire.title')
 
-        <hr className="rule" style={{ width: '100%' }} />
-        <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-          <span className="mono-label">{t(lang, 'retire.effOverall')}</span>
-          <span className="mono">{peak} → {current}</span>
-        </div>
-        <div className="retire-decline" style={{ width: '100%' }}>
-          {eovs.map((eov, i) => {
-            const h = Math.max(4, Math.round(((eov - 40) / (99 - 40)) * 56))
-            const cls = i === peakIdx ? 'retire-decline__bar retire-decline__bar--peak'
-              : i >= eovs.length - 3 ? 'retire-decline__bar retire-decline__bar--late'
-              : 'retire-decline__bar'
-            return <div key={i} className={cls} style={{ height: h }} />
-          })}
-        </div>
-        <hr className="rule" style={{ width: '100%' }} />
+  return (
+    <div className="screen retire">
+      <CareerBar state={state} dispatch={dispatch} />
+      {/* quadra vazia, bola parada */}
+      <svg className="retire__court" viewBox="0 0 346 150" aria-hidden="true">
+        <path d="M2 148H344M24 148C24 -4 322 -4 322 148M128 148V74H218V148M128 74A45 34 0 0 1 218 74" />
+        <g transform="translate(236 137)" dangerouslySetInnerHTML={BALL} />
+      </svg>
+      <div className="mono-label">{t(lang, 'retire.season', { n })} · {t(lang, 'season.age', { age: state.age })}</div>
+      <h1 className="headline headline--red" style={{ fontSize: nameSize(title, 480, 46) }}>{title}</h1>
+      <p className="hint">{t(lang, heavyDecline ? 'retire.desc.pressure' : 'retire.desc', { age: state.age })}</p>
+
+      <div className="row"><span>{t(lang, 'retire.effOverall')}</span><b>{peak} → {current}</b></div>
+      <div className="retire-decline" aria-hidden="true">
+        {eovs.map((eov, i) => (
+          <div
+            key={i}
+            className={i === peakIdx ? 'retire-decline__bar retire-decline__bar--peak' : i >= eovs.length - 3 ? 'retire-decline__bar retire-decline__bar--late' : 'retire-decline__bar'}
+            style={{ height: Math.max(4, Math.round(((eov - 40) / (99 - 40)) * 56)) }}
+          />
+        ))}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="dock">
         <button type="button" className="btn btn--primary" onClick={() => dispatch({ type: 'RETIRE_DECISION', retire: false })}>
           {t(lang, 'retire.continue')}
         </button>

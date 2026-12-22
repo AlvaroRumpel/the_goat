@@ -29,7 +29,7 @@ export function ClutchTimer({ ms, paused, onExpire, lang }: { ms: number; paused
   }, [left, onExpire])
   return (
     <div className="clutch-timer" role="timer" aria-label={t(lang, 'game.clutchTimer')}>
-      <div className="clutch-timer__bar" style={{ width: `${(left / ms) * 100}%` }} />
+      <div className="clutch-timer__track"><div className="clutch-timer__bar" style={{ width: `${(left / ms) * 100}%` }} /></div>
       <span className="mono clutch-timer__num">{(left / 1000).toFixed(1)}</span>
     </div>
   )

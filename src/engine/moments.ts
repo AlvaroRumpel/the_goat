@@ -140,8 +140,13 @@ const RISK = {
 // (medido: as 4 rodadas caem a menos de 0.4 p.p. do alvo).
 export const MARGIN_NOISE = 16
 
-const CLUTCH_AT = 47.65
-const FIRST_AT = 10
+const CLUTCH_AT = 47.65   // 4Q 00:21
+
+// Minuto de cada slot: o texto da situação cita o quarto, então o relógio sai do slot e
+// não da contagem de momentos (posições espaçadas por n punham "4Q · Pressão" em 1Q 02:00).
+const SLOT_AT: Record<SlotKey, number> = {
+  openTone: 10, q2tactic: 19.4125, q3swing: 28.825, q4pressure: 38.2375, clutch: CLUTCH_AT,
+}
 
 // Base pelo peso do jogo. `elimination` NÃO entra: playoffContext o marca true em todo
 // jogo de rounds 0-2, então a distinção útil é kind (playoff = rounds 0-2, finals).
@@ -156,11 +161,6 @@ export function momentCount(context: WatchedGameContext, rng: Rng, arcade = fals
   return clamp(baseCount(context.kind, arcade) + rng.int(-1, 1), 2, arcade ? 4 : 5)   // 1 call, sempre
 }
 
-// n posições no relógio: a primeira em 10', a última sempre em 47.65' (4Q 00:21).
-export function momentAts(n: number): number[] {
-  return Array.from({ length: n }, (_, i) => FIRST_AT + (CLUTCH_AT - FIRST_AT) * (i / (n - 1)))
-}
-
 // Slots: os últimos n-1 de [openTone, q2tactic, q3swing, q4pressure], depois clutch.
 function slotsFor(n: number): SlotKey[] {
   return [...SLOT_SEQUENCE.slice(0, 4).slice(-(n - 1)), 'clutch']
@@ -168,14 +168,13 @@ function slotsFor(n: number): SlotKey[] {
 
 export function makeMoments(context: WatchedGameContext, rng: Rng, arcade = false): Moment[] {
   const n = momentCount(context, rng, arcade)            // 1 call
-  const ats = momentAts(n)
-  return slotsFor(n).map((id, i) => {
+  return slotsFor(n).map(id => {
     const s = rng.int(0, SITUATIONS[id].length - 1)       // 1 call por momento
     return {
       id,
       situationKey: `moment.${id}.s${s}`,
-      at: ats[i],
-      clock: clockOf(ats[i]),
+      at: SLOT_AT[id],
+      clock: clockOf(SLOT_AT[id]),
       params: { opp: context.opponentTeamId.toUpperCase() },
       options: SITUATIONS[id][s],
     }
@@ -262,7 +261,7 @@ const PBP_STRIDES = [3, 7, 9, 11, 13, 17]    // coprimos com PBP_COUNT: sem fala
 // ±1.2' derivado do `seed` (o `base` do passeio — zero calls novas de rng), pra não
 // parecer um metrônomo. Pula as que caem em cima de um momento (ele tem linha própria).
 // As duas primeiras posições ficam sempre abaixo de 8.5' (jitter não alcança o skip do
-// primeiro momento, fixo em 10') — o 1º segmento revelado tem 2-3 linhas, nunca menos.
+// primeiro momento, nunca antes de 10') — o 1º segmento revelado tem pelo menos 2 linhas.
 function ambientAts(momentAtsList: number[], seed: number): number[] {
   const ats: number[] = []
   for (let k = 0; 3 * (k + 1) < CLUTCH_AT; k++) {
