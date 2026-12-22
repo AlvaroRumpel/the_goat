@@ -1,6 +1,6 @@
 # Duelo 1 contra 1 por convite: design
 
-**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída e aprovada pelo dono em 2026-12-22 ("Divertido, segue"): `npm run dev` e `/lab.html?duelo`. A etapa 1 espera a mecânica de evolução entrar na master (§12) e a escolha da idade inicial (§3.1).
+**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída e aprovada pelo dono em 2026-12-22 ("Divertido, segue"): `npm run dev` e `/lab.html?duelo`. A etapa 1 espera a mecânica de evolução entrar na master (§12).
 
 Marcação usada neste documento: **[dono]** = escolhido pelo dono na conversa; **[proposta]** = decisão minha, apresentada ou não, aceita pelo dono ao aprovar o documento; **[construtor]** = quem implementar decide.
 
@@ -41,7 +41,7 @@ A regra é simétrica: quem ficar pronto primeiro espera, e cada lado pode defen
 |---|---|---|
 | Cartas | As mesmas lendas, na mesma ordem, para os dois. 2 resorteios, como hoje; resortear só pula para a próxima carta | [proposta] |
 | Regras do roubo e do malus | Iguais às da carreira | [proposta] |
-| Idade inicial | 24 anos, só no duelo | [proposta] |
+| Idade inicial | 22 anos, só no duelo (§3.1) | [dono] |
 | Times | 3 ofertas para cada lado (candidato ao título, reconstrução, mercado grande), sem time em comum entre os dois lados | [proposta] |
 | Liga | Cada um tem a sua, partindo do mesmo elenco inicial | [proposta] |
 | Sorte das temporadas | Independente para cada lado | [proposta] |
@@ -49,7 +49,7 @@ A regra é simétrica: quem ficar pronto primeiro espera, e cada lado pode defen
 | Troca de time no meio da temporada | Não aparece; recusada automaticamente | [proposta] |
 | Temporadas | 3 | [dono] |
 
-**Por que 24 anos.** Simulação de 150 pares no motor de hoje, modo rápido, um lado roubando sempre o maior atributo e o outro ao acaso (mediana da pontuação por jogo do lado que draftou bem):
+**Por que não 19 anos, como na carreira.** Simulação, ainda sem a evolução, de 150 pares no motor de hoje, modo rápido, um lado roubando sempre o maior atributo e o outro ao acaso (mediana da pontuação por jogo do lado que draftou bem):
 
 | | Começa aos 19 | Começa aos 24 |
 |---|---|---|
@@ -60,9 +60,9 @@ Aos 19 os dois seriam novatos com números quase iguais. Nos dois casos o veredi
 
 **Por que ligas separadas.** `GameState`, `league.ts` e o calendário conhecem um humano só. Pôr dois na mesma liga refaz esse modelo e a contagem de RNG, e ainda obrigaria um a esperar o outro a cada temporada.
 
-### 3.1 Idade inicial, medida de novo com a evolução (aberta)
+### 3.1 Idade inicial: 22 anos [dono]
 
-Medido em 2026-12-22 com o motor do branch `claude/evolucao-potencial-fb07e0`: 60 drafts, 4 focos, 3 times, sempre o mesmo foco nas 3 temporadas. A tabela acima é de antes da evolução, quando 24 foi escolhido.
+Medido em 2026-12-22 com o motor do branch `claude/evolucao-potencial-fb07e0`: 60 drafts, 4 focos, 3 times, sempre o mesmo foco nas 3 temporadas. A tabela acima é de antes da evolução, quando a proposta era 24.
 
 | Começa aos | Pontos por jogo (mediana) | Atributos treinados | Os outros seis | Treinar x não treinar, no fim |
 |---|---|---|---|---|
@@ -71,7 +71,7 @@ Medido em 2026-12-22 com o motor do branch `claude/evolucao-potencial-fb07e0`: 6
 | 22 | 6,1 / 7,4 / 9,5 | +14 | +7 | 7 |
 | 24 | 9,3 / 11,4 / 13,6 | +10 | +5 | 5 |
 
-Aos 24 a escolha do treino quase some; aos 19 os números da temporada não andam. **Recomendação: 22.** Quem decide é o dono; até lá vale 24.
+Aos 24 a escolha do treino quase some; aos 19 os números da temporada não andam. Aos 22 as duas coisas aparecem. O dono escolheu 22 em 2026-12-22, no lugar dos 24 da primeira versão deste documento.
 
 ## 4. Quem foi melhor em cada temporada
 
@@ -293,7 +293,7 @@ Para decidir se continua, olhar 30 dias após o lançamento: duelos criados, ace
 ## 12. Dependências
 
 **Evolução e potencial** (sessão própria, não projetada aqui). O duelo precisa que:
-1. As 3 temporadas a partir dos 24 anos (24, 25 e 26) façam os atributos crescerem. A regra discutida lá limita a mudança de potencial aos 26, então a última precisa ser conferida.
+1. As 3 temporadas a partir dos 22 anos (22, 23 e 24) façam os atributos crescerem. Atendido: o potencial muda até os 26.
 2. O treino mude atributos de forma visível em 3 temporadas e dependa só de seed e escolhas.
 3. O resultado de cada temporada exponha atributos antes e depois, para a comparação.
 4. O crescimento da 3ª temporada já esteja aplicado quando ela fecha, porque o duelo não passa pela virada de ano seguinte.
