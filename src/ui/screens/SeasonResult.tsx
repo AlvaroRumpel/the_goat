@@ -60,12 +60,12 @@ export function SeasonResult({ state, dispatch }: Props) {
           <hr className="rule--double" style={{ width: '100%' }} />
           <div className="mono-label mono-label--red">{t(lang, 'ceremony.mvpLabel')}</div>
           <div className="mono-ring" style={{ width: 64, height: 64, fontSize: 20 }}>{mvpName.slice(0, 2).toUpperCase()}</div>
-          <div className="headline headline--red" style={{ fontSize: 34 }}>{mvpName}</div>
+          <div className="headline" style={{ fontSize: 40, color: 'var(--accent)' }}>{mvpName}</div>
           <div className="mono">{t(lang, 'ceremony.line', { ppg: mvpLine.ppg, rpg: mvpLine.rpg, apg: mvpLine.apg })}</div>
           {season.wonTitle && (
             <div style={{ display: 'flex', gap: 6 }}>
               {Array.from({ length: state.career.seasons.filter(s => s.awards.includes('ring')).length }).map((_, i) => (
-                <Icon key={i} name="ring" tone="red" size={16} />
+                <Icon key={i} name="ring" tone="accent" size={16} />
               ))}
             </div>
           )}
@@ -75,7 +75,7 @@ export function SeasonResult({ state, dispatch }: Props) {
           <div className="result__honors" style={{ width: '100%' }}>
             <div className="result__honor-row">
               <span>{t(lang, 'result.champion')}</span>
-              <span style={{ color: 'var(--red)', fontWeight: 700 }}>{championTeam.city} {championTeam.name}</span>
+              <span style={{ fontWeight: 700 }}>{championTeam.city} {championTeam.name}</span>
             </div>
             {RACE_AWARDS.map(award => (
               <div key={award} className="result__honor-row">
@@ -86,7 +86,7 @@ export function SeasonResult({ state, dispatch }: Props) {
           </div>
 
           <div className="strip strip--red" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'ceremony.campaignLabel')}</span>
+            <span className="mono-label">{t(lang, 'ceremony.campaignLabel')}</span>
             <span className="headline" style={{ fontSize: 17 }}>{t(lang, 'run.' + season.playoffRun)}</span>
           </div>
         </div>
@@ -133,9 +133,9 @@ export function SeasonResult({ state, dispatch }: Props) {
               <div className="result__keygames">
                 {[...state.keyGameResults.map(r => ({ r, playoff: false })), ...state.playoffGameResults.map(r => ({ r, playoff: true }))].map(({ r, playoff }, i) => (
                   <div key={i} className="result__keygame-row">
-                    <span style={{ fontWeight: 700, color: r.won ? undefined : 'var(--red)' }}>
+                    <span className={r.won ? 'mark--ok' : 'mark--bad'}>
                       {t(lang, r.won ? 'keygames.win' : 'keygames.loss')} · {resultScoreText(r)}
-                      {playoff && <span className="mono" style={{ fontWeight: 400, color: 'var(--dim)' }}> · {t(lang, 'result.playoffTag')}</span>}
+                      {playoff && <span className="mono" style={{ fontWeight: 400, color: 'var(--text-dim)' }}> · {t(lang, 'result.playoffTag')}</span>}
                     </span>
                     <span className="mono">{r.playerPts} {t(lang, 'stat.pts')}</span>
                   </div>

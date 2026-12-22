@@ -35,19 +35,19 @@ function IdentityStep({ state, dispatch }: Props) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14 }}>
         <span className="mono-label">{t(lang, 'setup.step2')}</span>
         <div style={{ display: 'flex', gap: 4 }}>
-          <div style={{ width: 22, height: 4, background: 'var(--ink)' }} />
-          <div style={{ width: 22, height: 4, background: 'var(--red)' }} />
+          <div style={{ width: 22, height: 4, background: 'var(--text)' }} />
+          <div style={{ width: 22, height: 4, background: 'var(--accent)' }} />
         </div>
       </div>
 
-      <div style={{ marginTop: 22, border: '1px solid var(--rule)', background: 'var(--paper-2)', padding: '18px 18px 20px', textAlign: 'center' }}>
-        <span className="mono-label" style={{ letterSpacing: '0.24em' }}>{t(lang, 'setup.jersey')}</span>
+      <div style={{ marginTop: 22, border: '3px solid var(--text)', borderRadius: 'var(--radius)', background: 'var(--surface)', padding: '18px 18px 20px', textAlign: 'center' }}>
+        <span className="mono-label" >{t(lang, 'setup.jersey')}</span>
         {showPress ? (
-          <div className="headline" style={{ fontSize: 17, letterSpacing: '0.14em', marginTop: 10 }}>{lastName}</div>
+          <div className="headline" style={{ fontSize: 17, marginTop: 10 }}>{lastName}</div>
         ) : null}
         <div
           className="headline"
-          style={{ fontSize: 108, lineHeight: 0.82, color: 'var(--red)', marginTop: 6, opacity: number === null ? 0.25 : 1 }}
+          style={{ fontSize: 108, lineHeight: 0.82, color: 'var(--accent)', marginTop: 6, opacity: number === null ? 0.25 : 1 }}
         >
           {number === null ? '00' : String(number).padStart(2, '0')}
         </div>
@@ -64,7 +64,7 @@ function IdentityStep({ state, dispatch }: Props) {
           style={{
             display: 'block', width: '100%', marginTop: 8, padding: '4px 0',
             border: 'none', borderRadius: 0, background: 'transparent',
-            borderBottom: '1px solid var(--ink)', fontSize: 24, fontWeight: 700,
+            borderBottom: '1px solid var(--text)', fontSize: 24, fontWeight: 700,
           }}
         />
         {showPress ? (
@@ -96,7 +96,7 @@ function IdentityStep({ state, dispatch }: Props) {
             style={{
               display: 'block', width: '100%', marginTop: 10, padding: '4px 0',
               border: 'none', borderRadius: 0, background: 'transparent',
-              borderBottom: '1px solid var(--ink)', fontSize: 24, fontWeight: 700,
+              borderBottom: '1px solid var(--text)', fontSize: 24, fontWeight: 700,
             }}
           />
         ) : (
@@ -107,16 +107,16 @@ function IdentityStep({ state, dispatch }: Props) {
                 <button
                   key={n}
                   type="button"
+                  aria-pressed={isSel}
+                  className={isSel ? 'card on-chalk' : 'card'}
                   onClick={() => setNumber(n)}
                   style={{
                     flex: 1, height: 44,
-                    border: isSel ? 'none' : '1px solid var(--rule)',
-                    background: isSel ? 'var(--ink)' : 'transparent',
                   }}
                 >
                   <span
                     className="headline"
-                    style={{ fontSize: 17, color: isSel ? 'var(--on-ink)' : 'var(--dim)' }}
+                    style={{ fontSize: 20 }}
                   >
                     {String(n).padStart(2, '0')}
                   </span>
@@ -127,9 +127,9 @@ function IdentityStep({ state, dispatch }: Props) {
         )}
       </div>
 
-      <div style={{ marginTop: 22, borderLeft: '2px solid var(--red)', paddingLeft: 12 }}>
+      <div style={{ marginTop: 22, borderLeft: '2px solid var(--accent)', paddingLeft: 12 }}>
         <span className="mono-label">{t(lang, 'setup.modeRecap')}</span>
-        <div className="headline" style={{ fontSize: 15, marginTop: 4 }}>{t(lang, `mode.${state.setup.mode}.name`)}</div>
+        <div className="headline" style={{ fontSize: 16, marginTop: 4 }}>{t(lang, `mode.${state.setup.mode}.name`)}</div>
       </div>
 
       <div style={{ marginTop: 'auto' }}>
@@ -167,8 +167,8 @@ function ModeStep({ state, dispatch }: Props) {
             {t(lang, 'setup.back')}
           </button>
           <div style={{ display: 'flex', gap: 4 }}>
-            <div style={{ width: 22, height: 4, background: 'var(--red)' }} />
-            <div style={{ width: 22, height: 4, background: 'var(--track)' }} />
+            <div style={{ width: 22, height: 4, background: 'var(--accent)' }} />
+            <div style={{ width: 22, height: 4, background: 'var(--line-soft)' }} />
           </div>
         </div>
       </div>
@@ -177,7 +177,7 @@ function ModeStep({ state, dispatch }: Props) {
         <div className="headline" style={{ fontSize: 30 }}>
           {titleTop}<br />{titleBottom}
         </div>
-        <div style={{ fontSize: 13, marginTop: 10, color: 'var(--dim)' }}>{t(lang, 'setup.modeSub')}</div>
+        <div style={{ fontSize: 16, marginTop: 10, color: 'var(--text-dim)' }}>{t(lang, 'setup.modeSub')}</div>
       </div>
 
       <div style={{ marginTop: 20 }}>
@@ -188,10 +188,10 @@ function ModeStep({ state, dispatch }: Props) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
               {LINE_KEYS.map((lineKey, li) => (
                 <div key={lineKey} style={{ display: 'flex' }}>
-                  <span className="mono" style={{ fontSize: 11, color: isSel ? 'var(--accent-warm)' : 'var(--red)', width: 14 }}>
+                  <span className="mono" style={{ fontSize: 14, color: 'var(--accent)', width: 26, flexShrink: 0 }}>
                     {String(li + 1).padStart(2, '0')}
                   </span>
-                  <span style={{ fontSize: 12.5, lineHeight: 1.45 }}>{t(lang, `mode.${id}.${lineKey}`)}</span>
+                  <span style={{ fontSize: 16, lineHeight: 1.45 }}>{t(lang, `mode.${id}.${lineKey}`)}</span>
                 </div>
               ))}
             </div>
@@ -199,14 +199,14 @@ function ModeStep({ state, dispatch }: Props) {
           if (isSel) {
             return (
               <div key={id}>
-                <div className="strip strip--ink" style={{ padding: '16px 18px' }}>
+                <div className="card on-chalk" style={{ padding: '14px 16px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div className="headline" style={{ fontSize: 15 }}>{t(lang, `mode.${id}.name`)}</div>
-                    <span className="mono-label" style={{ color: 'var(--accent-warm)' }}>{t(lang, 'setup.chosen')}</span>
+                    <div className="headline" style={{ fontSize: 16 }}>{t(lang, `mode.${id}.name`)}</div>
+                    <span className="mono-label" style={{ color: 'var(--accent)' }}>{t(lang, 'setup.chosen')}</span>
                   </div>
                   {lines}
                 </div>
-                {!isLast && <hr className="rule" />}
+                {!isLast && <div style={{ height: 10 }} />}
               </div>
             )
           }
@@ -215,15 +215,16 @@ function ModeStep({ state, dispatch }: Props) {
               <button
                 type="button"
                 onClick={() => setSel(id)}
-                style={{ display: 'block', width: '100%', textAlign: 'left', padding: '15px 0' }}
+                className="card"
+                style={{ display: 'block', width: '100%', textAlign: 'left', padding: '14px 16px' }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ fontSize: 15, fontWeight: 700, textTransform: 'uppercase' }}>{t(lang, `mode.${id}.name`)}</div>
-                  <span className="mono" style={{ fontSize: 10 }}>{t(lang, `mode.${id}.meta`)}</span>
+                  <div style={{ fontSize: 16, fontWeight: 700 }}>{t(lang, `mode.${id}.name`)}</div>
+                  <span className="mono" style={{ fontSize: 14 }}>{t(lang, `mode.${id}.meta`)}</span>
                 </div>
                 {lines}
               </button>
-              {!isLast && <hr className="rule" />}
+              {!isLast && <div style={{ height: 10 }} />}
             </div>
           )
         })}

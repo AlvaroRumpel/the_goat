@@ -36,7 +36,7 @@ export function Home({ state, dispatch }: Props) {
       <hr className="rule--double" style={{ marginTop: 14 }} />
 
       <div style={{ paddingTop: 38 }}>
-        <h1 className="headline headline--red" style={{ fontSize: 66, lineHeight: 0.86, letterSpacing: '-0.035em', fontWeight: 'inherit' }}>
+        <h1 className="headline headline--red" style={{ fontSize: 'min(84px, 21vw)', lineHeight: 0.86 }}>
           {titleTop}<br />{titleBottom}
         </h1>
         <hr className="rule" style={{ margin: '18px 0' }} />
@@ -47,8 +47,8 @@ export function Home({ state, dispatch }: Props) {
           <span className="mono-label">{t(lang, 'home.steps.label')}</span>
           {([1, 2, 3] as const).map(n => (
             <div key={n} style={{ display: 'flex' }}>
-              <span className="headline" style={{ fontSize: 13, color: 'var(--red)', width: 16 }}>{n}</span>
-              <span style={{ fontSize: 13, lineHeight: 1.4 }}>{t(lang, `home.steps.${n}`)}</span>
+              <span className="headline" style={{ fontSize: 16, color: 'var(--accent)', width: 16 }}>{n}</span>
+              <span style={{ fontSize: 16, lineHeight: 1.4 }}>{t(lang, `home.steps.${n}`)}</span>
             </div>
           ))}
         </div>
@@ -70,7 +70,7 @@ export function Home({ state, dispatch }: Props) {
                   })}
                 </div>
               </div>
-              <button type="button" className="topbar__link" onClick={() => dispatch({ type: 'RESUME' })}>
+              <button type="button" className="btn btn--primary" style={{ width: 'auto' }} onClick={() => dispatch({ type: 'RESUME' })}>
                 {t(lang, 'home.continue')}
               </button>
             </div>
@@ -96,7 +96,7 @@ export function Home({ state, dispatch }: Props) {
 
         <button
           type="button"
-          className="btn btn--ink"
+          className={`btn btn--ink${resumePhase !== null ? ' btn--quiet' : ''}`}
           style={{ marginTop: resumePhase !== null ? 16 : 0 }}
           onClick={() => dispatch({ type: 'START_SETUP' })}
         >

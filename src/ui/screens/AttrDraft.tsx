@@ -68,7 +68,7 @@ function DraftRound({ state, dispatch }: Props) {
                   width: 14,
                   height: 4,
                   background:
-                    i < state.draftRound ? 'var(--ink)' : i === state.draftRound ? 'var(--red)' : 'var(--track)',
+                    i < state.draftRound ? 'var(--text)' : i === state.draftRound ? 'var(--accent)' : 'var(--line-soft)',
                 }}
               />
             ))}
@@ -90,8 +90,8 @@ function DraftRound({ state, dispatch }: Props) {
         </div>
 
         <div>
-          <div className="hint" style={{ fontSize: 12.5 }}>{t(lang, goat ? 'draft.goat.hint' : 'draft.hint')}</div>
-          {!goat && <div className="mono-label" style={{ marginTop: 4, fontSize: 9 }}>{t(lang, 'draft.legend')}</div>}
+          <div className="hint" style={{ fontSize: 14 }}>{t(lang, goat ? 'draft.goat.hint' : 'draft.hint')}</div>
+          {!goat && <div className="mono-label" style={{ marginTop: 4, fontSize: 14 }}>{t(lang, 'draft.legend')}</div>}
         </div>
 
         <div>
@@ -107,11 +107,11 @@ function DraftRound({ state, dispatch }: Props) {
                   <div
                     style={{
                       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      padding: '11px 0', opacity: 0.6,
+                      padding: '11px 0', color: 'var(--text-dim)',
                     }}
                   >
                     <div>
-                      <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase' }}>
+                      <div style={{ fontSize: 16, fontWeight: 700, textTransform: 'uppercase' }}>
                         {t(lang, 'slot.' + slot)}
                       </div>
                       <div className="mono-label" style={{ marginTop: 4 }}>
@@ -139,7 +139,7 @@ function DraftRound({ state, dispatch }: Props) {
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'uppercase' }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, textTransform: 'uppercase' }}>
                       {t(lang, 'slot.' + slot)}
                     </div>
                     {!goat && (
@@ -152,13 +152,13 @@ function DraftRound({ state, dispatch }: Props) {
                     )}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                    <div className="headline" style={{ fontSize: 22, color: isSel ? 'var(--accent-warm)' : undefined }}>
+                    <div className="headline" style={{ fontSize: 22, color: isSel ? 'var(--accent)' : undefined }}>
                       {goat ? '??' : <CountUp key={player.id} value={player.attrs[slot]} ms={550} />}
                     </div>
                     {!goat && (
                       <div
                         className="mono"
-                        style={{ fontSize: 11, marginTop: 2, color: isSel ? 'var(--on-ink-dim)' : 'var(--dim)' }}
+                        style={{ fontSize: 16, marginTop: 2, color: isSel ? 'var(--text-dim)' : 'var(--text-dim)' }}
                       >
                         {t(lang, 'draft.yours', {
                           legend: player.attrs[slot],
@@ -175,7 +175,7 @@ function DraftRound({ state, dispatch }: Props) {
         </div>
 
         {sel && !goat && (
-          <div style={{ borderLeft: '2px solid var(--red)', paddingLeft: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ borderLeft: '2px solid var(--accent)', paddingLeft: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div className="mono-label">{t(lang, 'draft.projected', { n: projectedOvr })}</div>
           </div>
         )}
@@ -219,11 +219,11 @@ function DraftDone({ state, dispatch }: Props) {
           <div className="mono-label" style={{ marginTop: 6 }}>{t(lang, 'archetype.pos.' + build.archetype)}</div>
         </div>
 
-        <p style={{ fontSize: 15, lineHeight: 1.5 }}>{t(lang, 'archetype.desc.' + build.archetype)}</p>
+        <p style={{ fontSize: 16, lineHeight: 1.5 }}>{t(lang, 'archetype.desc.' + build.archetype)}</p>
 
         <div className="strip strip--ink" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div className="mono-label" style={{ color: 'var(--on-ink-dim)' }}>{t(lang, 'draft.done.debutOvr')}</div>
-          <div className="headline" style={{ fontSize: 38, color: 'var(--accent-warm)' }}><CountUp value={build.overall} ms={900} /></div>
+          <div className="mono-label">{t(lang, 'draft.done.debutOvr')}</div>
+          <div className="headline" style={{ fontSize: 38, color: 'var(--accent)' }}><CountUp value={build.overall} ms={900} /></div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -232,11 +232,11 @@ function DraftDone({ state, dispatch }: Props) {
             const low = val < 70
             return (
               <div key={slot} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div className="mono-label" style={{ width: 82, fontSize: 11 }}>{t(lang, 'slot.' + slot)}</div>
+                <div className="mono-label" style={{ width: 82, fontSize: 14 }}>{t(lang, 'slot.' + slot)}</div>
                 <div className="bar" style={{ flex: 1 }}>
                   <div className={low ? 'bar__fill bar__fill--bad' : 'bar__fill'} style={{ width: `${val}%` }} />
                 </div>
-                <div className="mono" style={{ fontSize: 11, textAlign: 'right', width: 20 }}>{val}</div>
+                <div className="mono" style={{ fontSize: 14, textAlign: 'right', width: 20 }}>{val}</div>
               </div>
             )
           })}

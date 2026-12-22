@@ -134,9 +134,9 @@ function MomentPanel({ state, dispatch }: Props) {
       <GameHeader state={state} />
       <div className="game-layout">
         <div className="game-score">
-          <span className="headline" style={{ fontSize: 26 }}><span key={us} className="game-score__num">{us}</span><span className="mono" style={{ fontSize: 10, color: 'var(--on-ink-dim)', marginLeft: 6 }}>{ourId}</span></span>
-          <span className="mono" style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent-warm)' }}>{clock}</span>
-          <span className="headline" style={{ fontSize: 26 }}><span className="mono" style={{ fontSize: 10, color: 'var(--on-ink-dim)', marginRight: 6 }}>{oppId}</span><span key={them} className="game-score__num">{them}</span></span>
+          <span className="headline" style={{ fontSize: 26 }}><span key={us} className="game-score__num">{us}</span><span className="mono" style={{ fontSize: 14, color: 'var(--text-dim)', marginLeft: 6 }}>{ourId}</span></span>
+          <span className="mono" style={{ fontSize: 16, fontWeight: 600, }}>{clock}</span>
+          <span className="headline" style={{ fontSize: 26 }}><span className="mono" style={{ fontSize: 14, color: 'var(--text-dim)', marginRight: 6 }}>{oppId}</span><span key={them} className="game-score__num">{them}</span></span>
           {/* A5: barra de momento — quem está por cima AGORA (placar exibido, nunca a margem final) */}
           <div className="game-momentum" aria-hidden="true">
             <div className="game-momentum__marker" style={{ left: `${Math.min(92, Math.max(8, 50 + (us - them) * 2.5))}%` }} />
@@ -144,7 +144,7 @@ function MomentPanel({ state, dispatch }: Props) {
           {banner && (
             <div className={`game-banner${banner.injury || !banner.success ? ' game-banner--bad' : ''}`}>
               {t(lang, banner.injury ? 'game.banner.injury' : banner.success ? 'game.banner.hit' : 'game.banner.miss')}
-              <span className="mono" style={{ marginLeft: 10, fontSize: 12 }}>{formatSignedDelta(banner.delta)}</span>
+              <span className="mono" style={{ marginLeft: 10, fontSize: 14 }}>{formatSignedDelta(banner.delta)}</span>
             </div>
           )}
         </div>
@@ -160,18 +160,18 @@ function MomentPanel({ state, dispatch }: Props) {
             const behind = e.score.us < e.score.them
             return (
               <div key={i} className={e.fromDecision ? 'game-play game-play--decision' : 'game-play'} style={{ opacity }}>
-                <span className="mono" style={{ fontSize: 12, width: 64, whiteSpace: 'nowrap', flexShrink: 0 }}>{e.clock}</span>
-                <span style={{ fontSize: 12, lineHeight: 1.4, flex: 1 }}>{texts[i]}</span>
-                <span className="mono" style={{ fontSize: 12, color: behind ? 'var(--red)' : undefined }}>{e.score.us}–{e.score.them}</span>
+                <span className="mono" style={{ fontSize: 14, width: 64, whiteSpace: 'nowrap', flexShrink: 0 }}>{e.clock}</span>
+                <span style={{ fontSize: 16, lineHeight: 1.4, flex: 1 }}>{texts[i]}</span>
+                <span className="mono" style={{ fontWeight: 700, color: behind ? 'var(--text-dim)' : undefined }}>{e.score.us}–{e.score.them}</span>
               </div>
             )
           })}
           {reveal.typing !== null && (
             <div className="game-play game-play--typing">
-              <span className="mono" style={{ fontSize: 12, width: 64, whiteSpace: 'nowrap', flexShrink: 0 }}>
+              <span className="mono" style={{ fontSize: 14, width: 64, whiteSpace: 'nowrap', flexShrink: 0 }}>
                 {pending.log[reveal.shown]?.clock}
               </span>
-              <span style={{ fontSize: 12, lineHeight: 1.4, flex: 1 }}>{reveal.typing}</span>
+              <span style={{ fontSize: 16, lineHeight: 1.4, flex: 1 }}>{reveal.typing}</span>
             </div>
           )}
         </div>
@@ -197,13 +197,13 @@ function MomentPanel({ state, dispatch }: Props) {
                 if (done) {
                   return (
                     <div key={m.id} className="moment-card moment-card--done">
-                      <div style={{ height: 3, background: done.delta > 0 ? 'var(--ink)' : 'var(--red)' }} />
+                      <div className="bar" style={{ height: 6 }}><div className={done.delta > 0 ? 'bar__fill' : 'bar__fill bar__fill--bad'} /></div>
                       <span className="mono-label">{t(lang, 'moment.' + m.id + '.label')}</span>
                       {/* I-2: delta vem ponderado por 3/n (fracionário pra n != 3, e sujo de
                           ponto flutuante pra n=5) — 1 casa decimal preserva a informação real
                           de que um jogo de 5 momentos pesa menos por momento que um de 3,
                           sem arredondar pra inteiro e escondê-la. */}
-                      <span className="mono" style={{ fontSize: 12 }}>{formatSignedDelta(done.delta)}</span>
+                      <span className={done.delta > 0 ? 'mark--ok' : 'mark--bad'}>{formatSignedDelta(done.delta)}</span>
                     </div>
                   )
                 }
@@ -211,10 +211,10 @@ function MomentPanel({ state, dispatch }: Props) {
                 return (
                   <div key={m.id} className={now ? 'moment-card moment-card--now' : 'moment-card'}>
                     <span className={now ? 'mono-label mono-label--red' : 'mono-label'} style={now ? { display: 'flex', alignItems: 'center', gap: 4 } : undefined}>
-                      {now && m.id === 'clutch' && <Icon name="clutch" tone="red" size={16} />}
+                      {now && m.id === 'clutch' && <Icon name="clutch" tone="accent" size={16} />}
                       {t(lang, 'moment.' + m.id + '.label')}
                     </span>
-                    {now && <span className="headline" style={{ fontSize: 13 }}>{t(lang, 'game.now')}</span>}
+                    {now && <span className="headline" style={{ fontSize: 16 }}>{t(lang, 'game.now')}</span>}
                   </div>
                 )
               })}
@@ -225,7 +225,7 @@ function MomentPanel({ state, dispatch }: Props) {
           {!arcade && reveal.done && moment && (
             <div className="game-decision">
               {firstGame && (
-                <div className="hint" style={{ borderLeft: '2px solid var(--red)', paddingLeft: 10, marginBottom: 10 }}>
+                <div className="hint" style={{ borderLeft: '2px solid var(--accent)', paddingLeft: 10, marginBottom: 10 }}>
                   {t(lang, 'game.tutorial')}
                 </div>
               )}
@@ -243,19 +243,19 @@ function MomentPanel({ state, dispatch }: Props) {
                   <button key={option.id} type="button"
                     className={`game-option${option.risk === 'bold' ? ' game-option--bold' : option.risk === 'reckless' ? ' game-option--reckless' : ''}`}
                     onClick={() => dispatch({ type: 'DECIDE_MOMENT', optionId: option.id })}>
-                    <span style={{ fontWeight: 700, fontSize: 14 }}>
-                      <span className="mono" style={{ fontSize: 10, marginRight: 8, opacity: 0.6 }}>{i + 1}</span>
+                    <span style={{ fontWeight: 700, fontSize: 16 }}>
+                      <span className="mono" style={{ fontSize: 14, marginRight: 8, color: 'var(--text-dim)' }}>{i + 1}</span>
                       {t(lang, 'option.' + option.id)}
-                      {option.risk !== 'safe' && <span className="mono" style={{ fontSize: 9, color: option.risk === 'reckless' ? 'var(--on-red)' : 'var(--red)', marginLeft: 8 }}>{t(lang, 'risk.' + option.risk).toUpperCase()}</span>}
+                      {option.risk !== 'safe' && <span className="mono-label" style={{ marginLeft: 8 }}>{t(lang, 'risk.' + option.risk)}</span>}
                     </span>
-                    <span className="mono" style={{ fontSize: 10, color: option.risk === 'reckless' ? 'var(--on-red-dim)' : 'var(--on-ink-dim)' }}>
+                    <span className="mono" style={{ fontSize: 14, color: 'var(--text-dim)' }}>
                       {t(lang, 'slot.' + option.attr)}{option.injuryRisk !== undefined ? ` · ${t(lang, 'risk.injury')}` : ''}
                     </span>
                   </button>
                 ))}
               </div>
               <button type="button" onClick={() => dispatch({ type: 'SKIP_GAME' })}
-                className="mono-label" style={{ background: 'none', border: 0, color: 'var(--on-ink-dim)', textAlign: 'center', cursor: 'pointer' }}>
+                className="mono-label" style={{ background: 'none', border: 0, color: 'var(--text-dim)', textAlign: 'center', cursor: 'pointer' }}>
                 {t(lang, 'game.simulate')}
               </button>
             </div>
@@ -281,25 +281,25 @@ function SeriesScreen({ state, dispatch }: Props) {
         <div className="mono-label" style={{ textAlign: 'center' }}>{t(lang, 'game.round.' + pp.bracket.round)}</div>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-          <div className="headline" style={{ fontSize: 92, lineHeight: 0.8, letterSpacing: '-0.04em' }}>{pp.seriesUs}</div>
+          <div className="headline" style={{ fontSize: 92, lineHeight: 0.8, color: 'var(--accent)' }}>{pp.seriesUs}</div>
           <div className="mono-label">{t(lang, 'series.label')}</div>
-          <div className="headline" style={{ fontSize: 92, lineHeight: 0.8, letterSpacing: '-0.04em', color: 'var(--red)' }}>{pp.seriesThem}</div>
+          <div className="headline" style={{ fontSize: 92, lineHeight: 0.8, color: 'var(--rival)' }}>{pp.seriesThem}</div>
         </div>
 
         <div className="headline" style={{ fontSize: 20, textAlign: 'center' }}>
           {t(lang, 'series.at', { n: gameNumber, team: opp.city })}
         </div>
 
-        <div className="mono" style={{ fontSize: 12, color: 'var(--dim)', textAlign: 'center' }}>
+        <div className="mono" style={{ fontSize: 14, color: 'var(--text-dim)', textAlign: 'center' }}>
           {t(lang, 'game.series', { us: pp.seriesUs, them: pp.seriesThem })}
         </div>
 
         <div className="strip strip--ink" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="mono-label" style={{ color: 'var(--on-ink-dim)' }}>{t(lang, 'series.stake')}</div>
-          <div className="mono" style={{ fontSize: 13, color: 'var(--accent-warm)' }}>
+          <div className="mono-label">{t(lang, 'series.stake')}</div>
+          <div className="mark--ok">
             {t(lang, 'series.win')} · {t(lang, seriesCloses ? 'series.winCloseout' : 'series.winEffect')}
           </div>
-          <div className="headline" style={{ fontSize: 16, color: 'var(--red-soft)' }}>
+          <div className="mark--bad">
             {t(lang, 'series.lose')} · {t(lang, seriesOver ? 'series.loseEffect' : 'series.loseGame')}
           </div>
         </div>

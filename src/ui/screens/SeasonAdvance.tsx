@@ -41,18 +41,18 @@ export function SeasonAdvanceBody({ state }: { state: GameState }) {
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <div className="headline" style={{ fontSize: 44 }}>
-          <CountUp value={wins} ms={200} /><span style={{ color: 'var(--dim)' }}>—</span><span style={{ color: 'var(--red)' }}><CountUp value={losses} ms={200} /></span>
+          <CountUp value={wins} ms={200} /><span style={{ color: 'var(--text-dim)' }}>-</span><span style={{ color: 'var(--text-dim)' }}><CountUp value={losses} ms={200} /></span>
         </div>
-        <div className="mono" style={{ fontSize: 11, color: 'var(--dim)', textAlign: 'right' }}>
+        <div className="mono" style={{ fontSize: 14, color: 'var(--text-dim)', textAlign: 'right' }}>
           <div>{t(lang, 'advance.gameOf', { n: played })}</div>
           <div>{t(lang, 'advance.pos', { pos, conf: t(lang, 'advance.conf.' + conf) })}</div>
         </div>
       </div>
 
       <div>
-        <div style={{ display: 'flex', height: 8, background: 'var(--track)' }}>
-          <div style={{ width: `${doneW}%`, background: 'var(--ink)', transition: 'width 140ms linear' }} />
-          <div style={{ width: `${currentW}%`, background: 'var(--red)', transition: 'width 140ms linear' }} />
+        <div className="bar" style={{ display: 'flex' }}>
+          <div style={{ width: `${doneW}%`, background: 'var(--text)', transition: 'width 140ms linear' }} />
+          <div style={{ width: `${currentW}%`, background: 'var(--accent)', transition: 'width 140ms linear' }} />
         </div>
         {next && <div className="mono-label" style={{ marginTop: 6 }}>{t(lang, 'advance.nextKey', { n: next.gameIndex })}</div>}
       </div>
@@ -64,14 +64,14 @@ export function SeasonAdvanceBody({ state }: { state: GameState }) {
         </div>
         {recent.slice(0, reveal.shown).reverse().map((g, i) => (
           <div key={g.gameIndex} style={{ display: 'flex', gap: 10, alignItems: 'baseline', opacity: 1 - i * 0.1025 }}>
-            <span className="mono" style={{ fontSize: 12, width: 30, flexShrink: 0 }}>{t(lang, 'advance.gameAbbr', { n: g.gameIndex })}</span>
-            <span className="headline" style={{ fontSize: 12, color: g.won ? undefined : 'var(--red)' }}>
+            <span className="mono" style={{ fontSize: 14, width: 30, flexShrink: 0 }}>{t(lang, 'advance.gameAbbr', { n: g.gameIndex })}</span>
+            <span className={g.won ? 'mark--ok' : 'mark--bad'} style={{ width: 24, flexShrink: 0 }}>
               {t(lang, g.won ? 'advance.win' : 'advance.loss')}
             </span>
-            <span className="mono" style={{ fontSize: 12, flex: 1 }}>
+            <span className="mono" style={{ fontSize: 14, flex: 1 }}>
               {g.opponentTeamId.toUpperCase()} {g.ourScore}–{g.oppScore}
             </span>
-            <span className="mono" style={{ fontSize: 12, color: 'var(--dim)' }}>{t(lang, 'advance.pts', { n: g.playerPts })}</span>
+            <span className="mono" style={{ fontSize: 14, color: 'var(--text-dim)' }}>{t(lang, 'advance.pts', { n: g.playerPts })}</span>
           </div>
         ))}
       </div>
@@ -81,7 +81,7 @@ export function SeasonAdvanceBody({ state }: { state: GameState }) {
         <RaceBars races={[mvpRace]} lang={lang} />
       </div>
 
-      <div style={{ borderLeft: '2px solid var(--red)', paddingLeft: 12 }}>
+      <div style={{ borderLeft: '4px solid var(--line-soft)', paddingLeft: 12 }}>
         <span className="mono-label">{t(lang, 'advance.stops')}</span>
       </div>
     </div>

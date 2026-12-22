@@ -96,34 +96,34 @@ export function Verdict({ state, dispatch }: Props) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'center', textAlign: 'center' }}>
         <div className="verdict-layer verdict-layer--1" style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', width: '100%' }}>
           <Icon name="verdict" size={32} tone="inherit" />
-          <div className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.title')}</div>
-          <div className="headline" style={{ fontSize: 64, opacity: spin.settled ? 1 : 0.6 }} onClick={spin.skip}>{spin.text}</div>
-          <div className="mono" style={{ color: 'var(--on-red-dim)' }}>{spin.settled ? t(lang, 'verdict.score', { n: score }) : t(lang, 'verdict.rolling')}</div>
+          <div className="mono-label">{t(lang, 'verdict.title')}</div>
+          <div className="headline headline--red" style={{ fontSize: 'min(64px, 13.5vw)', opacity: spin.settled ? 1 : 0.6 }} onClick={spin.skip}>{spin.text}</div>
+          <div className="mono" style={{ color: 'var(--text-dim)' }}>{spin.settled ? t(lang, 'verdict.score', { n: score }) : t(lang, 'verdict.rolling')}</div>
           <hr className="rule--double" style={{ width: '100%' }} />
         </div>
 
         <div className="verdict-layer verdict-layer--2 verdict-totals">
           <div className="verdict-total">
-            <span className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.points')}</span>
+            <span className="mono-label">{t(lang, 'verdict.points')}</span>
             <span className="headline" style={{ fontSize: 26 }}><CountUp value={totals.points} ms={1200} /></span>
           </div>
           <div className="verdict-total">
-            <span className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.seasons2')}</span>
+            <span className="mono-label">{t(lang, 'verdict.seasons2')}</span>
             <span className="headline" style={{ fontSize: 26 }}><CountUp value={totals.seasons} ms={900} /></span>
           </div>
           <div className="verdict-total">
-            <span className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.rings')}</span>
+            <span className="mono-label">{t(lang, 'verdict.rings')}</span>
             <span className="headline" style={{ fontSize: 26 }}><CountUp value={counts.ring} ms={900} /></span>
           </div>
           <div className="verdict-total">
-            <span className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.mvps')}</span>
+            <span className="mono-label">{t(lang, 'verdict.mvps')}</span>
             <span className="headline" style={{ fontSize: 26 }}><CountUp value={counts.mvp} ms={900} /></span>
           </div>
         </div>
 
         <div className="verdict-layer verdict-layer--2" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
           {AWARDS.filter(a => counts[a] > 0).map(a => (
-            <span key={a} className="chip" style={{ borderColor: 'var(--on-red-dim)', color: 'var(--on-red)' }}>
+            <span key={a} className="chip">
               {counts[a]}× {t(lang, 'award.' + a)}
             </span>
           ))}
@@ -132,16 +132,16 @@ export function Verdict({ state, dispatch }: Props) {
         <div className="verdict-layer verdict-layer--3" style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%' }}>
           {iconicMoments.length > 0 && (
             <>
-              <div className="mono-label" style={{ color: 'var(--on-red-dim)' }}>{t(lang, 'verdict.moments')} · +{verdict.iconicPoints}</div>
+              <div className="mono-label">{t(lang, 'verdict.moments')} · +{verdict.iconicPoints}</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
                 {iconicMoments.map((id, i) => (
-                  <span key={i} className="chip" style={{ borderColor: 'var(--on-red-dim)', color: 'var(--on-red)' }}>{t(lang, 'iconic.' + id)}</span>
+                  <span key={i} className="chip">{t(lang, 'iconic.' + id)}</span>
                 ))}
               </div>
             </>
           )}
           {verdict.chokes > 0 && (
-            <span className="chip" style={{ borderColor: 'var(--on-red-dim)', color: 'var(--on-red-dim)', opacity: 0.72 }}>
+            <span className="chip" style={{ borderColor: 'var(--text-dim)', color: 'var(--text-dim)' }}>
               {t(lang, 'verdict.chokes', { n: verdict.chokes })}
             </span>
           )}

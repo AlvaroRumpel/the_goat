@@ -77,8 +77,8 @@ function Preseason({ state, dispatch }: Props) {
                 <div
                   key={i}
                   style={{
-                    borderLeft: `2px solid ${i === 0 ? 'var(--red)' : 'var(--ink)'}`,
-                    paddingLeft: 12, fontSize: 13, fontWeight: 600,
+                    borderLeft: `4px solid ${i === 0 ? 'var(--text)' : 'var(--line-soft)'}`,
+                    paddingLeft: 12, fontSize: 16, fontWeight: 600,
                   }}
                 >
                   {headlineText(lang, h)}
@@ -97,19 +97,20 @@ function Preseason({ state, dispatch }: Props) {
               <div key={f}>
                 <button
                   type="button"
-                  className={isSel ? 'strip strip--ink' : undefined}
+                  aria-pressed={isSel}
+                  className={isSel ? 'card on-chalk' : 'card'}
                   onClick={() => setSelected(f)}
                   style={{
                     display: 'flex', flexDirection: 'column', gap: 4, width: '100%',
-                    textAlign: 'left', padding: isSel ? undefined : '11px 0',
+                    textAlign: 'left', padding: '11px 16px',
                   }}
                 >
                   <span className="headline" style={{ fontSize: 16 }}>{t(lang, 'focus.' + f)}</span>
                   {isSel
-                    ? <span className="mono" style={{ fontSize: 11, color: 'var(--accent-warm)' }}>{t(lang, `focus.${f}.desc`)}</span>
+                    ? <span className="mono" style={{ fontSize: 14, color: 'var(--accent)' }}>{t(lang, `focus.${f}.desc`)}</span>
                     : <span className="hint">{t(lang, `focus.${f}.desc`)}</span>}
                 </button>
-                {i < FOCUSES.length - 1 && <hr className="rule--soft" />}
+                {i < FOCUSES.length - 1 && <div style={{ height: 8 }} />}
               </div>
             )
           })}
@@ -136,7 +137,7 @@ function TradeDecision({ state, dispatch }: Props) {
       <div className="modal-veil">
         <div className="crossroads-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Icon name="trade" tone="red" size={16} />
+            <Icon name="trade" tone="accent" size={16} />
             <div className="mono-label mono-label--red">{t(lang, 'crossroads.label')}</div>
           </div>
           <div className="headline" style={{ fontSize: 26 }}>
@@ -168,11 +169,11 @@ function EventDecision({ state, dispatch }: Props) {
       <div className="modal-veil">
         <div className="crossroads-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Icon name={ev === 'injury' ? 'injury' : 'crossroads'} tone="red" size={16} />
+            <Icon name={ev === 'injury' ? 'injury' : 'crossroads'} tone="accent" size={16} />
             <div className="mono-label mono-label--red">{t(lang, 'crossroads.label')}</div>
           </div>
           <div className="headline" style={{ fontSize: 26 }}>{t(lang, `eventdec.${ev}.title`)}</div>
-          <div style={{ fontSize: 15, lineHeight: 1.55 }}>{t(lang, `eventdec.${ev}.desc`)}</div>
+          <div style={{ fontSize: 16, lineHeight: 1.55 }}>{t(lang, `eventdec.${ev}.desc`)}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <div className="mono-label mono-label--red">{t(lang, 'eventdec.ifA')} · {t(lang, `eventdec.${ev}.aEffect`)}</div>
             <div className="mono-label">{t(lang, 'eventdec.ifB')} · {t(lang, `eventdec.${ev}.bEffect`)}</div>
@@ -214,7 +215,7 @@ function FreeAgency({ state, dispatch }: Props) {
         <div className="headline" style={{ fontSize: 30 }}>
           {t(lang, 'fa.headline').split('\n').map((line, i) => <div key={i}>{line}</div>)}
         </div>
-        <div style={{ fontSize: 14, lineHeight: 1.5 }}>{t(lang, 'fa.desc')}</div>
+        <div style={{ fontSize: 16, lineHeight: 1.5 }}>{t(lang, 'fa.desc')}</div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           {state.offers.map((o, i) => (
@@ -236,8 +237,8 @@ function FreeAgency({ state, dispatch }: Props) {
             <hr className="rule" />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <div className="mono-label">{t(lang, 'fa.ovrToday')}</div>
-              <div className="mono" style={{ fontSize: 12 }}>
-                {ovrBefore}<span style={{ color: 'var(--red)' }}>↓{ovrAfter}</span>
+              <div className="mono" style={{ fontSize: 14 }}>
+                {ovrBefore}<span style={{ color: 'var(--text-dim)' }}> → {ovrAfter}</span>
               </div>
             </div>
             <hr className="rule" />
@@ -283,7 +284,7 @@ function RetireDecision({ state, dispatch }: Props) {
           {t(lang, 'retire.season', { n })} · {t(lang, 'season.age', { age: state.age })}
         </div>
         <div className="retire-letter" style={{ fontSize: 34 }}>{t(lang, 'retire.title')}</div>
-        <div style={{ fontSize: 16, lineHeight: 1.6, color: 'var(--body-dim)' }}>
+        <div style={{ fontSize: 16, lineHeight: 1.6, color: 'var(--text-dim)' }}>
           {t(lang, heavyDecline ? 'retire.desc.pressure' : 'retire.desc', { age: state.age })}
         </div>
 

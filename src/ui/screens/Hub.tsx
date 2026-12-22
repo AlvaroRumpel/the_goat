@@ -61,13 +61,13 @@ export function Hub({ state, dispatch }: Props) {
               </span>
             )}
             {team && (
-              <span className="headline headline--red" style={{ fontSize: 22 }}>
+              <span className="headline" style={{ fontSize: 26 }}>
                 {team.city} {team.name}
               </span>
             )}
             {rings > 0 && (
               <div className="hub__rings">
-                {Array.from({ length: rings }).map((_, i) => <Icon key={i} name="ring" tone="red" size={16} />)}
+                {Array.from({ length: rings }).map((_, i) => <Icon key={i} name="ring" tone="accent" size={16} />)}
               </div>
             )}
           </section>
@@ -126,7 +126,7 @@ export function Hub({ state, dispatch }: Props) {
                     const low = val < 70
                     return (
                       <div key={slot} className="hub__bar-row">
-                        <span className="mono-label" style={{ fontSize: 11 }}>{t(lang, 'slot.' + slot)}</span>
+                        <span className="mono-label" style={{ fontSize: 14 }}>{t(lang, 'slot.' + slot)}</span>
                         <div className="bar">
                           <div className={low ? 'bar__fill bar__fill--bad' : 'bar__fill'} style={{ width: `${val}%` }} />
                         </div>
@@ -181,7 +181,7 @@ export function Hub({ state, dispatch }: Props) {
               <div className="mono-label">{t(lang, 'hub.moments')}</div>
               {iconics.map((m, i) => (
                 <div key={i} className="hub__moment-row">
-                  <span className="mono" style={{ color: 'var(--red)' }}>{m.year}</span>
+                  <span className="mono" style={{ color: 'var(--accent)' }}>{m.year}</span>
                   <span>{t(lang, 'iconic.' + m.id)}</span>
                 </div>
               ))}
