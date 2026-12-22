@@ -51,7 +51,6 @@ export function FreeThrows({ lang, build, age, onDone }: { lang: Lang; build: Bu
     <div className="mg mg-shot mg-ft">
       <div className="mg-sh-stage">
         <svg className="mg-sh-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-          <rect className="mg-sh__paper" x={0} y={0} width={W} height={H} />
           <Floor w={W} />
           <Hoop x={px(FT_D)} />
           <Figure x={px(-0.3)} dir={1} hand={{ x: px(0), y: py(FT_H) }} label="" />

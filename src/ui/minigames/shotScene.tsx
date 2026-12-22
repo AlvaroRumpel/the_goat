@@ -55,12 +55,7 @@ export function Ball({ x, y, r = 0 }: { x: number; y: number; r?: number }): JSX
   )
 }
 
-// chão: linha + tabuado
+// chão: linha de giz
 export function Floor({ w }: { w: number }): JSX.Element {
-  return (
-    <g>
-      {Array.from({ length: Math.ceil(w / 25) }, (_, i) => <rect key={i} className={'mg-sh__plank' + (i % 2 ? ' mg-sh__plank--b' : '')} x={i * 25} y={GY} width={25} height={H - GY} />)}
-      <line className="mg-sh__floor" x1={0} y1={GY} x2={w} y2={GY} />
-    </g>
-  )
+  return <line className="mg-sh__floor" x1={0} y1={GY} x2={w} y2={GY} />
 }

@@ -1,15 +1,15 @@
 /* laboratório de minigames — só /lab.html */
-.lab { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; background: var(--paper); color: var(--ink); }
-.lab__side { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--ink); color: var(--on-ink);
-  font-family: var(--mono); font-size: 12px; overflow-y: auto; }
-.lab__title { margin: 0 0 6px; font-family: var(--black); font-size: 18px; letter-spacing: 0.04em; }
+.lab { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; background: var(--bg); color: var(--text); }
+.lab__side { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--surface); color: var(--text);
+  font-size: 14px; overflow-y: auto; }
+.lab__title { margin: 0 0 6px; font-size: 18px; letter-spacing: 0.04em; }
 .lab__side label { display: flex; flex-direction: column; gap: 3px; }
-.lab__side select, .lab__side input[type=number] { font: inherit; padding: 5px 6px; background: var(--ink-2); color: var(--on-ink); border: 1px solid var(--ink-3); }
+.lab__side select, .lab__side input[type=number] { font: inherit; padding: 5px 6px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
 .lab__attrs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 4px; }
-.lab__attrs b { color: var(--accent-warm); margin-left: 4px; }
-.lab__row { display: flex; gap: 1px; background: var(--ink-3); margin-top: 6px; }
+.lab__attrs b { color: var(--accent); margin-left: 4px; }
+.lab__row { display: flex; gap: 1px; background: var(--line); margin-top: 6px; }
 .lab__row .mg-btn { flex: 1; min-height: 44px; }
-.lab__log { margin: 8px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; color: var(--on-ink-dim); font-size: 11px; }
+.lab__log { margin: 8px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; color: var(--text-dim); font-size: 11px; }
 .lab__stage { display: flex; align-items: stretch; justify-content: center; padding: 12px; }
 /* a moldura do jogo centra o conteúdo com padding = (100vw − 920px)/2 porque em tela cheia ela É a
    viewport; aqui ela é estática e já limitada a 920px — sem isso, em janela larga o padding engole a

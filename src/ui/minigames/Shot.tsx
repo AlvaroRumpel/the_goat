@@ -118,7 +118,6 @@ export function ShotGame({ seed, context, build, age, quarter, league, number, l
       <div className="mg-sh-stage">
         <svg ref={svgRef} className="mg-sh-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true"
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}>
-          <rect className="mg-sh__paper" x={0} y={0} width={W} height={H} />
           <Floor w={W} />
           <Hoop x={px(scene.d)} />
           <Figure x={px(scene.gap + 0.28)} dir={-1} them hand={{ x: px(scene.gap), y: py(scene.who.reach) }} shoulder={scene.who.reach - 0.85} label={scene.who.short} />

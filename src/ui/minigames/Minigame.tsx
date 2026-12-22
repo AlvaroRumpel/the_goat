@@ -64,7 +64,7 @@ export function ArcadePanel({ state, dispatch, active }: { state: GameState; dis
   return (
     <div className="game-decision mg-frame">
       {firstGame && (
-        <div className="hint" style={{ borderLeft: '2px solid var(--red)', paddingLeft: 10 }}>
+        <div className="hint" style={{ borderLeft: '4px solid var(--line-soft)', paddingLeft: 10 }}>
           {t(lang, 'game.tutorialArcade')}
         </div>
       )}
@@ -73,7 +73,7 @@ export function ArcadePanel({ state, dispatch, active }: { state: GameState; dis
         <span className="mono-label">{t(lang, 'moment.' + moment.id + '.label')}</span>
         <span className="mono-label mg-frame__opp">{star.short} · {star.pos} · {star.ovr}</span>
       </div>
-      <div style={{ fontSize: 15, lineHeight: 1.4 }}>{t(lang, moment.situationKey, moment.params)}</div>
+      <div style={{ fontSize: 17, lineHeight: 1.35 }}>{t(lang, moment.situationKey, moment.params)}</div>
       <div className="mg-frame__hint">{t(lang, 'mg.hint.' + kind)}</div>
       {!ready ? (
         <ReadyCard kind={kind} lang={lang} onGo={() => setReadyIdx(idx)} />
@@ -96,7 +96,7 @@ export function ArcadePanel({ state, dispatch, active }: { state: GameState; dis
       )}
       {holding === null && (
         <button type="button" onClick={() => dispatch({ type: 'SKIP_GAME' })}
-          className="mono-label" style={{ background: 'none', border: 0, color: 'var(--on-ink-dim)', textAlign: 'center', cursor: 'pointer' }}>
+          className="mono-label" style={{ background: 'none', border: 0, color: 'var(--text-dim)', textAlign: 'center', cursor: 'pointer' }}>
           {t(lang, 'game.simulate')}
         </button>
       )}

@@ -1,70 +1,66 @@
 /* --- MURALHA (mg-defense): meia-quadra 2D da prancheta + HUD por cima (cartão, relógio, contenção, gestos) --- */
-/* o tabuado do Court usa as vars da prancheta — declaradas em .mg-pb; repetir aqui */
-.mg-defense { display: flex; flex-direction: column; --pb-wood-a: #DDD0B3; --pb-wood-b: #D3C4A3; --pb-joint: #BFAE86; }
-.mg-df-stage { position: relative; width: 100%; flex: 1; min-height: 180px; display: flex; background: var(--paper); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.mg-defense { display: flex; flex-direction: column; }
+.mg-df-stage { position: relative; width: 100%; flex: 1; min-height: 180px; display: flex; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .mg-df-svg { display: block; width: 100%; height: 100%; }
-.mg-df-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--ink-3); }
-.mg-df-padbtn { min-height: 56px; padding: 8px 4px; font-size: 11px; letter-spacing: 0.04em; display: flex; flex-direction: column;
+.mg-df-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.mg-df-padbtn { min-height: 56px; padding: 6px 4px; font-size: 15px; display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 3px; }
-.mg-df-padbtn__key { font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: 0.1em; color: var(--accent-warm); }
-.mg-pb__armed .mg-df-padbtn__key { color: var(--ink); }
-/* ímãs/bola posicionados por transform: o tick de 20 Hz vira deslize contínuo (drive interpolado no engine) */
+.mg-df-padbtn__key { font: inherit; font-size: 14px; color: var(--text-dim); }
+.mg-pb__armed .mg-df-padbtn__key { color: var(--on-accent); }
+/* peças/bola posicionados por transform: o tick de 20 Hz vira deslize contínuo (drive interpolado no engine) */
 .mg-df__pos { transition: transform 60ms linear; }
 :root[data-motion="off"] .mg-df__pos { transition: none; }
 
-.mg-df__cone { fill: rgba(28, 26, 22, 0.06); stroke: var(--ink); stroke-opacity: 0.5; stroke-width: 4; stroke-dasharray: 18 14; }
-.mg-df__cone--on { fill: rgba(168, 35, 28, 0.22); stroke: var(--red); stroke-opacity: 1; }
-.mg-df__glyph { fill: var(--red); font-family: var(--mono); font-size: 48px; font-weight: 600; }
-.mg-df__glyph-name { fill: var(--red); font-family: var(--mono); font-size: 20px; letter-spacing: 0.1em; }
-.mg-df__you--air .mg-pb__mag { stroke: var(--ink); stroke-width: 9; stroke-dasharray: 22 14; }
-.mg-df__you--armed .mg-pb__mag { stroke: var(--accent-warm); stroke-width: 12; }
-.mg-df__ball--loose { fill: var(--accent-warm); stroke: var(--red); stroke-width: 8; }
-.mg-df-armed { font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; color: var(--accent-warm); }
+.mg-df__cone { fill: color-mix(in srgb, var(--text) 6%, transparent); stroke: var(--text); stroke-opacity: 0.5; stroke-width: 4; stroke-dasharray: 18 14; }
+.mg-df__cone--on { fill: color-mix(in srgb, var(--accent) 24%, transparent); stroke: var(--accent); stroke-opacity: 1; }
+.mg-df__glyph { fill: var(--rival); font-size: 48px; font-weight: 600; }
+.mg-df__glyph-name { fill: var(--rival); font-size: 30px; font-weight: 600; }
+.mg-df__you--air .mg-pb__mag { stroke: var(--text); stroke-width: 9; stroke-dasharray: 22 14; }
+.mg-df__you--armed .mg-pb__mag { stroke: var(--text); stroke-width: 14; }
+.mg-df__ball--loose { fill: var(--accent); stroke: var(--text); stroke-width: 10; }
+.mg-df-armed { font-size: 15px; font-weight: 700; color: var(--text); }
 
 .mg-df-hud { position: absolute; inset: 8px 10px; display: flex; flex-direction: column;
-  pointer-events: none; color: var(--ink); text-shadow: none; }
+  pointer-events: none; }
 .mg-df-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .mg-df-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.mg-df-clock { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; color: var(--body-dim); }
-.mg-df-clock b { color: var(--accent-warm); font-size: 17px; margin-left: 6px; }
+.mg-df-clock { font-size: 14px; font-weight: 600; color: var(--text-dim); }
+.mg-df-clock b { color: var(--text); font-size: 22px; margin-left: 6px; }
 .mg-df-contain { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; width: 108px;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: var(--body-dim); }
-.mg-df-contain__track { width: 100%; height: 4px; background: rgba(28, 26, 22, 0.18); }
-.mg-df-contain__fill { display: block; height: 100%; background: var(--red); }
+  font-size: 14px; font-weight: 600; color: var(--text-dim); }
+.mg-df-contain__track { width: 100%; height: 8px; background: var(--line-soft); }
+.mg-df-contain__fill { display: block; height: 100%; background: var(--accent); }
 
 /* cartão de tendências: pequeno no canto durante o duelo, grande na abertura */
 .mg-df-card { display: flex; flex-direction: column; gap: 2px; padding: 5px 8px; width: 155px; max-width: 52%;
-  background: rgba(28, 26, 22, 0.72); border-left: 3px solid var(--red); color: var(--on-ink); }
-.mg-df-card__name { font-family: var(--black); font-size: 11px; letter-spacing: 0.02em;
+  background: color-mix(in srgb, var(--bg) 80%, transparent); border-left: 4px solid var(--rival); }
+.mg-df-card__name { font-weight: 700; font-size: 15px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-df-card__line { display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--on-ink-dim); }
-.mg-df-card__line b { color: var(--on-ink); font-weight: 600; }
-.mg-df-card__last { margin-top: 2px; border-top: 1px solid rgba(237, 230, 214, 0.2); padding-top: 3px; }
-.mg-df-card__last b { color: var(--accent-warm); letter-spacing: 0.14em; }
+  font-size: 14px; color: var(--text-dim); }
+.mg-df-card__line b { color: var(--text); font-weight: 700; }
+.mg-df-card__last { margin-top: 2px; border-top: 1px solid var(--line-soft); padding-top: 3px; }
+.mg-df-card__last b { letter-spacing: 0.1em; }
 .mg-df-card--big { width: 230px; max-width: 78%; gap: 4px; padding: 12px 14px; }
-.mg-df-card--big .mg-df-card__name { font-size: 19px; }
-.mg-df-card--big .mg-df-card__line { font-size: 12px; }
+.mg-df-card--big .mg-df-card__name { font-size: 24px; }
+.mg-df-card--big .mg-df-card__line { font-size: 17px; }
 
 .mg-df-intro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 8px; background: rgba(28, 26, 22, 0.55); color: var(--on-ink);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
-.mg-df-ready { font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; color: var(--on-ink-dim); }
+  justify-content: center; gap: 8px; background: color-mix(in srgb, var(--bg) 75%, transparent); }
+.mg-df-ready { font-size: 16px; font-weight: 600; }
 
-/* legenda dos glifos dele (o que o movimento ao lado do ímã significa) + legenda das teclas: faixas rasteiras */
+/* legenda dos glifos dele (o que o movimento ao lado da peça significa) + legenda das teclas: faixas rasteiras */
 /* colunas por largura (≥104px cabe "ENTRE AS PERNAS" a 9px mono): 3 colunas a 360px, 8 a 920px; nome quebra em vez de cortar */
 .mg-df-legend { margin-top: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 1px; }
 .mg-df-legend span { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 22px; padding: 2px 3px;
-  background: rgba(28, 26, 22, 0.42); font-family: var(--mono); font-size: 9px; letter-spacing: 0.04em; color: var(--body-dim); text-align: center; }
-.mg-df-legend b { color: var(--red); font-size: 12px; font-weight: 600; }
+  background: color-mix(in srgb, var(--bg) 80%, transparent); font-size: 13px; font-weight: 600; line-height: 1.05; color: var(--text); text-align: center; }
+.mg-df-legend b { color: var(--rival); font-size: 14px; }
 .mg-df-gest { margin-top: 1px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; }
 .mg-df-gest span { display: flex; align-items: center; justify-content: center; text-align: center;
-  min-height: 34px; padding: 3px; background: rgba(28, 26, 22, 0.42); font-family: var(--mono);
-  font-size: 10px; letter-spacing: 0.04em; color: var(--body-dim); }
+  min-height: 34px; padding: 3px; background: color-mix(in srgb, var(--bg) 80%, transparent);
+  font-size: 14px; font-weight: 600; line-height: 1.05; }
 
 /* grito do desfecho, por cima da animação */
 .mg-df-shout { position: absolute; left: 0; right: 0; top: 32%; padding: 8px 10px; text-align: center;
-  background: rgba(28, 26, 22, 0.62); font-family: var(--black); font-size: 30px; letter-spacing: 0.03em;
-  color: var(--on-ink); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85); pointer-events: none; }
-.mg-df-shout small { display: block; margin-top: 4px; font-family: var(--mono); font-size: 11px;
-  letter-spacing: 0.16em; color: var(--accent-warm); }
+  background: color-mix(in srgb, var(--bg) 80%, transparent); font-weight: 700; font-size: 38px; line-height: 1; pointer-events: none; }
+.mg-df-shout small { display: block; margin-top: 4px; font-size: 17px; font-weight: 600; }
