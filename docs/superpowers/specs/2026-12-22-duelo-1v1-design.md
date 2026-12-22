@@ -1,6 +1,6 @@
 # Duelo 1 contra 1 por convite: design
 
-**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** não iniciada. O protótipo espera a direção visual; a primeira versão espera também a mecânica de evolução (§11 e §12).
+**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída em 2026-12-22, esperando o dono jogar: `npm run dev` e `/lab.html?duelo`. A etapa 1 espera esse aval e a mecânica de evolução (§11 e §12).
 
 Marcação usada neste documento: **[dono]** = escolhido pelo dono na conversa; **[proposta]** = decisão minha, apresentada ou não, aceita pelo dono ao aprovar o documento; **[construtor]** = quem implementar decide.
 

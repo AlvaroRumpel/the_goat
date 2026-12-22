@@ -1,0 +1,66 @@
+/* PROTÓTIPO do embate (/lab.html?duelo): sai junto com src/proto/duelo */
+.pd .mg-title { white-space: normal; }
+.pd-count, .pd-note { font-size: 16px; color: var(--text-dim); }
+.pd-stage { flex-basis: 220px; min-height: 200px; }
+.pd-trail { fill: none; stroke: var(--accent); stroke-width: 5; stroke-dasharray: 9 7; stroke-linecap: round; stroke-linejoin: round; }
+.mg-df__move.pd-mine { fill: var(--accent); }
+.pd-faint { opacity: 0.35; }
+.pd-why { fill: var(--accent); stroke: var(--bg); stroke-width: 6; paint-order: stroke; font-size: 22px; font-weight: 700; text-anchor: middle; }
+.pd-why.pd-mine { fill: var(--rival); }
+
+.pd-page { gap: 12px; font-size: 17px; line-height: 1.35; touch-action: auto; }
+.pd-page h3 { font-size: 20px; line-height: 1.1; }
+.pd-big { font-size: 21px; font-weight: 600; }
+.pd-face { display: grid; grid-template-columns: 1fr 1.1fr 1fr; align-items: center; text-align: center; border-bottom: 4px solid var(--text); }
+.pd-face .fig { width: 100%; height: clamp(120px, 25dvh, 240px); }
+.pd-face b { display: block; font-size: 46px; line-height: 1; white-space: nowrap; }
+.pd-face span { font-size: 15px; line-height: 1.2; color: var(--text-dim); }
+.pd-final { font-size: 52px; text-align: center; }
+.pd-final--loss { color: var(--text); }
+.pd-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+.pd-attrs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 16px; font-size: 16px; }
+.pd-attrs div { display: flex; justify-content: space-between; }
+.pd-attrs dt { color: var(--text-dim); }
+.pd-attrs dd { font-weight: 700; }
+.pd-max { display: flex; align-items: center; gap: 6px; }
+.pd-max span { flex: 1; font-size: 16px; color: var(--text-dim); }
+.pd-max .mg-btn { width: 44px; }
+
+.pd-seq { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; list-style: none; }
+.pd-seq li { display: grid; place-items: center; min-height: 34px; padding: 2px; border: 2px dashed var(--line); border-radius: var(--radius); font-size: 14px; font-weight: 600; line-height: 1; text-align: center; color: var(--text-dim); }
+.pd-seq .is-on { border: 2px solid var(--text); color: var(--text); }
+.pd-seq .pd-seq__fin.is-on { border-color: var(--accent); color: var(--accent); }
+.pd-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pd-pad--fin { grid-template-columns: repeat(4, 1fr); }
+.pd-pad .mg-btn { min-height: 48px; padding: 4px; }
+.pd-pad small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--text-dim); }
+.pd-pad--fin .mg-btn:not(:disabled) { border-color: var(--accent); }
+.pd-pad .pd-undo { border-style: dashed; border-color: var(--line); color: var(--text-dim); }
+.pd-pad--done .mg-btn { min-height: 56px; }
+
+.pd-list { display: flex; flex-direction: column; gap: 6px; list-style: none; }
+.pd-list .mg-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px; text-align: left; }
+.pd-list b { font-size: 24px; color: var(--accent); }
+.pd-pips { display: flex; align-items: center; gap: 6px; color: var(--accent); }
+.pd-pips span { flex: 1; color: var(--text); font-weight: 600; }
+.pd-pips i { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid currentColor; border-radius: var(--radius); font-style: normal; font-weight: 700; }
+.pd-pips .is-in { background: currentColor; }
+.pd-pips .is-in b { color: var(--on-accent); }
+.pd-pips--rival { color: var(--rival); }
+
+/* desfecho: corte para a cesta, dentro do palco */
+.pd-end { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; padding-bottom: 10px; }
+.pd-end .mg-shout { max-width: 90%; font-size: 34px; }
+.pd-next { min-height: 52px; padding-inline: 28px; font-size: 20px; }
+/* a quadra some no corte; sem fundo próprio, a luz do poste continua inteira */
+.pd-stage:has(.pd-rim) > .mg-df-svg { visibility: hidden; }
+.pd-rim { position: absolute; inset: 0; z-index: -1; animation: mg-in 120ms ease-out; }
+.pd-rim svg { width: 100%; height: 100%; }
+.pd-rim__ball { offset-rotate: 0deg; animation: pd-fly 1.25s cubic-bezier(0.35, 0.1, 0.7, 0.9) both; }
+@keyframes pd-fly { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@media (max-height: 480px) {
+  .pd-stage { flex-basis: 130px; min-height: 130px; }
+  .pd-pad:not(.pd-pad--fin, .pd-pad--done) { grid-template-columns: repeat(6, 1fr); }
+  .pd-pad small { display: none; }
+  .pd-pad .mg-btn, .pd-pad--done .mg-btn { min-height: 44px; }
+}
