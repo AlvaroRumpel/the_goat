@@ -2,6 +2,13 @@
 <html lang="pt">
   <head>
     <meta charset="UTF-8" />
+    <!-- Antes de qualquer outro script: tira código e chave do duelo do endereço, para não chegarem a anúncio nem a métrica. -->
+    <script>
+      if (/^#duelo=/.test(location.hash)) {
+        try { sessionStorage.setItem('thegoat:duelo-link', location.hash) } catch (e) { window.__duelo = location.hash }
+        history.replaceState(null, '', location.pathname + location.search)
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />

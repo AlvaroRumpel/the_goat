@@ -1,0 +1,64 @@
+// Save do duelo no aparelho: uma chave por código, separada da carreira (thegoat:v7 só é LIDO, pelo idioma).
+import { STORAGE_KEY } from '../state'
+import type { Lang } from '../i18n'
+import type { Attack } from '../engine/duelo/clash'
+import type { SideNo } from '../engine/duelo/rules'
+import type { DuelPlayer, Run } from './run'
+import type { DuelPrep } from './wire'
+
+export interface DuelLocal {
+  code: string; key: string; seed: number; side: SideNo; me: DuelPlayer; foe: string | null
+  run: Run | null                 // some quando o preparo é aceito pelo servidor
+  attacks: Attack[]               // rascunho dos cinco
+  prep: DuelPrep | null
+  invited: boolean; compared: boolean; watched: number   // telas já vistas
+  over: boolean                   // venceu sem fim, ou foi apagado do servidor
+  at: number
+}
+
+const DUEL = 'thegoat:duelo:', PENDING = 'thegoat:duelo-chave:', LANG = 'thegoat:duelo-lang', OPEN = 'thegoat:duelo-open'
+const attempt = <T>(f: () => T, or: T): T => { try { return f() } catch { return or } }
+
+export const canStore = (): boolean => attempt(() => {
+  localStorage.setItem(PENDING + 'teste', '1')
+  localStorage.removeItem(PENDING + 'teste')
+  return true
+}, false)
+
+const read = (k: string): DuelLocal | null => attempt(() => {
+  const d = JSON.parse(localStorage.getItem(k) ?? 'null') as DuelLocal | null
+  return d && typeof d.code === 'string' && typeof d.key === 'string' && Number.isInteger(d.seed) && d.me ? d : null
+}, null)
+
+export const loadDuel = (code: string): DuelLocal | null => read(DUEL + code)
+export const listDuels = (): DuelLocal[] => attempt(() =>
+  Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!)
+    .filter(k => k.startsWith(DUEL)).map(read).filter(d => d !== null).sort((a, b) => b.at - a.at), [])
+/** false = o navegador não guardou. */
+export const saveDuel = (d: DuelLocal): boolean => attempt(() => { localStorage.setItem(DUEL + d.code, JSON.stringify(d)); return true }, false)
+export const dropDuel = (code: string): void => attempt(() => localStorage.removeItem(DUEL + code), undefined)
+
+export const newKey = (): string => [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('')
+/** Chave guardada ANTES do envio: se a resposta se perder, repetir usa a mesma e cai na mesma vaga. */
+export function pendingKey(slot: string): string {
+  const old = attempt(() => localStorage.getItem(PENDING + slot), null)
+  if (old) return old
+  const k = newKey()
+  attempt(() => localStorage.setItem(PENDING + slot, k), undefined)
+  return k
+}
+export const clearPending = (slot: string): void => attempt(() => localStorage.removeItem(PENDING + slot), undefined)
+
+const asLang = (x: unknown): Lang | null => (x === 'pt' || x === 'en' ? x : null)
+export function duelLang(): Lang {
+  return asLang(attempt(() => new URLSearchParams(location.search).get('lang'), null))
+    ?? asLang(attempt(() => localStorage.getItem(LANG), null))
+    ?? asLang(attempt(() => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')?.lang, null))
+    ?? (attempt(() => navigator.language, 'pt').toLowerCase().startsWith('pt') ? 'pt' : 'en')
+}
+export const setDuelLang = (l: Lang): void => attempt(() => localStorage.setItem(LANG, l), undefined)
+
+/** Duelo aberto nesta aba: recarregar a página volta para ele. */
+export const openCode = (): string | null => attempt(() => sessionStorage.getItem(OPEN), null)
+export const setOpenCode = (code: string | null): void =>
+  attempt(() => (code ? sessionStorage.setItem(OPEN, code) : sessionStorage.removeItem(OPEN)), undefined)
