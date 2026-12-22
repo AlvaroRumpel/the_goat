@@ -4,12 +4,12 @@ import { act, DT, LEAD, seedOf, sideOf, start, step, type Attack, type Cmd, type
 import { DUEL_VER, POSSESSIONS } from '../../engine/duelo/rules'
 import { createRng } from '../../engine/rng'
 import { duelApi } from '../../duelo/api'
-import { boardOf } from '../../duelo/step'
+import { boardOf, targetOf } from '../../duelo/step'
 import type { DuelDefense, DuelError, DuelView } from '../../duelo/wire'
 import { track } from '../analytics'
 import { useSwipe, type Gesture } from '../minigames/useSwipe'
 import { Placar } from './Ataques'
-import { plural, short, Trilha, type DuelScreen } from './parts'
+import { Options, plural, short, Trilha, type DuelScreen } from './parts'
 import { Desfecho, Quadra } from './Quadra'
 
 const GONE: DuelError[] = ['conflict', 'missing', 'expired', 'denied']     // o servidor sabe mais que a tela
@@ -24,7 +24,7 @@ export function Defesa({ l, v, lang, save, apply, refresh, onExit }: DuelScreen 
   const [err, setErr] = useState<DuelError | null>(null)
   const [nonce] = useState(() => crypto.getRandomValues(new Uint32Array(2)).join('-'))
   const [me] = useState(() => sideOf(v.me.prep!.summary.attrs)), [him] = useState(() => sideOf(v.foe!.prep!.summary.attrs))
-  const board = boardOf(v, l.watched)
+  const board = boardOf(v, l.watched), hint = need(lang, foe, targetOf(v), POSSESSIONS - n)
 
   const load = async (k: number) => {
     setBusy(true)
@@ -64,7 +64,7 @@ export function Defesa({ l, v, lang, save, apply, refresh, onExit }: DuelScreen 
   if (attack) return (
     <Placar lang={lang} us={board.us} them={board.them} foe={foe} clock={clock}>
       <Posse key={n} lang={lang} attack={attack} him={him} me={me} seed={seedOf(v.seed, v.foe!.side, n)} foe={foe} nums={[l.me.number, v.foe!.number]}
-        hint={err ? t(lang, 'duel.error.unsent') : need(lang, foe, board, POSSESSIONS - n)} next={t(lang, err ? 'duel.retry' : wait ? 'duel.sending' : last ? 'duel.defend.last' : 'duel.defend.next')} busy={wait && !err}
+        hint={err ? t(lang, 'duel.error.unsent') : hint} next={t(lang, err ? 'duel.retry' : wait ? 'duel.sending' : last ? 'duel.defend.last' : 'duel.defend.next')} busy={wait && !err}
         onEnd={(cmds, end) => { const defense = { ver: DUEL_VER, cmds, end }; save({ pending: { n, defense } }); void deliver(defense) }}
         onNext={() => { setWait(true); if (err && l.pending) void deliver(l.pending.defense) }} />
     </Placar>
@@ -75,12 +75,12 @@ export function Defesa({ l, v, lang, save, apply, refresh, onExit }: DuelScreen 
       <div className="mg du-page">
         <h2 className="mg-title">{t(lang, 'duel.title.defend')}</h2>
         {l.watched >= POSSESSIONS && v.foe!.defs && <Trilha label={t(lang, 'duel.trail.mine')} ends={v.foe!.defs.map(d => d.end)} />}
-        <p className="du-big">{need(lang, foe, board, POSSESSIONS - n)}</p>
+        <p className="du-big">{hint}</p>
         <h3>{t(lang, 'duel.rules.title')}</h3>
         <ul className="mg-ready__rules">{[1, 2, 3, 4].map(i => <li key={i}>{t(lang, 'duel.rules.' + i)}</li>)}</ul>
         <p className="du-note">{t(lang, 'duel.rules.once')}</p>
         {err && <p role="alert" className="evline">{t(lang, err === 'offline' ? 'duel.error.offline' : 'duel.error.busy')}</p>}
-        <button type="button" className="mg-skip" onClick={onExit}>{t(lang, 'duel.exit')}</button>
+        <Options l={l} lang={lang} className="mg-skip" onExit={onExit} />
         <button type="button" className="mg-btn mg-btn--red mg-ready__go" disabled={busy || (wait && !err)} onClick={again}>
           {t(lang, busy || (wait && !err) ? 'duel.sending' : err ? 'duel.retry' : n ? 'duel.defend.resume' : 'duel.defend.go', { n: n + 1 })}
         </button>
@@ -89,10 +89,10 @@ export function Defesa({ l, v, lang, save, apply, refresh, onExit }: DuelScreen 
   )
 }
 
-function need(lang: Lang, foe: string, b: ReturnType<typeof boardOf>, left: number): string {
-  const d = b.us - b.them + (b.lead[0] > b.lead[1] ? 1 : 0)          // empate é de quem venceu mais temporadas
+function need(lang: Lang, foe: string, d: number | null, left: number): string {
   const poss = plural(lang, 'duel.poss', left)
-  return d <= 0 ? t(lang, 'duel.need.behind', { foe, poss }) : t(lang, 'duel.need', { foe, poss, pts: plural(lang, 'duel.pts', d) })
+  if (d === null) return t(lang, 'duel.need.open', { foe, poss })          // meus ataques ainda não foram defendidos: não há alvo
+  return d === 0 ? t(lang, 'duel.need.behind', { foe, poss }) : t(lang, 'duel.need', { foe, poss, pts: plural(lang, 'duel.pts', d) })
 }
 
 const PAD: [Gesture, string, string][] = [['left', 'duel.key.left', '◀'], ['tap', 'duel.key.steal', '▼'], ['up', 'duel.key.contest', '▲'], ['right', 'duel.key.right', '▶']]

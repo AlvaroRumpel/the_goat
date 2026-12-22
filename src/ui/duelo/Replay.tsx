@@ -4,11 +4,11 @@ import { DT, type Attack, type Play } from '../../engine/duelo/clash'
 import { POSSESSIONS } from '../../engine/duelo/rules'
 import { boardOf, playOf } from '../../duelo/step'
 import { Placar } from './Ataques'
-import { describe, short, type DuelScreen } from './parts'
+import { describe, Options, short, type DuelScreen } from './parts'
 import { Desfecho, Quadra, shout, why } from './Quadra'
 
 /** Como o outro defendeu os meus cinco, um a um. */
-export function Replay({ l, v, lang, save }: DuelScreen) {
+export function Replay({ l, v, lang, save, onExit }: DuelScreen & { onExit(): void }) {
   const n = l.watched, foe = short(v.foe!.name), mine = v.me.prep!, d = v.foe!.defs![n], attack = mine.attacks[n], board = boardOf(v, n)
   const play = useMemo(() => playOf(attack, mine.summary.attrs, v.foe!.prep!.summary.attrs, v.seed, v.me.side, n, d), [attack, mine, v, n, d])
   const next = t(lang, n === POSSESSIONS - 1 ? (v.me.defs.length < POSSESSIONS ? 'duel.watch.turn' : 'duel.defend.last') : 'duel.attack.next')
@@ -24,7 +24,10 @@ export function Replay({ l, v, lang, save }: DuelScreen) {
               <p className="du-big">{shout(lang, d.end, true, foe)}. {why(lang, d.end, true, foe)}.</p>
               <button type="button" className="mg-btn mg-btn--red mg-ready__go" onClick={go}>{next}</button>
             </div>}
-        {n < POSSESSIONS - 1 && <button type="button" className="mg-skip" onClick={() => save({ watched: POSSESSIONS })}>{t(lang, 'duel.watch.skip')}</button>}
+        <div className="du-foot">
+          {n < POSSESSIONS - 1 && <button type="button" className="mg-skip" onClick={() => save({ watched: POSSESSIONS })}>{t(lang, 'duel.watch.skip')}</button>}
+          <Options l={l} lang={lang} className="mg-skip" onExit={onExit} />
+        </div>
       </div>
     </Placar>
   )

@@ -113,4 +113,5 @@ export function viewOf(d: Duel, hash: string, now: number): DuelView | 'denied' 
   }
 }
 
-export const inviteOf = (d: Duel): DuelInvite => ({ code: d.code, from: { name: d.a.name, number: d.a.number }, full: d.b !== null })
+export const inviteOf = (d: Duel): DuelInvite => 
+  d.b ? { code: d.code, from: null, full: true } : { code: d.code, from: { name: d.a.name, number: d.a.number }, full: false }

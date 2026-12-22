@@ -1,6 +1,6 @@
 // Duelo inteiro pela interface, contra o servidor local. Não entra no vitest.
 //   npm run dev:duelo   (em outro terminal) ; PW_CHANNEL=msedge node tests/e2e-duelo.mjs
-// Três cenas em paralelo: um duelo completo, um que termina com o computador e um convite que vence.
+// Quatro cenas em paralelo: um duelo completo, um que termina com o computador, um convite que vence e as idas e voltas.
 import { chromium } from 'playwright'
 import { execSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
@@ -140,7 +140,7 @@ async function actor(who, size, lang, num) {
         await next.waitFor(); await once('18-replay')
         check(await page.locator('.du-stage').count() === 1, `${who}: replay não animou`)
         await next.click()
-      } else if (await ready.count()) { await once('16-largada'); if (done >= stopAt) return; await ready.click(); await page.waitForSelector('.mg-df-pad'); await bot() }
+      } else if (await ready.count()) { await once('16-largada'); check(await btn('duel.options').count() === 1, `${who}: largada da defesa sem Opções`); if (done >= stopAt) return; await ready.click(); await page.waitForSelector('.mg-df-pad'); await bot() }
       else if (await page.locator('.mg-df-pad').count()) {
         if (done >= stopAt) { await page.evaluate(() => clearInterval(window.bot)); await reload(); return }
         await page.waitForTimeout(1300); await once('17-defesa')
@@ -154,6 +154,58 @@ async function actor(who, size, lang, num) {
   }
   me.score = async () => (await page.locator('.du-face b').first().innerText()).split(' x ').map(Number)
   return me
+}
+
+/** Voltar, trocar de navegador, reenviar o convite, duas abas. */
+async function returning() {
+  const a = await actor('Gabi', '390x664', 'pt', 11), b = await actor('Hugo', '390x664', 'en', 12)
+  const code = await a.create(), steps = p => p.locator('.draft__steps .is-done').count()
+  await a.page.waitForSelector('.draft')
+  await a.btn('duel.options').click()
+  const resend = a.page.locator('.du-options').getByRole('button', { name: a.T('duel.invite.copy') })
+  check(await resend.count() === 1, 'Opções sem o convite enquanto ninguém entrou')
+  await a.shot('28-opcoes-convite'); await a.page.locator('.du-options .topbar__link').click()
+
+  await b.page.goto(`${URL_BASE}/#duelo=${code}`, { waitUntil: 'domcontentloaded' }); await b.page.waitForSelector('#setup-name')
+  check(await b.page.getByText(b.T('duel.join.you')).count() === 1, 'a entrada não avisa quem criou o duelo')
+  await b.identity('Hugo'); await b.shot('29-entrar'); await b.btn('duel.join.go').click(); await b.page.waitForSelector('.draft')
+  await b.btn('duel.options').click()
+  check(await b.page.locator('.du-options').getByRole('button', { name: b.T('duel.invite.copy') }).count() === 0, 'Opções oferece convite com o duelo cheio')
+  await b.page.locator('.du-options').getByRole('button', { name: b.T('duel.exit') }).click(); await b.page.waitForSelector('.home')
+  check(await b.btn('duel.home').count() === 1, 'a Home voltou em português para quem joga em inglês')
+  await b.page.locator('.home__duelrow').click(); await b.page.waitForSelector('.draft')
+  check(await b.btn('duel.options').count() === 1, 'o duelo trocou de idioma ao reabrir')
+
+  // aviso "já tem duas pessoas" e o link pessoal colado na mesma aba
+  const key = await a.page.evaluate(c => JSON.parse(localStorage.getItem('thegoat:duelo:' + c)).key, code)
+  const c = await actor('Gabi 2', '390x664', 'pt', 11)
+  await c.page.goto(`${URL_BASE}/#duelo=${code}`, { waitUntil: 'domcontentloaded' }); await c.page.getByText(c.T('duel.error.full.title')).waitFor()
+  await c.page.evaluate(h => { location.hash = h }, `#duelo=${code}.${key}`)
+  await c.page.waitForSelector('.draft', { timeout: 5000 }).catch(() => problems.push('link pessoal colado na aba do erro não abriu o duelo'))
+
+  // duas abas do mesmo navegador: a parada acompanha a que andou
+  const two = await a.ctx.newPage()
+  await two.goto(URL_BASE, { waitUntil: 'domcontentloaded' }); await two.locator('.home__duelrow').click()
+  await two.getByTestId('attr-row').first().click(); await two.locator('.draft__actions .btn--primary').click()
+  await two.waitForFunction(() => document.querySelectorAll('.draft__steps .is-done').length === 1)
+  await a.page.waitForTimeout(400)
+  check(await steps(a.page) === 1, 'a aba parada ficou no passado')
+  await two.close()
+
+  // a lista da Home confere com o servidor quem estava esperando
+  await a.page.evaluate(c => { const k = 'thegoat:duelo:' + c, d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify({ ...d, last: 'wait' })) ; sessionStorage.removeItem('thegoat:duelo-open') }, code)
+  await a.page.reload({ waitUntil: 'domcontentloaded' })
+  await a.page.locator('.home__duelrow', { hasText: a.T('duel.status.yours') }).waitFor({ timeout: 5000 }).catch(() => problems.push('a Home continuou dizendo Esperando'))
+
+  // o pedaço do duelo não baixou: o convite não se perde
+  const d = await actor('Rede ruim', '390x664', 'pt', 1)
+  await d.ctx.route(/DuelApp-.*\.js/, r => r.abort())
+  await d.page.goto(`${URL_BASE}/#duelo=${code}`, { waitUntil: 'domcontentloaded' })
+  await d.page.getByRole('heading', { name: d.T('duel.error.offline.title') }).waitFor({ timeout: 5000 }).catch(() => problems.push('sem o aviso de rede quando o duelo não baixa'))
+  await d.shot('30-nao-baixou'); await d.ctx.unroute(/DuelApp-.*\.js/)
+  await d.btn('duel.retry').click({ timeout: 3000 }).catch(() => d.page.reload())
+  await d.page.getByText(d.T('duel.error.full.title')).waitFor({ timeout: 5000 }).catch(() => problems.push('tentar de novo perdeu o convite'))
+  return 'voltas e abas'
 }
 
 async function complete() {
@@ -217,6 +269,8 @@ async function expired() {
   const code = await a.create()
   await a.prepare()
   await a.page.getByText(a.T('duel.wait.nobody')).waitFor(); await a.shot('25-ninguem')
+  await a.btn('duel.wait.refresh').click()
+  await a.page.getByText(a.T('duel.wait.same')).waitFor({ timeout: 4000 }).catch(() => problems.push('conferir a vez não responde nada'))
   sql(`UPDATE duel SET data = json_set(data, '$.createdAt', json_extract(data, '$.createdAt') - ${8 * DAY}), expires = expires - ${8 * DAY} WHERE code = '${code}'`)
   await a.btn('duel.wait.refresh').click()
   await a.btn('duel.over.remake').waitFor(); await a.shot('26-vencido'); await a.btn('duel.over.remake').click()
@@ -230,7 +284,7 @@ async function expired() {
   return 'vencido e reaproveitado'
 }
 
-const only = process.argv[2], scenes = { complete, computer, expired }, t0 = Date.now()
+const only = process.argv[2], scenes = { complete, computer, expired, returning }, t0 = Date.now()
 await Promise.all(Object.entries(scenes).filter(([k]) => !only || k === only).map(([k, f]) =>
   f().then(r => console.log('ok', r, `${Math.round((Date.now() - t0) / 1000)}s`), e => problems.push(`${k}: ${e.message.split('\n').slice(0, 4).join(' ')}`))))
 if (problems.length) for (const a of actors) await a.page.screenshot({ path: `${OUT}/duelo-falha-${a.who}.png` }).catch(() => {})

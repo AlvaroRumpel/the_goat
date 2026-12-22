@@ -6,7 +6,7 @@ import { DUEL_VER, POSSESSIONS } from '../../engine/duelo/rules'
 import { summarize } from '../../duelo/run'
 import type { DuelLocal } from '../../duelo/store'
 import { MinigameFrame } from '../minigames/Minigame'
-import { describe, moveName, short } from './parts'
+import { describe, DuelBar, moveName, Options, short } from './parts'
 import { Quadra } from './Quadra'
 
 const TICK = 50, MAX = 3
@@ -23,7 +23,7 @@ export function Ataques({ l, lang, save, onExit }: { l: DuelLocal; lang: Lang; s
 
   if (slot === null) return (
     <div className="screen">
-      <div className="topbar du-bar"><span className="topbar__meta">{t(lang, 'duel.review.label')}</span><button type="button" className="topbar__link" onClick={onExit}>{t(lang, 'duel.exit')}</button></div>
+      <DuelBar l={l} lang={lang} onExit={onExit}>{t(lang, 'duel.review.label')}</DuelBar>
       <h1 className="headline du-lead">{t(lang, 'duel.review.title')}</h1>
       <p className="hint du-gap">{t(lang, 'duel.review.desc')}</p>
       <ol className="du-list">{mine.map((a, i) => (
@@ -40,7 +40,7 @@ export function Ataques({ l, lang, save, onExit }: { l: DuelLocal; lang: Lang; s
   const blocked = others.length === POSSESSIONS - 1 && new Set(others.map(a => a.finish)).size === 1 ? others[0].finish : null
   return (
     <div className="game-decision mg-frame fence du">
-      <div className="mg-card mg-board"><b>{t(lang, 'duel.you')}</b><span>{clock}</span><button type="button" className="mg-skip" onClick={onExit}>{t(lang, 'duel.exit')}</button></div>
+      <div className="mg-card mg-board"><b>{t(lang, 'duel.you')}</b><span>{clock}</span><Options l={l} lang={lang} className="mg-skip" onExit={onExit} /></div>
       <Montar key={slot} n={slot} lang={lang} num={l.me.number} foe={foe} attrs={attrs} blocked={blocked} last={mine.length >= POSSESSIONS - 1}
         onDone={a => {
           const next = [...mine]

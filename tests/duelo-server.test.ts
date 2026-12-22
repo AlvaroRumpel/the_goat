@@ -27,7 +27,7 @@ test('vaga: a mesma chave volta para a mesma vaga; um terceiro fica de fora', ()
 
 test('convite mostra só quem desafiou', () => {
   expect(inviteOf(open())).toEqual({ code: 'ABC234', from: ana, full: false })
-  expect(inviteOf(ready())).toEqual({ code: 'ABC234', from: ana, full: true })
+  expect(inviteOf(ready())).toEqual({ code: 'ABC234', from: null, full: true })     // com a vaga ocupada, estranho não vê o nome
 })
 
 test('preparo: uma vez só, do lado certo; repetir igual não muda nada', () => {

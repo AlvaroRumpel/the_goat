@@ -22,8 +22,9 @@ export interface DuelLocal {
 const DUEL = 'thegoat:duelo:', PENDING = 'thegoat:duelo-chave:', LANG = 'thegoat:duelo-lang', OPEN = 'thegoat:duelo-open'
 const attempt = <T>(f: () => T, or: T): T => { try { return f() } catch { return or } }
 
+/** Testa com folga: um duelo no meio das temporadas ocupa uns 64 mil caracteres. */
 export const canStore = (): boolean => attempt(() => {
-  localStorage.setItem(PENDING + 'teste', '1')
+  localStorage.setItem(PENDING + 'teste', 'x'.repeat(100_000))
   localStorage.removeItem(PENDING + 'teste')
   return true
 }, false)
@@ -39,6 +40,8 @@ export const listDuels = (): DuelLocal[] => attempt(() =>
     .filter(k => k.startsWith(DUEL)).map(read).filter(d => d !== null).sort((a, b) => b.at - a.at), [])
 /** false = o navegador não guardou. */
 export const saveDuel = (d: DuelLocal): boolean => attempt(() => { localStorage.setItem(DUEL + d.code, JSON.stringify(d)); return true }, false)
+/** O save deste duelo que vale: o da memória ou o que outra aba gravou depois. */
+export const freshest = (l: DuelLocal): DuelLocal => { const d = loadDuel(l.code); return d && d.at > l.at ? d : l }
 export const dropDuel = (code: string): void => attempt(() => localStorage.removeItem(DUEL + code), undefined)
 
 export const newKey = (): string => [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('')
@@ -50,6 +53,8 @@ export function pendingKey(slot: string): string {
   attempt(() => localStorage.setItem(PENDING + slot, k), undefined)
   return k
 }
+/** Chave que veio num link pessoal: fica guardada até o duelo ser salvo, mesmo que a página caia antes. */
+export const keepKey = (code: string, key: string): void => attempt(() => localStorage.setItem(PENDING + code, key), undefined)
 export const clearPending = (slot: string): void => attempt(() => localStorage.removeItem(PENDING + slot), undefined)
 
 const asLang = (x: unknown): Lang | null => (x === 'pt' || x === 'en' ? x : null)

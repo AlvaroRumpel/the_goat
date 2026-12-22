@@ -8,7 +8,7 @@ import { teamById } from '../../data/teams'
 import { duelApi } from '../../duelo/api'
 import { playRun } from '../../duelo/run'
 import { duelStep, localOf, syncLocal } from '../../duelo/step'
-import { clearPending, dropDuel, duelLang, loadDuel, pendingKey, saveDuel, setDuelLang, setOpenCode, type DuelLocal } from '../../duelo/store'
+import { clearPending, dropDuel, duelLang, freshest, keepKey, loadDuel, pendingKey, saveDuel, setDuelLang, setOpenCode, type DuelLocal } from '../../duelo/store'
 import type { DuelError, DuelInvite, DuelView } from '../../duelo/wire'
 import type { DuelPrep } from '../../duelo/wire'
 import { track } from '../analytics'
@@ -37,12 +37,12 @@ export function DuelApp({ open, onOpen, onExit }: Props) {
   useEffect(() => { setOpenCode(code); window.scrollTo(0, 0) }, [code])
   const pick = (l: Lang) => { setLang(l); setDuelLang(l) }
   const exit = () => { setOpenCode(null); onExit() }
-  const born = (v: DuelView, key: string) => { saveDuel(localOf(v, key, lang)); onOpen({ code: v.code, key: null }) }
+  const born = (v: DuelView, key: string) => { saveDuel(localOf(v, key, lang)); onOpen({ code: v.code, key }) }
   return (
     <div className="duel" data-private>
       {open === 'new'
         ? <Entrar lang={lang} onLang={pick} onDone={born} onExit={exit} />
-        : <Duelo key={open.code} code={open.code} link={open.key} lang={lang} onLang={pick} onBorn={born} onExit={exit} />}
+        : <Duelo key={open.code + (open.key ?? '')} code={open.code} link={open.key} lang={lang} onLang={pick} onBorn={born} onExit={exit} />}
     </div>
   )
 }
@@ -53,7 +53,7 @@ const FRESH = ['wait', 'invite', 'compare', 'result']       // telas em que o qu
 function Duelo({ code, link, lang, onLang, onBorn, onExit }: {
   code: string; link: string | null; lang: Lang; onLang(l: Lang): void; onBorn(v: DuelView, key: string): void; onExit(): void
 }) {
-  const [l, setL] = useState(() => loadDuel(code))
+  const [l, setL] = useState(() => { const d = loadDuel(code); if (!d && link) keepKey(code, link); return d })
   const [v, setV] = useState<DuelView | null>(null)
   const [invite, setInvite] = useState<DuelInvite | null>(null)
   const [err, setErr] = useState<DuelError | null>(null)
@@ -61,15 +61,30 @@ function Duelo({ code, link, lang, onLang, onBorn, onExit }: {
   const [closed, setClosed] = useState(false)                // já viu o balanço da terceira temporada
   const cur = useRef(l)
 
-  const put = useCallback((n: DuelLocal) => { cur.current = n; setL(n); setFull(!saveDuel(n)) }, [])
-  const save = useCallback((p: Partial<DuelLocal>) => put({ ...cur.current!, ...p, at: Date.now() }), [put])
+  const put = useCallback((n: DuelLocal) => {
+    cur.current = n
+    setL(n)
+    const ok = saveDuel(n)
+    setFull(!ok)
+    if (ok) clearPending(code)
+  }, [code])
+  // outra aba pode ter andado neste duelo: antes de gravar por cima, adota o que ela deixou
+  const catchUp = useCallback(() => {
+    const n = cur.current ? freshest(cur.current) : loadDuel(code)
+    if (n === cur.current) return false
+    cur.current = n
+    setL(n)
+    return true
+  }, [code])
+  const save = useCallback((p: Partial<DuelLocal>) => { catchUp(); put({ ...cur.current!, ...p, at: Date.now() }) }, [catchUp, put])
   const take = useCallback((view: DuelView, key: string) => {
     setErr(null)
     setV(view)
     put(cur.current ? syncLocal(cur.current, view, lang) : localOf(view, key, lang))
   }, [put, lang])
   const apply = useCallback((view: DuelView) => take(view, cur.current!.key), [take])
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<DuelError | null> => {
+    catchUp()
     const mine = cur.current, key = mine?.key ?? link ?? pendingKey(code)
     const r = await duelApi.read(code, key)
     if (!r.ok) {
@@ -77,18 +92,20 @@ function Duelo({ code, link, lang, onLang, onBorn, onExit }: {
       setErr(r.error)
     } else if ('me' in r.data) take(r.data, key)
     else { setInvite(r.data); setErr(mine ? 'denied' : null) }
-  }, [code, link, save, take])
+    return r.ok ? null : r.error
+  }, [catchUp, code, link, save, take])
 
   const step = l && duelStep(l, v)
   const at = useRef(step)
   at.current = step
   useEffect(() => { void refresh() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const look = () => { if (!document.hidden && at.current && FRESH.includes(at.current)) void refresh() }
+    const look = () => { if (!document.hidden) catchUp(); if (!document.hidden && at.current && FRESH.includes(at.current)) void refresh() }
     const id = setInterval(() => { if (at.current === 'wait') look() }, POLL)
     document.addEventListener('visibilitychange', look)
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', look) }
-  }, [refresh])
+    window.addEventListener('storage', catchUp)
+    return () => { clearInterval(id); window.removeEventListener('storage', catchUp); document.removeEventListener('visibilitychange', look) }
+  }, [refresh, catchUp])
   useEffect(() => { window.scrollTo(0, 0) }, [step])
   // situação que a lista da Home mostra
   const known = step !== null && (v !== null || !l!.prep)
@@ -98,9 +115,9 @@ function Duelo({ code, link, lang, onLang, onBorn, onExit }: {
     const slot = `${prep ? 'r' : 'v'}-${code}`, key = pendingKey(slot)
     const r = await duelApi.create(key, cur.current!.me, prep && { seed: cur.current!.seed, prep })
     if (!r.ok) return r.error
-    clearPending(slot)
     track(event ?? 'duel_created', { lang })
     onBorn(r.data, key)
+    if (loadDuel(r.data.code)) clearPending(slot)
     return null
   }
 
@@ -112,7 +129,7 @@ function Duelo({ code, link, lang, onLang, onBorn, onExit }: {
   }
 
   const game = l.run && { ...l.run.game, lang }
-  const play = (a: Action) => { const c = cur.current!, run = c.run && playRun(c.run, c.side, a); if (run && run !== c.run) { save({ run }); window.scrollTo(0, 0) } }
+  const play = (a: Action) => { if (catchUp()) return; const c = cur.current!, run = c.run && playRun(c.run, c.side, a); if (run && run !== c.run) { save({ run }); window.scrollTo(0, 0) } }
   const bar = (text: React.ReactNode) => <DuelBar l={l} lang={lang} onExit={onExit}>{text}</DuelBar>
   const seasonBar = () => {
     const done = l.run!.seasons.length, now = game!.phase === 'seasonResult' ? done : done + 1, team = game!.currentOffer?.teamId

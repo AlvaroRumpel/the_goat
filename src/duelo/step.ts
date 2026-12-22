@@ -41,6 +41,15 @@ export function resultOf(v: DuelView): { score: FinalScore; lead: [number, numbe
   return { notes, lead: leadOf(...notes), score: finalScore(...notes, points(v.foe?.defs ?? []), points(v.me.defs)) }
 }
 
+/** Pontos que o outro ainda precisa fazer para vencer, com os desempates. null enquanto meus ataques não foram defendidos. */
+export function targetOf(v: DuelView): number | null {
+  if (!v.foe?.defs) return null
+  const notes = notesOf(v), us = points(v.foe.defs), them = points(v.me.defs)
+  let d = 0
+  while (finalScore(...notes, us, them + d).winner !== 1) d++
+  return d
+}
+
 /** Refaz a posse gravada; null quando é de outra versão ou não bate com o resultado, que é o que vale. */
 export function playOf(attack: Attack, A: Attrs, D: Attrs, seed: number, side: SideNo, n: number, d: DuelDefense): Play | null {
   if (d.ver !== DUEL_VER) return null

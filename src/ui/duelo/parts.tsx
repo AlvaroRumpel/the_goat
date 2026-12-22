@@ -4,12 +4,12 @@ import { t, type Lang } from '../../i18n'
 import type { Attack, End } from '../../engine/duelo/clash'
 import type { DuelLocal } from '../../duelo/store'
 import { inviteUrl, personalUrl } from '../../duelo/link'
-import type { DuelView } from '../../duelo/wire'
+import type { DuelError, DuelView } from '../../duelo/wire'
 import { Figure } from '../figure/Figure'
 import type { FigureSpec, Pose } from '../figure/rig'
 import { copy, share, type Shared } from './share'
 
-export interface DuelScreen { l: DuelLocal; v: DuelView; lang: Lang; save(patch: Partial<DuelLocal>): void; apply(v: DuelView): void; refresh(): Promise<void> }
+export interface DuelScreen { l: DuelLocal; v: DuelView; lang: Lang; save(patch: Partial<DuelLocal>): void; apply(v: DuelView): void; refresh(): Promise<DuelError | null> }
 
 /** Primeiro nome, no tamanho que o placar aguenta. */
 export const short = (name: string | null | undefined): string => {
@@ -73,23 +73,39 @@ export function PersonalLink({ l, lang }: { l: DuelLocal; lang: Lang }) {
   )
 }
 
-/** Barra do topo: o que é esta tela e a saída. */
-export function DuelBar({ l, lang, children, onExit }: { l: DuelLocal; lang: Lang; children: ReactNode; onExit(): void }) {
+/** Enquanto ninguém entrou, o convite pode ser mandado de novo de qualquer tela. */
+function InviteLink({ l, lang }: { l: DuelLocal; lang: Lang }) {
+  const send = useSend(lang)
+  return (
+    <div className="du-personal">
+      <button type="button" className="btn btn--outline" onClick={() => void send.copy(inviteUrl(l.code))}>{t(lang, 'duel.invite.copy')}</button>
+      {send.note}
+    </div>
+  )
+}
+
+/** Convite, link pessoal e saída. Está em toda tela do duelo: é o caminho de quem trocou de navegador. */
+export function Options({ l, lang, className = 'topbar__link', onExit }: { l: DuelLocal; lang: Lang; className?: string; onExit(): void }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (open) box.current?.showModal() }, [open])
   return (
-    <div className="topbar du-bar">
-      <span className="topbar__meta">{children}</span>
-      <button type="button" className="topbar__link" onClick={() => setOpen(true)}>{t(lang, 'duel.options')}</button>
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)}>{t(lang, 'duel.options')}</button>
       {open && (
         <dialog ref={box} className="crossroads-card du-options" aria-label={t(lang, 'duel.options')} onClose={() => setOpen(false)}>
           <h2 className="headline">{t(lang, 'duel.code', { code: l.code })}</h2>
+          {l.foe === null && <InviteLink l={l} lang={lang} />}
           <PersonalLink l={l} lang={lang} />
           <button type="button" className="btn btn--outline" onClick={onExit}>{t(lang, 'duel.exit')}</button>
           <button type="button" className="topbar__link" onClick={() => box.current?.close()}>{t(lang, 'duel.close')}</button>
         </dialog>
       )}
-    </div>
+    </>
   )
+}
+
+/** Barra do topo: o que é esta tela e as opções. */
+export function DuelBar({ l, lang, children, onExit }: { l: DuelLocal; lang: Lang; children: ReactNode; onExit(): void }) {
+  return <div className="topbar du-bar"><span className="topbar__meta">{children}</span><Options l={l} lang={lang} onExit={onExit} /></div>
 }

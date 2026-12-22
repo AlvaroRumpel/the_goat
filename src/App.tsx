@@ -14,12 +14,28 @@ import { AdSlot } from './ui/components/AdSlot'
 import { journeyEvents, track } from './ui/analytics'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { parseLink, takeLink } from './duelo/link'
-import { openCode, setDuelLang, setOpenCode } from './duelo/store'
+import { duelLang, keepKey, listDuels, openCode, setDuelLang, setOpenCode } from './duelo/store'
+import { t } from './i18n'
+import { Aviso } from './ui/duelo/Aviso'
 import type { DuelOpen } from './ui/duelo/DuelApp'
 
-const DuelApp = lazy(() => import('./ui/duelo/DuelApp').then(m => ({ default: m.DuelApp })))
+// rede ruim, ou aba aberta antes de uma publicação: avisa e recarrega, sem perder o convite
+const NoDuel = ({ onExit }: { onExit(): void }) => {
+  const lang = duelLang()
+  return (
+    <Aviso lang={lang} title={t(lang, 'duel.error.offline.title')} text={t(lang, 'duel.error.offlineNow')} onExit={() => { setOpenCode(null); onExit() }}>
+      <button type="button" className="btn btn--primary" onClick={() => location.reload()}>{t(lang, 'duel.retry')}</button>
+    </Aviso>
+  )
+}
+const DuelApp = lazy(() => import('./ui/duelo/DuelApp').then(m => ({ default: m.DuelApp }), () => ({ default: NoDuel as typeof import('./ui/duelo/DuelApp').DuelApp })))
+/** O link some do endereço ao ser lido: guarda na aba o que ele trazia, para uma recarga não perder. */
+const remember = <T extends { code: string; key: string | null } | null>(link: T): T => {
+  if (link) { setOpenCode(link.code); if (link.key) keepKey(link.code, link.key) }
+  return link
+}
 // link de duelo que abriu a página, ou o duelo aberto nesta aba antes de recarregar
-const bootDuel: DuelOpen | null = takeLink() ?? (c => (c ? { code: c, key: null } : null))(openCode())
+const bootDuel: DuelOpen | null = remember(takeLink()) ?? (c => (c ? { code: c, key: null } : null))(openCode())
 
 export default function App() {
   const [state, dispatch] = useReducer(gameReducer, undefined, () => {
@@ -27,7 +43,7 @@ export default function App() {
     // ?lang=en|pt (links das páginas estáticas) manda sobre o save; sem ele, pt.
     const q = new URLSearchParams(window.location.search).get('lang')
     const urlLang = q === 'en' || q === 'pt' ? q : null
-    if (!saved) return initialState(urlLang ?? 'pt')
+    if (!saved) return initialState(urlLang ?? (bootDuel || listDuels().length ? duelLang() : 'pt'))     // quem só jogou duelo segue no idioma dele
     if (urlLang) saved.lang = urlLang
     if (saved.phase === 'home') return saved
     // boot sempre na Home; nada é persistido até o primeiro dispatch (spec §4)
@@ -52,7 +68,7 @@ export default function App() {
       const link = parseLink(location.hash)
       if (!link) return
       history.replaceState(null, '', location.pathname + location.search)
-      setDuel(link)
+      setDuel(remember(link))
     }
     window.addEventListener('hashchange', go)
     return () => window.removeEventListener('hashchange', go)
@@ -69,7 +85,7 @@ export default function App() {
     </>
   )
   const screen =
-    p === 'home' ? <Home state={state} dispatch={dispatch} onDuel={o => { setDuelLang(state.lang); setDuel(o) }} /> :
+    p === 'home' ? <Home state={state} dispatch={dispatch} onDuel={o => { if (o === 'new' || loadState()) setDuelLang(state.lang); setDuel(o) }} /> :
     p === 'setupMode' || p === 'setupIdentity' ? <Setup state={state} dispatch={dispatch} /> :
     p === 'attrDraft' || p === 'draftDone' ? <AttrDraft state={state} dispatch={dispatch} /> :
     p === 'nbaDraft' ? <NbaDraft state={state} dispatch={dispatch} /> :

@@ -31,7 +31,7 @@ export function Enviar({ l, lang, apply, refresh, onExit }: Omit<DuelScreen, 'v'
 export function Espera({ l, v, lang, apply, refresh, bar }: DuelScreen & { bar: React.ReactNode }) {
   const send = useSend(lang)
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(false)
+  const [said, setSaid] = useState<string | null>(null)      // resposta do último toque
   const foe = v.foe && short(v.foe.name), late = v.botAt !== null && v.now >= v.botAt
   const nudge = async () => {
     const [text, url] = foe ? [t(lang, 'duel.wait.nudge', { name: l.me.name }), inviteUrl(l.code)] : inviteText(lang, l)
@@ -43,8 +43,15 @@ export function Espera({ l, v, lang, apply, refresh, bar }: DuelScreen & { bar: 
     const r = await duelApi.bot(l.code, l.key, botRest(v))
     setBusy(false)
     if (r.ok) { track('duel_bot_close', { left: POSSESSIONS - v.foe!.defended }); apply(r.data) }
-    else if (r.error === 'offline' || r.error === 'busy') setErr(true)
+    else if (r.error === 'offline' || r.error === 'busy') setSaid('duel.error.busy')
     else await refresh()                                   // ele voltou a jogar no meio: vale o que está gravado
+  }
+  const look = async () => {
+    setBusy(true)
+    setSaid(null)
+    const e = await refresh()
+    setBusy(false)
+    setSaid(!e ? 'duel.wait.same' : e === 'offline' ? 'duel.error.offlineNow' : 'duel.error.busy')
   }
   return (
     <div className="screen">
@@ -53,12 +60,12 @@ export function Espera({ l, v, lang, apply, refresh, bar }: DuelScreen & { bar: 
       <h1 className="headline du-lead">{!foe ? t(lang, 'duel.wait.nobody') : !v.foe!.ready ? t(lang, 'duel.wait.building', { foe }) : t(lang, 'duel.wait.defending', { foe })}</h1>
       <p>{!foe ? t(lang, 'duel.wait.nobody.desc') : !v.foe!.ready ? t(lang, 'duel.wait.building.desc') : t(lang, 'duel.wait.defending.desc', { foe, n: v.foe!.defended })}</p>
       <p className="hint du-gap">{t(lang, 'duel.wait.until', { day: day(lang, v.expires) })}{v.botAt !== null && !late && ' ' + t(lang, 'duel.wait.botAt', { day: day(lang, v.botAt), foe: foe! })}</p>
-      {err && <p role="alert" className="evline">{t(lang, 'duel.error.busy')}</p>}
+      {said && <p role="status" className="evline">{t(lang, said)}</p>}
       {send.note}
       <div className="dock">
         {late && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void close()}>{t(lang, busy ? 'duel.sending' : 'duel.wait.bot')}</button>}
         <button type="button" className={late ? 'btn btn--outline' : 'btn btn--primary'} onClick={() => void nudge()}>{t(lang, foe ? 'duel.wait.nudge.go' : 'duel.invite.send')}</button>
-        <button type="button" className="btn btn--outline" onClick={() => void refresh()}>{t(lang, 'duel.wait.refresh')}</button>
+        <button type="button" className="btn btn--outline" disabled={busy} onClick={() => void look()}>{t(lang, 'duel.wait.refresh')}</button>
       </div>
     </div>
   )

@@ -95,3 +95,5 @@
 .mg-board b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .du-told { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .du-paused { justify-content: center; }
+
+.du-foot { display: flex; justify-content: center; gap: 12px; }

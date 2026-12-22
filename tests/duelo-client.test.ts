@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { gameReducer, initialState, loadState } from '../src/state'
 import { duelApi } from '../src/duelo/api'
 import { inviteUrl, parseLink, personalUrl, takeLink } from '../src/duelo/link'
-import { boardOf, botRest, duelStep, localOf, playOf, resultOf, syncLocal, type DuelStep } from '../src/duelo/step'
-import { canStore, clearPending, dropDuel, duelLang, listDuels, loadDuel, newKey, pendingKey, saveDuel, setDuelLang, type DuelLocal } from '../src/duelo/store'
+import { boardOf, botRest, duelStep, localOf, playOf, resultOf, syncLocal, targetOf, type DuelStep } from '../src/duelo/step'
+import { checkWaiting } from '../src/duelo/check'
+import { canStore, clearPending, dropDuel, duelLang, freshest, keepKey, listDuels, loadDuel, newKey, pendingKey, saveDuel, setDuelLang, type DuelLocal } from '../src/duelo/store'
 import { startRun } from '../src/duelo/run'
 import { KEY_RE, parseDefense, type DuelView } from '../src/duelo/wire'
 import { points } from '../src/engine/duelo/clash'
@@ -108,6 +109,53 @@ describe('save', () => {
     vi.stubGlobal('location', { origin: '', search: '?lang=en', hash: '' })
     expect(duelLang()).toBe('en')
   })
+})
+
+describe('voltar ao duelo', () => {
+  test('quase cheio não serve: o save de um duelo precisa caber', () => {
+    const m = mem(), put = m.setItem
+    m.setItem = (k, v) => { if (v.length > 60_000) throw new Error('QuotaExceededError'); put(k, v) }
+    vi.stubGlobal('localStorage', m)
+    expect(canStore()).toBe(false)
+  })
+  test('a chave do link pessoal fica guardada até o duelo ser salvo', () => {
+    pendingKey('ABC234')
+    keepKey('ABC234', K)
+    expect(pendingKey('ABC234')).toBe(K)
+  })
+  test('outra aba avançou: vale o save mais novo', () => {
+    saveDuel(local({ at: 5, watched: 3 }))
+    expect(freshest(local({ at: 1 })).watched).toBe(3)
+    expect(freshest(local({ at: 9 })).watched).toBe(0)
+    dropDuel('ABC234')
+    expect(freshest(local({ at: 1 })).watched).toBe(0)
+  })
+  test('a lista da Home pergunta ao servidor por quem estava esperando', async () => {
+    const wait = { run: null, prep: prepOf(0), compared: true, last: 'wait' as const }
+    saveDuel(local({ ...wait, code: 'AAAAAA' })); saveDuel(local({ ...wait, code: 'BBBBBB' })); saveDuel(local({ ...wait, code: 'CCCCCC' })); saveDuel(local({ code: 'DDDDDD', last: 'season' }))
+    const read = vi.spyOn(duelApi, 'read').mockImplementation(async code =>
+      code === 'AAAAAA' ? { ok: true, data: { ...view(), code } } : { ok: false, error: code === 'BBBBBB' ? 'expired' : 'offline' })
+    await checkWaiting()
+    expect(read).toHaveBeenCalledTimes(3)
+    expect(loadDuel('AAAAAA')).toMatchObject({ last: 'defend', foe: 'Rafa' })
+    expect(loadDuel('BBBBBB')).toMatchObject({ over: true })
+    expect(loadDuel('CCCCCC')).toMatchObject({ last: 'wait', over: false })
+    read.mockRestore()
+  })
+})
+
+describe('quanto falta para o outro virar', () => {
+  // notas trocadas para controlar vantagem e desempate; meus 5 ataques já defendidos por ele
+  const game = (mine: number[], his: number[], pts: number, his2 = 0): DuelView => {
+    const v = view({ his: 5, mine: his2 ? 1 : 0 }), note = (p: { summary: { seasons: { note: number }[] } }, ns: number[]) => ({ ...p, summary: { ...p.summary, seasons: p.summary.seasons.map((s, i) => ({ ...s, note: ns[i] })) } })
+    return { ...v, me: { ...v.me, prep: note(v.me.prep!, mine) as never, defs: v.me.defs.map(d => ({ ...d, end: { ...d.end, pts: his2 } })) as never },
+      foe: { ...v.foe!, prep: note(v.foe!.prep!, his) as never, defs: v.foe!.defs!.map((d, i) => ({ ...d, end: { ...d.end, pts: i ? 0 : pts } })) as never } }
+  }
+  test('sem os meus ataques defendidos ainda não há alvo', () => expect(targetOf(view({ his: 2 }))).toBeNull())
+  test('vantagem 2 x 1 e fiz 2: ele precisa de 4, porque o empate é meu', () => expect(targetOf(game([5, 5, 1], [1, 1, 5], 2))).toBe(4))
+  test('mesmas temporadas e nota maior minha: empate em pontos também é meu', () => expect(targetOf(game([5, 1, 3], [1, 4, 3], 2))).toBe(3))
+  test('mesmas temporadas e nota maior dele: empatar já basta', () => expect(targetOf(game([5, 1, 3], [1, 6, 3], 2))).toBe(2))
+  test('ele já passou: não falta nada', () => expect(targetOf(game([5, 1, 3], [1, 4, 3], 0, 3))).toBe(0))
 })
 
 describe('qual tela agora', () => {

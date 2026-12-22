@@ -50,6 +50,8 @@ const EN_PAGES: Array<[string, string, string]> = [
 describe('privacidade e duelo', () => {
   it.each([['privacidade.html', /duelo/i, /fora do Brasil/], ['en/privacy.html', /duel/i, /outside Brazil/]])('%s conta o que o duelo guarda, onde e por quanto tempo', (file, duel, where) => {
     const html = readPage(file)
+    expect(html).toMatch(/sem os textos das telas do duelo|leaves out the text on duel screens/)
+    expect(html).toMatch(/quantas vezes uma posse foi refeita|how many times a possession was redone/)
     for (const x of [duel, where, /Cloudflare/, /\b7\b/, /\b30\b/]) expect(html).toMatch(x)
     // o que valia antes de existir servidor
     expect(html).not.toMatch(/Nós não mantemos dados pessoais seus em servidor próprio|We keep no personal data of yours|save salvo apenas no seu navegador|save stored only in your browser|nem formulário|login, or forms/)

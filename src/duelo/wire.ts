@@ -21,7 +21,8 @@ export interface DuelView {
   }) | null
   botAt: number | null                                 // a partir de quando posso fechar com o computador
 }
-export interface DuelInvite { code: string; from: DuelPlayer; full: boolean }
+/** `from` some quando a vaga é ocupada: estranho com o código não fica vendo o nome. */
+export type DuelInvite = { code: string } & ({ from: DuelPlayer; full: false } | { from: null; full: true })
 
 /** Seis caracteres, sem os que se confundem (0 O 1 I L). */
 export const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'

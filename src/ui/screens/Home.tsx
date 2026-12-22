@@ -1,4 +1,4 @@
-import { useMemo, useState, type Dispatch } from 'react'
+import { useEffect, useMemo, useState, type Dispatch } from 'react'
 import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
 import { teamById } from '../../data/teams'
@@ -21,7 +21,17 @@ export function Home({ state, dispatch, onDuel }: Props) {
   const saved = resumePhase !== null
   const [titleTop, titleBottom] = t(lang, 'home.title').split(' ')
   const [skipped, setSkipped] = useState(false)
-  const [duels] = useState(() => listDuels().slice(0, 5))
+  const [duels, setDuels] = useState(() => listDuels().slice(0, 5))
+  // não há aviso no celular: é aqui que a pessoa descobre que chegou a vez dela
+  useEffect(() => {
+    const look = () => {
+      if (document.hidden || !listDuels().some(d => d.last === 'wait' && !d.over)) return
+      void import('../../duelo/check').then(m => m.checkWaiting()).then(() => setDuels(listDuels().slice(0, 5)), () => {})
+    }
+    look()
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [])
   const num = saved ? career.number ?? 8 : 8     // sem carreira, o 08 do cartaz
   const spec = useMemo<FigureSpec>(() => ({ pose: 'finishing', era: '2020s', side: 'you', num, sleeve: true, wrist: true, ball: true }), [num])
 

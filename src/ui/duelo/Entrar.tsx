@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { t, type Lang } from '../../i18n'
 import { duelApi } from '../../duelo/api'
-import { canStore, clearPending, pendingKey } from '../../duelo/store'
+import { canStore, clearPending, loadDuel, pendingKey } from '../../duelo/store'
 import type { DuelError, DuelInvite, DuelView } from '../../duelo/wire'
 import { track } from '../analytics'
 import { IdentityFields } from '../screens/Setup'
@@ -24,7 +24,7 @@ export function Entrar({ lang, onLang, invite, onDone, onFail, onExit }: {
     setBusy(false)
     if (r.ok) {
       onDone(r.data, key)
-      clearPending(slot)
+      if (loadDuel(r.data.code)) clearPending(slot)          // não coube no aparelho: a chave é o que resta da vaga
       track(invite ? 'duel_joined' : 'duel_created', { lang })
     } else if (onFail && ['full', 'missing', 'expired'].includes(r.error)) onFail(r.error)
     else setErr(r.error)
@@ -40,8 +40,9 @@ export function Entrar({ lang, onLang, invite, onDone, onFail, onExit }: {
           ))}
         </div>
       </div>
-      <h1 className="headline du-lead">{invite ? t(lang, 'duel.join.title', { name: invite.from.name }) : t(lang, 'duel.create.title')}</h1>
+      <h1 className="headline du-lead">{invite?.from ? t(lang, 'duel.join.title', { name: invite.from.name }) : t(lang, 'duel.create.title')}</h1>
       <p className="hint">{t(lang, 'duel.pitch')}</p>
+      {invite && <p className="hint du-gap">{t(lang, 'duel.join.you')}</p>}
       {!stores && <p role="alert" className="evline">{t(lang, 'duel.noStorage')}</p>}
 
       <IdentityFields lang={lang} name={name} number={number} onName={setName} onNumber={setNumber} note={t(lang, 'duel.nameSeen')} />
