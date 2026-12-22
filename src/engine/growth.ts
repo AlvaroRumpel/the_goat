@@ -1,5 +1,6 @@
+import { playerById } from '../data/players'
 import { computeOverall } from './draft'
-import { ageMultiplier } from './season'
+import { ageMultiplier, effectiveOverall } from './season'
 import {
   SLOT_ORDER, type Build, type Focus, type Growth, type Headline, type LeagueState, type SeasonResult, type SlotId,
 } from './types'
@@ -17,6 +18,7 @@ const CEIL_MAX_UP = 8
 const CEIL_MAX_DOWN = 4
 const MENTOR_MAX_AGE = 25
 const MENTOR_BONUS = 2
+const LAST_AGE = 40          // ADVANCE aos 40 leva ao veredito
 export const PEAK_AGE = 26   // ageMultiplier chega a 1.0; última temporada em que o teto muda
 
 export const FOCUS_ATTRS: Record<Focus, [SlotId, SlotId]> = {
@@ -107,4 +109,83 @@ export function mentorTeammates(
     return { ...p, ovr: to }
   })
   return { league: { ...after, players }, headline }
+}
+
+export type EvolutionNews =
+  | { kind: 'passedLegend'; slot: SlotId; playerName: string }
+  | { kind: 'reachedCeil' | 'ceilUp' | 'ceilDown'; slot: SlotId }
+  | { kind: 'projection'; slot: SlotId; value: number }
+  | { kind: 'prime' | 'decline' | 'last' }
+
+export interface EvolutionReport {
+  trained: { slot: SlotId; before: number; after: number; ceilBefore: number; ceilAfter: number }[]
+  restDelta: number            // média arredondada dos não treinados
+  ovrBefore: number; ovrAfter: number
+  news: EvolutionNews
+}
+
+const shown = (g: Growth, s: SlotId) => Math.round(g.ceil[s] * g.form[s])
+
+function overallAt(build: Build, g: Growth, age: number): number {
+  const b = currentBuild(build, g, age)
+  return effectiveOverall(b.overall, age, b.attributes.physical)
+}
+
+// O que a temporada recém-jogada muda no jogador, para a tela de balanço (antes do ADVANCE).
+// Usa o mesmo advanceGrowth do reducer: o que aparece é o que será aplicado.
+export function evolutionReport(build: Build, g: Growth, age: number, season: SeasonResult): EvolutionReport {
+  const focus = season.focus ?? null
+  const trained: SlotId[] = focus ? FOCUS_ATTRS[focus] : []
+  const last = age >= LAST_AGE
+  const next = last ? g : advanceGrowth(g, build, age, focus, seasonGrade(season))
+  const rest = SLOT_ORDER.filter(s => !trained.includes(s))
+  return {
+    trained: trained.map(slot => ({
+      slot, before: shown(g, slot), after: shown(next, slot), ceilBefore: g.ceil[slot], ceilAfter: next.ceil[slot],
+    })),
+    restDelta: Math.round(
+      rest.reduce((n, s) => n + next.ceil[s] * next.form[s] - g.ceil[s] * g.form[s], 0) / rest.length,
+    ),
+    ovrBefore: overallAt(build, g, age),
+    ovrAfter: last ? overallAt(build, g, age) : overallAt(build, next, age + 1),
+    news: last ? { kind: 'last' } : pickNews(build, g, next, age, focus, trained),
+  }
+}
+
+// Uma notícia por temporada, a mais importante primeiro (spec §7).
+function pickNews(
+  build: Build, g: Growth, next: Growth, age: number, focus: Focus | null, trained: SlotId[],
+): EvolutionNews {
+  for (const pick of build.picks) {
+    const legend = playerById(pick.playerId)
+    const original = legend.attrs[pick.slot]
+    if (shown(g, pick.slot) <= original && shown(next, pick.slot) > original) {
+      return { kind: 'passedLegend', slot: pick.slot, playerName: legend.name }
+    }
+  }
+  const FULL = 1 - 1e-9
+  const reached = trained.find(s => g.form[s] < FULL && next.form[s] >= FULL)
+  if (reached) return { kind: 'reachedCeil', slot: reached }
+  const up = trained.find(s => next.ceil[s] > g.ceil[s])
+  if (up) return { kind: 'ceilUp', slot: up }
+  const down = trained.find(s => next.ceil[s] < g.ceil[s])
+  if (down) return { kind: 'ceilDown', slot: down }
+
+  // "mais um ano assim": mesmo foco, teto parado; vale o atributo que mais cresceria
+  if (age + 1 < PEAK_AGE) {
+    const later = advanceGrowth(next, build, age + 1, focus, 'neutral')
+    const gain = (s: SlotId) => shown(later, s) - shown(next, s)
+    const slot = [...trained, ...SLOT_ORDER].reduce((best, s) => (gain(s) > gain(best) ? s : best))
+    if (gain(slot) > 0) return { kind: 'projection', slot, value: shown(later, slot) }
+  }
+  return { kind: ageMultiplier(age + 1, next.ceil.physical) < 1 && age >= PEAK_AGE ? 'decline' : 'prime' }
+}
+
+// Pré-temporada: o que o foco renderia este ano, com o teto parado. null depois do auge.
+export function previewTraining(
+  build: Build, g: Growth, age: number, focus: Focus,
+): { slot: SlotId; now: number; next: number; ceil: number }[] | null {
+  if (age >= PEAK_AGE) return null
+  const after = advanceGrowth(g, build, age, focus, 'neutral')
+  return FOCUS_ATTRS[focus].map(slot => ({ slot, now: shown(g, slot), next: shown(after, slot), ceil: g.ceil[slot] }))
 }

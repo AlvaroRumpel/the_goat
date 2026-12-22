@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import { advanceGrowth, currentBuild, initGrowth, mentorTeammates, seasonGrade, type SeasonGrade } from '../../src/engine/growth'
+import { advanceGrowth, currentBuild, evolutionReport, initGrowth, mentorTeammates, previewTraining, seasonGrade, type SeasonGrade } from '../../src/engine/growth'
+import { PLAYERS } from '../../src/data/players'
 import { computeOverall } from '../../src/engine/draft'
 import { ageMultiplier } from '../../src/engine/season'
-import { SLOT_ORDER, type Build, type Focus, type Growth, type LeaguePlayer, type LeagueState, type SlotId } from '../../src/engine/types'
+import { SLOT_ORDER, type Build, type Focus, type Growth, type LeaguePlayer, type LeagueState, type SeasonResult, type SlotId } from '../../src/engine/types'
 
 const B: Build = {
   attributes: { three: 87, finishing: 99, passing: 91, handles: 91, defense: 96, rebounding: 80, physical: 86, clutch: 88 },
@@ -130,5 +131,80 @@ describe('mentorTeammates', () => {
   test('sem jovem no time: nada muda e não há manchete', () => {
     const after = league([pl('vet', 30, 80)])
     expect(mentorTeammates(after, after, 'okc')).toEqual({ league: after, headline: null })
+  })
+})
+
+describe('relatório da temporada', () => {
+  const season = (focus: Focus | undefined, grade: SeasonGrade): SeasonResult => ({
+    age: 0, teamId: 'okc', finalTeamId: 'okc', games: 80, ppg: 15, rpg: 5, apg: 5, events: [], choices: [],
+    madePlayoffs: grade !== 'bad', wonTitle: false, awards: grade === 'good' ? ['roy'] : [], seed: null,
+    playoffRun: grade === 'bad' ? 'missed' : 'r1', iconicMoments: [], chokes: 0, ...(focus && { focus }),
+  })
+  const legend = PLAYERS.find(p => p.attrs.three >= 80 && p.attrs.three <= 90)!
+  // three no teto igual ao da lenda; os testes de notícia sem lenda usam picks vazio
+  const withPick: Build = {
+    ...B, attributes: { ...B.attributes, three: legend.attrs.three }, picks: [{ playerId: legend.id, slot: 'three' }],
+  }
+  const news = (b: Build, g: Growth, age: number, focus: Focus | undefined, grade: SeasonGrade) =>
+    evolutionReport(b, g, age, season(focus, grade)).news
+
+  test('3ª temporada boa de pontuação (tabela do spec §5)', () => {
+    const r = evolutionReport(B, run('scoring', 'good', 2), 21, season('scoring', 'good'))
+    expect(r.trained[0]).toEqual({ slot: 'three', before: 85, after: 93, ceilBefore: 91, ceilAfter: 93 })
+    expect(r.trained[1].slot).toBe('finishing')
+    expect([r.ovrBefore, r.ovrAfter]).toEqual([76, 80])
+    expect(r.restDelta).toBeGreaterThanOrEqual(1)
+  })
+  test('o relatório bate com o que o ADVANCE aplica', () => {
+    const g = run('health', 'good', 3)
+    const next = advanceGrowth(g, B, 22, 'health', 'bad')
+    const r = evolutionReport(B, g, 22, season('health', 'bad'))
+    for (const x of r.trained) expect(x).toMatchObject({ after: val(next, x.slot), ceilAfter: next.ceil[x.slot] })
+  })
+  test('passou a lenda vence as outras notícias, e só no ano em que passa', () => {
+    let g = initGrowth(withPick, 19)
+    const passed: number[] = []
+    for (let age = 19; age <= 26; age++) {
+      const n = news(withPick, g, age, 'scoring', 'good')
+      if (n.kind === 'passedLegend') {
+        expect(n).toEqual({ kind: 'passedLegend', slot: 'three', playerName: legend.name })
+        passed.push(age)
+      }
+      g = advanceGrowth(g, withPick, age, 'scoring', 'good')
+    }
+    expect(passed).toHaveLength(1)
+  })
+  test('chegou ao teto > teto subiu > teto caiu > projeção', () => {
+    expect(news(B, run('scoring', 'good', 2), 21, 'scoring', 'good')).toEqual({ kind: 'reachedCeil', slot: 'three' })
+    expect(news(B, run('scoring', 'good', 0), 19, 'scoring', 'good')).toEqual({ kind: 'ceilUp', slot: 'three' })
+    expect(news(B, run('scoring', 'bad', 0), 19, 'scoring', 'bad')).toEqual({ kind: 'ceilDown', slot: 'three' })
+    expect(news(B, run('scoring', 'neutral', 0), 19, 'scoring', 'neutral')).toEqual({ kind: 'projection', slot: 'finishing', value: 93 })
+  })
+  test('teto já no limite não vira notícia de teto', () => {
+    const g = run('scoring', 'good', 4)   // finishing já em 99 e three em +8
+    expect(news(B, g, 23, 'scoring', 'good').kind).toBe('projection')
+  })
+  test('auge, queda e fim', () => {
+    const at = (age: number, grade: SeasonGrade = 'good') => news(B, initGrowth(B, age), age, 'scoring', grade).kind
+    expect([at(26, 'neutral'), at(27), at(28), at(29), at(33), at(39)]).toEqual(['prime', 'prime', 'prime', 'decline', 'decline', 'decline'])
+  })
+  test('aos 40 não há projeção nem ano seguinte', () => {
+    const r = evolutionReport(B, initGrowth(B, 40), 40, season('scoring', 'good'))
+    expect(r.news).toEqual({ kind: 'last' })
+    expect(r.ovrAfter).toBe(r.ovrBefore)
+    expect(r.trained.every(x => x.after === x.before && x.ceilAfter === x.ceilBefore)).toBe(true)
+  })
+  test('temporada sem foco gravado: sem par treinado, sem erro', () => {
+    const r = evolutionReport(B, initGrowth(B, 20), 20, season(undefined, 'good'))
+    expect(r.trained).toEqual([])
+    expect(r.news.kind).toBe('projection')
+  })
+  test('previewTraining mostra o próximo ano e some a partir dos 26', () => {
+    expect(previewTraining(B, initGrowth(B, 19), 19, 'scoring')).toEqual([
+      { slot: 'three', now: 68, next: 75, ceil: 87 },
+      { slot: 'finishing', now: 77, next: 85, ceil: 99 },
+    ])
+    expect(previewTraining(B, initGrowth(B, 25), 25, 'health')).not.toBeNull()
+    expect(previewTraining(B, initGrowth(B, 26), 26, 'scoring')).toBeNull()
   })
 })
