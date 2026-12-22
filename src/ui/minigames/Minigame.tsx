@@ -18,7 +18,7 @@ export interface Board { us: number; them: number; ourId: string; oppId: string;
 /** Tela cheia do minigame: asfalto, placar e o que vier dentro. O laboratório usa a mesma. */
 export function MinigameFrame({ kind, board, className = '', children }: { kind: MinigameKind; board: Board; className?: string; children: ReactNode }) {
   return (
-    <div className={`game-decision mg-frame mg-frame--${kind} ${className}`}>
+    <div className={`game-decision mg-frame${kind === 'playbook' ? '' : ' fence'} ${className}`}>
       <div className="mg-card mg-board">
         <b>{board.ourId} {board.us}</b><span>{board.clock}</span><b className="mg-rival">{board.oppId} {board.them}</b>
       </div>
