@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { advanceGrowth, currentBuild, initGrowth, mentorTeammates, seasonGrade, type SeasonGrade } from '../../src/engine/growth'
+import { computeOverall } from '../../src/engine/draft'
 import { ageMultiplier } from '../../src/engine/season'
 import { SLOT_ORDER, type Build, type Focus, type Growth, type LeaguePlayer, type LeagueState, type SlotId } from '../../src/engine/types'
 
@@ -82,6 +83,21 @@ describe('currentBuild', () => {
       expect(c.overall).toBe(90)
       expect(c.archetype).toBe('SF')
       for (const s of SLOT_ORDER) expect(c.attributes[s]).toBeCloseTo(B.attributes[s], 9)
+    }
+  })
+})
+
+describe('currentBuild sem ruído de ponto flutuante', () => {
+  // média terminada em .5: um 86.99999999 derrubaria o overall de quem carrega um save antigo
+  test('build recém-criada volta exata, em qualquer valor e idade', () => {
+    for (let base = 40; base <= 98; base++) {
+      const attributes = Object.fromEntries(SLOT_ORDER.map((s, i) => [s, base + (i % 2)])) as Record<SlotId, number>
+      const build: Build = { ...B, attributes, overall: computeOverall(attributes) }
+      for (let age = 19; age <= 40; age++) {
+        const c = currentBuild(build, initGrowth(build, age), age)
+        expect(c.attributes).toEqual(attributes)
+        expect(c.overall).toBe(build.overall)
+      }
     }
   })
 })

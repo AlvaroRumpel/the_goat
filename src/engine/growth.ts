@@ -87,7 +87,8 @@ export function advanceGrowth(
 // dos 26 a forma é uniforme (o físico devolvido é o próprio teto).
 export function currentBuild(build: Build, g: Growth, age: number): Build {
   const m = ageMultiplier(age, g.ceil.physical)
-  const attributes = bySlot(s => (g.ceil[s] * g.form[s]) / m)
+  // 9 casas: sem isto 87 volta 86.99999999 e uma média .5 arredonda o overall para baixo
+  const attributes = bySlot(s => Math.round((g.ceil[s] * g.form[s] / m) * 1e9) / 1e9)
   return { ...build, attributes, overall: computeOverall(attributes) }
 }
 

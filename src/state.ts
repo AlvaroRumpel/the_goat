@@ -14,13 +14,14 @@ import type { BracketState } from './engine/playoffs'
 import {
   applyMoment, autoResolveGame, finishWatchedGame, minigameOption, scoreOf, selectKeyGames, startWatchedGame,
 } from './engine/moments'
+import { advanceGrowth, currentBuild, initGrowth, mentorTeammates, seasonGrade } from './engine/growth'
 import { buildCalendar, DEADLINE_GAME, simStretch } from './engine/schedule'
 import { initLeague } from './data/league'
 import { teamById } from './data/teams'
 import { computeVerdict } from './engine/verdict'
 import type { Lang } from './i18n'
 import type {
-  Award, AwardRace, Build, CalendarSlot, Career, DraftPick, EventChoice, Focus, GameEventId, GameMode, Headline,
+  Award, AwardRace, Build, CalendarSlot, Career, DraftPick, EventChoice, Focus, GameEventId, GameMode, Growth, Headline,
   IconicMomentId, KeyGame, LeagueSeasonOutcome, LeagueState, MomentExec, NpcLine, Offer, PendingGame, PlayoffRun, RaceAward,
   RegularSeasonResult, Rng, SeasonResult, SlotId, TeamProfile, TeamStanding, TickerGame, Verdict, WatchedGameContext,
   WatchedGameResult,
@@ -91,7 +92,8 @@ export interface GameState {
   rerollsLeft: number        // sorteios extras de carta restantes no draft
   draftRound: number         // 0..7
   picks: DraftPick[]
-  build: Build | null
+  build: Build | null        // build do DRAFT, imutável depois do CONFIRM_BUILD; o motor lê activeBuild()
+  growth: Growth | null      // teto e forma por atributo; null antes do CONFIRM_BUILD
   pickNumber: number | null
   offers: Offer[]            // current 3 offers (nba draft or FA)
   currentOffer: Offer | null // accepted offer (team + profile)
@@ -182,6 +184,12 @@ function applyFame(career: Career, season: SeasonResult, profile: TeamProfile): 
   return { ...career, seasons: [...career.seasons, season], fame }
 }
 
+// Build do jogador hoje (draft + evolução). Única leitura de build que o motor e a UI de
+// jogo devem usar a partir do CHOOSE_OFFER.
+export function activeBuild(state: Pick<GameState, 'build' | 'growth' | 'age'>): Build {
+  return state.growth ? currentBuild(state.build!, state.growth, state.age) : state.build!
+}
+
 export function initialState(lang: Lang = 'pt'): GameState {
   return {
     phase: 'home',
@@ -194,6 +202,7 @@ export function initialState(lang: Lang = 'pt'): GameState {
     draftRound: 0,
     picks: [],
     build: null,
+    growth: null,
     pickNumber: null,
     offers: [],
     currentOffer: null,
@@ -270,7 +279,7 @@ function startSeasonCalendar(
   state: GameState, focus: Focus, events: GameEventId[], choices: EventChoice[], rng: Rng, calls: () => number,
 ): GameState {
   const currentOffer = state.currentOffer!
-  const build = state.build!
+  const build = activeBuild(state)
   const team = teamById(currentOffer.teamId)
   const canTrade = state.career.seasons.length >= 2
   const regular = simRegularSeason({
@@ -338,8 +347,8 @@ function advanceCalendar(state: GameState, rng: Rng, calls: () => number): GameS
 function playKeyGameAuto(state: GameState, rng: Rng): GameState {
   const cal = state.calendar!
   const slot = cal.slots[cal.nextSlot]
-  const pending = autoResolveGame(startWatchedKeyGame(state, slot.keyGame, rng), state.build!, state.age, rng)
-  const result = finishWatchedGame(pending, state.build!, state.age)
+  const pending = autoResolveGame(startWatchedKeyGame(state, slot.keyGame, rng), activeBuild(state), state.age, rng)
+  const result = finishWatchedGame(pending, activeBuild(state), state.age)
   return {
     ...state,
     keyGameResults: [...state.keyGameResults, result],
@@ -357,7 +366,7 @@ function tickerEntry(slot: CalendarSlot, result: WatchedGameResult): TickerGame 
 
 // key game assistido fechou (moments.length decisões, 2-5): registra literal e pausa em gameResult.
 function finishKeyGame(state: GameState, pending: PendingGame, skipped: boolean, calls: () => number): GameState {
-  const result = finishWatchedGame(pending, state.build!, state.age)
+  const result = finishWatchedGame(pending, activeBuild(state), state.age)
   const cal = state.calendar!
   const slot = cal.slots[cal.nextSlot]
   return {
@@ -379,7 +388,7 @@ function fastForwardPostseason(state: GameState, rng: Rng, calls: () => number):
   while (guard++ < 120) {
     if (s.phase === 'gameResult' && s.pendingPlayoffs) { s = continuePlayoffs(s, rng, calls); continue }
     if (s.phase === 'playoffGame' && s.pendingGame) {
-      s = pausePlayoffGame(s, s.pendingPlayoffs!, autoResolveGame(s.pendingGame, s.build!, s.age, rng), true, calls)
+      s = pausePlayoffGame(s, s.pendingPlayoffs!, autoResolveGame(s.pendingGame, activeBuild(s), s.age, rng), true, calls)
       continue
     }
     if (s.phase === 'playoffGame' && s.pendingPlayoffs) { s = openPlayoffGame(s, s.pendingPlayoffs, rng, calls); continue }
@@ -391,7 +400,7 @@ function fastForwardPostseason(state: GameState, rng: Rng, calls: () => number):
 // Regular fechada: registro literal vira o winPct realizado. Awards ANTES dos playoffs
 // (contrato do item 11 do handoff). O calendário morre aqui.
 function closeRegularSeason(state: GameState, rng: Rng, calls: () => number): GameState {
-  const build = state.build!
+  const build = activeBuild(state)
   const cal = state.calendar!
   const regular0 = state.pendingRegular!
   const finalOffer = state.currentOffer!
@@ -420,7 +429,7 @@ function closeRegularSeason(state: GameState, rng: Rng, calls: () => number): Ga
       prevPpg: prevSeason?.ppg ?? null,
     },
   })
-  const base = { ...state, calendar: null, lastGame: null, pendingEvents: null, pendingRegular: null, pendingFocus: null }
+  const base = { ...state, calendar: null, lastGame: null, pendingEvents: null, pendingRegular: null }
   const common = { regular, finalOffer, winPct, awards, standings, lines, iconics: [], chokes: 0 }
   const result = seed === null
     ? finishPostseason(
@@ -476,7 +485,7 @@ function openPlayoffGame(state: GameState, pp: PendingPlayoffs, rng: Rng, calls:
     ourStrength: watchedGameStrength(state, pp.finalOffer.teamId),
     oppStrength: rosterStrength(state.league!, pp.opponentTeamId),
     targetWinP: finals ? pp.pGame : pp.seriesProb,
-    build: state.build!, age: state.age,
+    build: activeBuild(state), age: state.age,
     marginBias: pp.playerOut ? PLAYER_OUT_MARGIN : 0,
     arcade: state.career.mode === 'arcade',
     rng,
@@ -484,7 +493,7 @@ function openPlayoffGame(state: GameState, pp: PendingPlayoffs, rng: Rng, calls:
   if (!pp.playerOut) {
     return { ...state, phase: 'playoffGame', pendingPlayoffs: pp, pendingGame: pending, rngCalls: calls() }
   }
-  return pausePlayoffGame(state, pp, autoResolveGame(pending, state.build!, state.age, rng), true, calls)
+  return pausePlayoffGame(state, pp, autoResolveGame(pending, activeBuild(state), state.age, rng), true, calls)
 }
 
 // Jogador eliminado: sai do bracket e o oponente segue (npcRound deixa o par do
@@ -502,7 +511,7 @@ function eliminated(bs: BracketState, playerTeamId: string): BracketState {
 function pausePlayoffGame(
   state: GameState, pp: PendingPlayoffs, pending: PendingGame, skipped: boolean, calls: () => number,
 ): GameState {
-  const result = finishWatchedGame(pending, state.build!, state.age)
+  const result = finishWatchedGame(pending, activeBuild(state), state.age)
   const finals = pp.bracket.round === 3
   const next: PendingPlayoffs = {
     ...pp,
@@ -569,18 +578,24 @@ function finishPostseason(
 ): GameState {
   const iconicMoments = [...state.keyGameResults.flatMap(r => r.iconics), ...p.iconics]
   const chokes = state.keyGameResults.filter(r => r.choke).length + p.chokes
-  const season = finishSeason({
-    regular: p.regular, finalTeamId: p.finalOffer.teamId, build: state.build!, rng, winPct: p.winPct,
+  const build = activeBuild(state)
+  const finished = finishSeason({
+    regular: p.regular, finalTeamId: p.finalOffer.teamId, build, rng, winPct: p.winPct,
     seed: p.seed, playoffRun: outcome.playerRun, wonTitle: outcome.wonTitle,
     extraAwards: p.awards.playerAwards, iconicMoments, chokes,
   })
+  const season: SeasonResult = {
+    ...finished,
+    ...(state.pendingFocus && { focus: state.pendingFocus }),   // null só em save antigo no meio dos playoffs
+    ovr: effectiveOverall(build.overall, state.age, build.attributes.physical),
+  }
   const career = applyFame(state.career, season, p.finalOffer.profile)
   const seasonOutcome: LeagueSeasonOutcome = {
     standings: p.standings, lines: p.lines, races: p.awards.races, winners: p.awards.winners,
     championTeamId: outcome.championTeamId, playerRun: outcome.playerRun,
   }
   return {
-    ...state, phase: 'seasonResult', career, seasonOutcome,
+    ...state, phase: 'seasonResult', career, seasonOutcome, pendingFocus: null,
     pendingGame: null, pendingPlayoffs: null, pendingEvents: null, calendar: null, lastGame: null, rngCalls: calls(),
   }
 }
@@ -588,7 +603,7 @@ function finishPostseason(
 // ourStrength inclui o overall efetivo do jogador (extraOvr) — diferente de
 // runSeasonSim/computeWinPct, aqui não há termo separado somando overallEff.
 function watchedGameStrength(state: GameState, teamId: string): number {
-  const build = state.build!
+  const build = activeBuild(state)
   return rosterStrength(
     state.league!, teamId, effectiveOverall(build.overall, state.age, build.attributes.physical),
   )
@@ -599,7 +614,7 @@ function startWatchedKeyGame(state: GameState, game: KeyGame, rng: Rng): Pending
   return startWatchedGame({
     context: { kind: game.kind, opponentTeamId: game.opponentTeamId },
     ourStrength: watchedGameStrength(state, state.currentOffer!.teamId), oppStrength,
-    build: state.build!, age: state.age, rng,
+    build: activeBuild(state), age: state.age, rng,
     arcade: state.career.mode === 'arcade',
     // sem targetWinP (a margem sai da força); expectedDelta é calculado dentro, sobre os
     // momentos sorteados, e é o que centra o ppgDelta em keyGameEffects
@@ -682,7 +697,7 @@ function reduce(state: GameState, action: Action): GameState {
       const { rng, calls } = makeCountedRng(state.seed, state.rngCalls)
       const pickNumber = draftPickNumber(build.overall, rng)
       const offers = makeOffers(rng)
-      return { ...state, build, pickNumber, offers, age: 19, phase: 'nbaDraft', rngCalls: calls() }
+      return { ...state, build, pickNumber, offers, age: 19, growth: initGrowth(build, 19), phase: 'nbaDraft', rngCalls: calls() }
     }
 
     case 'CHOOSE_OFFER':
@@ -752,7 +767,7 @@ function reduce(state: GameState, action: Action): GameState {
         : pending.moments[pending.momentIndex].options.find(o => o.id === action.optionId)
       if (!option) return state
       const { rng, calls } = makeCountedRng(state.seed, state.rngCalls)
-      const next = applyMoment(pending, option, state.build!, state.age, rng, arcade ? action.exec : undefined)
+      const next = applyMoment(pending, option, activeBuild(state), state.age, rng, arcade ? action.exec : undefined)
       // arcade: o último momento NÃO fecha o jogo aqui — a UI anima o desfecho e despacha
       // FINISH_GAME. As calls já foram consumidas; fechar depois é zero rng.
       if (arcade && next.momentIndex >= next.moments.length) return { ...state, pendingGame: next, rngCalls: calls() }
@@ -770,7 +785,7 @@ function reduce(state: GameState, action: Action): GameState {
       if (state.phase !== 'keyGame' && state.phase !== 'playoffGame') return state
       if (!state.pendingGame) return state
       const { rng, calls } = makeCountedRng(state.seed, state.rngCalls)
-      const next = autoResolveGame(state.pendingGame, state.build!, state.age, rng)
+      const next = autoResolveGame(state.pendingGame, activeBuild(state), state.age, rng)
       return advanceGame(state, next, true, calls)
     }
 
@@ -791,7 +806,7 @@ function reduce(state: GameState, action: Action): GameState {
         if (s.phase === 'gameResult') { s = continuePlayoffs(s, rng, calls); continue }
         if (s.phase !== 'playoffGame' || s.pendingPlayoffs?.bracket.round !== 3) break
         s = s.pendingGame
-          ? pausePlayoffGame(s, s.pendingPlayoffs, autoResolveGame(s.pendingGame, s.build!, s.age, rng), true, calls)
+          ? pausePlayoffGame(s, s.pendingPlayoffs, autoResolveGame(s.pendingGame, activeBuild(s), s.age, rng), true, calls)
           : openPlayoffGame(s, s.pendingPlayoffs, rng, calls)
       }
       return s
@@ -807,7 +822,7 @@ function reduce(state: GameState, action: Action): GameState {
       }
       // segmento 2: mesma fórmula-contrato, força do time novo (spec §1, dois segmentos)
       const { winPct: p, effClutch } = computeWinPct({
-        build: state.build!, regular: state.pendingRegular!,
+        build: activeBuild(state), regular: state.pendingRegular!,
         strength: rosterStrength(state.league!, tradeOffer.teamId), focus: state.pendingFocus!, rng,
       })
       return advanceCalendar({
@@ -823,14 +838,25 @@ function reduce(state: GameState, action: Action): GameState {
       // offseason roda em TODOS os branches (inclusive verdict): a liga sempre avança um ano
       const { rng, calls } = makeCountedRng(state.seed, state.rngCalls)
       const outcome = state.seasonOutcome!
-      const { league, headlines } = advanceOffseason({
+      let { league, headlines } = advanceOffseason({
         league: state.league!, standings: outcome.standings, lines: outcome.lines, rng,
       })
+      // evolução (zero rng): a sua e, com Liderança, a dos jovens do time em que você terminou
+      const season = state.career.seasons[state.career.seasons.length - 1]
+      const growth = advanceGrowth(
+        state.growth ?? initGrowth(state.build!, state.age), state.build!, state.age,
+        season.focus ?? null, seasonGrade(season),
+      )
+      if (season.focus === 'leadership') {
+        const mentored = mentorTeammates(state.league!, league, state.currentOffer!.teamId)
+        league = mentored.league
+        if (mentored.headline) headlines = [mentored.headline, ...headlines]
+      }
       const leagueHistory = [
         ...state.leagueHistory,
         { year: state.league!.year, championTeamId: outcome.championTeamId, winners: outcome.winners },
       ]
-      const base = { ...state, age, contractYearsLeft, league, headlines, leagueHistory, rngCalls: calls() }
+      const base = { ...state, age, growth, contractYearsLeft, league, headlines, leagueHistory, rngCalls: calls() }
 
       if (age > 40) return { ...base, phase: 'verdict', verdict: computeVerdict(base.career) }
 
@@ -923,6 +949,8 @@ export function loadState(): GameState | null {
     parsed.injuryProne = parsed.injuryProne ?? false
     parsed.rerollsLeft = parsed.rerollsLeft ?? (parsed.rerollUsed ? 1 : 2)
     delete parsed.rerollUsed
+    // save anterior à evolução (2026-12): assume a curva de idade de sempre, mesmo overall
+    parsed.growth = parsed.growth ?? (parsed.build && parsed.age > 0 ? initGrowth(parsed.build, parsed.age) : null)
     parsed.pendingEvents = parsed.pendingEvents ?? null
     parsed.pendingGame = parsed.pendingGame ?? null
     parsed.pendingPlayoffs = parsed.pendingPlayoffs ?? null

@@ -3,6 +3,7 @@ import { gameReducer, initialState } from '../src/state'
 import type { Action, GameState } from '../src/state'
 import { makeOffers } from '../src/engine/offers'
 import { createRng } from '../src/engine/rng'
+import { initGrowth } from '../src/engine/growth'
 import { initLeague } from '../src/data/league'
 import { SLOT_ORDER, type Build, type Rng, type SeasonResult, type SlotId } from '../src/engine/types'
 import { DEADLINE_GAME, simStretch } from '../src/engine/schedule'
@@ -31,7 +32,7 @@ function startState(seed: number): GameState {
   const { rng, calls } = countedRng(seed)
   const offers = makeOffers(rng)
   return {
-    ...initialState(), seed, rngCalls: calls(), build: flatBuild(88), league: initLeague(),
+    ...initialState(), seed, rngCalls: calls(), build: flatBuild(88), growth: initGrowth(flatBuild(88), 25), league: initLeague(),
     age: 25, offers, currentOffer: offers[0], contractYearsLeft: 4, phase: 'preseason',
   }
 }
