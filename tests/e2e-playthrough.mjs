@@ -263,14 +263,16 @@ async function main() {
           const playCount = await page.locator('.game-play').count()
           const momentCardCount = await page.locator('.moment-card').count()
           // Invariant, not a magic number: usePlayReveal only reveals log lines whose
-          // `at` is before the first pending moment's `at`. The first moment is always
-          // at minute FIRST_AT=10 (engine/moments.ts), and the ambient lines before it
-          // sit at nominal minutes 3 and 6 (always) plus 9 only when its ±1.2' jitter
-          // pulls it under the skip zone — so 2-3 lines, for any moment count (2-5).
-          // (The feed-tap fast-forward above skipped the clock straight there.)
-          console.log(`[assert] first keyGame play-log lines revealed pre-decision: ${playCount} (expect 2-3)`)
+          // `at` is before the first pending moment's `at`, which depends on the slot the
+          // game opens with (engine/moments.ts SLOT_AT) — so read the expected count from
+          // the save. (The feed-tap fast-forward above skipped the clock straight there.)
+          const expectedPlays = await page.evaluate(() => {
+            const g = JSON.parse(localStorage.getItem('thegoat:v7')).pendingGame
+            return g.log.filter(e => e.at <= g.moments[0].at).length
+          })
+          console.log(`[assert] first keyGame play-log lines revealed pre-decision: ${playCount} (expect ${expectedPlays})`)
           console.log(`[assert] first keyGame moment cards: ${momentCardCount} (expect 2..5)`)
-          if (playCount < 2 || playCount > 3) exitCode = 1
+          if (playCount < 2 || playCount !== expectedPlays) exitCode = 1
           if (momentCardCount < 2 || momentCardCount > 5) exitCode = 1
         }
         if (isFirstKeyGame) {
@@ -567,17 +569,17 @@ async function main() {
         break
       }
     }
+    // the first moment can sit as late as the 4th quarter — tap the feed to skip the reveal
+    await noTimerPage.locator('.game-plays').click()
     await noTimerPage.waitForSelector('.game-option', { timeout: 10000 })
     while (await noTimerPage.locator('.moment-card--now', { hasText: 'CLUTCH' }).count() === 0) {
       await noTimerPage.locator('.game-option').first().click()
       await noTimerPage.waitForTimeout(120)
     }
 
-    // Fixed waits here are seed-dependent: with n=2 moments the first sits at game-minute
-    // 10 and the clutch at ~47.65 (engine/moments.ts slotsFor) — ~21 real seconds of
-    // play-by-play at the 1.8 game-min/s virtual-clock pace before the decision panel
-    // opens (it opens only once the clock reaches the moment AND the line queue finishes
-    // typing). A fixed 8.6s wait here missed the panel on ~1/3 of seeds. Tap the feed —
+    // Between two moments ~5 real seconds of play-by-play run at the 1.8 game-min/s
+    // virtual-clock pace before the decision panel opens (it opens only once the clock
+    // reaches the moment AND the line queue finishes typing). Tap the feed —
     // the designed skip gesture (same as lines ~219/255) — to fast-forward the reveal
     // instead; poll for the panel, tapping again if a tap lands mid-segment.
     for (let tap = 0; tap < 5; tap++) {

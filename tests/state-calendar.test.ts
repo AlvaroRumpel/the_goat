@@ -92,7 +92,7 @@ describe('temporada regular no calendário', () => {
     // seed 42: o 1º key game sorteia 4 momentos (log = linhas de play-by-play na
     // cadência de 3', menos as que caem em cima de um momento)
     expect(s.pendingGame!.moments).toHaveLength(4)
-    expect(s.pendingGame!.log).toHaveLength(12)
+    expect(s.pendingGame!.log).toHaveLength(13)
     s = step(s, { type: 'SKIP_GAME' })
     expect(s.phase).toBe('gameResult')
     expect(s.lastGame!.skipped).toBe(true)
