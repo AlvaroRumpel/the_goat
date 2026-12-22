@@ -55,7 +55,7 @@
 
 ## Etapa 0: base
 
-### Tarefa 1: cores, fontes e o teste que as protege
+### Task 1: cores, fontes e o teste que as protege
 
 **Files:** Modify `src/styles/tokens.css`, `src/styles/base.css:2`, `src/styles/pages.css:2`. Create `tests/theme.test.ts`.
 
@@ -88,7 +88,7 @@ test('o spray tem todas as letras dos títulos', () => {
 - [ ] **Passo 3:** acrescentar as cores com os valores exatos da tabela §5.1 da spec. Trocar os `@import` de fonte: `base.css` pede Barlow Condensed 500/600/700 e, em import separado, Rubik Spray Paint com `&text=` (maiúsculas, acentos do português, dígitos, espaço, `ª ' . -`) e `&display=swap`; `pages.css` pede também Barlow 400/600. Manter as famílias antigas no import até a Tarefa 7.
 - [ ] **Passo 4:** rodar de novo → passa. **Passo 5:** commit `feat(visual): cores e fontes da Asfalto`.
 
-### Tarefa 2: bonecos
+### Task 2: bonecos
 
 **Files:** Create `src/ui/figure/rig.ts`, `look.ts`, `Figure.tsx`, `tests/ui/rig.test.ts`, `tests/ui/look.test.ts`. Modify `src/lab.tsx`.
 
@@ -130,7 +130,7 @@ test('variedade', () => expect(new Set(PLAYERS.map(p => JSON.stringify(legendLoo
 - [ ] **Passo 7:** commit `feat(visual): bonecos a giz`.
 - [ ] **Passo 8: PARADA. O dono vê a folha e aprova.** As Tarefas 3 a 8 podem seguir enquanto isso; a 9 e a 10 não começam sem o sim.
 
-### Tarefa 3: chave de animação, gestos e poeira
+### Task 3: chave de animação, gestos e poeira
 
 **Files:** Create `src/ui/motion.ts`, `src/styles/asfalto.css`, `src/ui/components/Dust.tsx`, `src/ui/components/MotionToggle.tsx`, `tests/ui/motion.test.ts`. Modify `src/main.tsx`, `src/lab.tsx`, `Home.tsx`, `Hub.tsx`, `base.css`, `mg-*.css`, `minigames.css`, `pt.json`, `en.json`.
 
@@ -153,7 +153,7 @@ Classes em `asfalto.css`: `.g-draw` (nos `path` com `pathLength=1`, atraso por `
 - [ ] **Passo 6:** `MotionToggle` com `settings.motion` (`Animações` / `Animations`) e os `settings.on/off` atuais, `aria-pressed`, no Início (sempre visível) e no painel de carreira, junto do cronômetro.
 - [ ] **Passo 7:** testes e `tsc` → passam. Commit `feat(visual): gestos de giz, poeira e chave de animações`.
 
-### Tarefa 4: base.css e componentes comuns
+### Task 4: base.css e componentes comuns
 
 **Files:** Modify `src/styles/base.css`, `src/styles/asfalto.css`, `Icon.tsx`, `Crest.tsx`, `CareerBar.tsx`, `OfferCard.tsx`, `StatLine.tsx`, `LeaguePanels.tsx`, `ClutchTimer.tsx`, `ErrorBoundary.tsx`.
 
@@ -183,7 +183,7 @@ Conversão: tabela "Hoje / Passa a ser" da §5.1. Decisões que ela não fecha:
 
 - [ ] **Passo 1:** converter. **Passo 2:** `npm test` e `tsc` passam. **Passo 3:** `npm run dev` e olhar Início, balanço e painel em 390×844. **Passo 4:** commit `feat(visual): base e componentes no asfalto`.
 
-### Tarefa 5: cores dentro das telas
+### Task 5: cores dentro das telas
 
 **Files:** Modify todos os `src/ui/screens/*.tsx`.
 
@@ -192,7 +192,7 @@ Conversão: tabela "Hoje / Passa a ser" da §5.1. Decisões que ela não fecha:
 - [ ] **Passo 3:** um laranja por tela. Em `Home.tsx`, com carreira salva, "Retomar" recebe `btn btn--primary` e "Nova carreira" recebe `btn btn--ink btn--quiet`. "Retomar" mantém `topbar__link` se o e2e ainda procurar por ela.
 - [ ] **Passo 4:** `npm test`, `tsc`, commit `feat(visual): telas no asfalto`.
 
-### Tarefa 6: minigames, páginas de texto e cartão
+### Task 6: minigames, páginas de texto e cartão
 
 **Files:** Modify `minigames.css`, `mg-*.css`, `Court.tsx`, `Playbook.tsx`, `Shot.tsx`, `Defense.tsx`, `FreeThrows.tsx`, `Minigame.tsx`, `lab.css`, `pages.css`, `index.html`, `public/manifest.webmanifest`, `share.ts`.
 
@@ -202,7 +202,7 @@ Conversão: tabela "Hoje / Passa a ser" da §5.1. Decisões que ela não fecha:
 - [ ] **Passo 4:** `share.ts`: constantes de cor e fontes da Asfalto (o canvas pede `Barlow Condensed`; nível em `Rubik Spray Paint`). Nível sem 🐐 na imagem. Disposição igual.
 - [ ] **Passo 5:** `npm test`, `tsc`, `npm run build`, commit `feat(visual): minigames, páginas e cartão no asfalto`.
 
-### Tarefa 7: textos fora do maiúsculo e fim das cores antigas
+### Task 7: textos fora do maiúsculo e fim das cores antigas
 
 **Files:** Modify `pt.json`, `en.json`, `tokens.css`, `base.css`, `pages.css`, `tests/theme.test.ts`, `tests/i18n.test.ts`, `docs/DESIGN.md`.
 
@@ -223,7 +223,7 @@ test('sem cor solta', () => { /* hex só em tokens.css, share.ts, rig.ts, e nos 
 - [ ] **Passo 4:** apagar cores e famílias antigas. Reescrever a seção 7 de `docs/DESIGN.md` com o §5 da spec e corrigir o título "pre-redesign".
 - [ ] **Passo 5:** testes passam; commit `feat(visual): textos em caixa normal e fim do tema jornal`.
 
-### Tarefa 8: conferência da base
+### Task 8: conferência da base
 
 **Files:** Create `tests/shots.mjs`. Modify `tests/e2e-playthrough.mjs`.
 
@@ -239,7 +239,7 @@ test('sem cor solta', () => { /* hex só em tokens.css, share.ts, rig.ts, e nos 
 
 **Antes de começar:** `git log --all --oneline -- src/ui/screens/AttrDraft.tsx`. Se a correção da rolagem já entrou, trazer para o branch e manter o comportamento dela. Se não, avisar a sessão de origem que este arquivo será refeito.
 
-### Tarefa 9: tela do draft
+### Task 9: tela do draft
 
 **Files:** Create `src/ui/draftView.ts`, `tests/ui/draftView.test.ts`. Modify `AttrDraft.tsx`, `asfalto.css`, `pt.json`, `en.json`.
 
@@ -260,7 +260,7 @@ export function draftTiles(player: Player, picks: DraftPick[]): Tile[]   // SLOT
 - [ ] **Passo 8:** em `shots.mjs`, acrescentar as lendas Giannis Antetokounmpo, Kareem Abdul-Jabbar e Shaquille O'Neal (gravando `currentPlayerId` no save) em 360 px; falhar se o nome passar da largura; falhar se `.btn--primary` não estiver inteiro na tela em 390×664 com e sem anúncio; falhar se dois cliques seguidos em "Roubar" aumentarem os roubos em mais de 1. Uma captura com `fonts.googleapis.com` bloqueado.
 - [ ] **Passo 9:** testes, `tsc`, capturas olhadas, commit `feat(draft): lendas com corpo no asfalto`.
 
-### Tarefa 10: tela de arquétipo
+### Task 10: tela de arquétipo
 
 **Files:** Create `src/ui/screens/DraftDone.tsx`. Modify `AttrDraft.tsx`, `draftView.ts`, `tests/ui/draftView.test.ts`, `asfalto.css`, `pt.json`, `en.json`.
 
@@ -278,7 +278,7 @@ export function archetypeView(build: Build): ArchetypeView
 - [ ] **Passo 6:** `shots.mjs` falha se o botão não estiver inteiro em 390×664, com e sem anúncio, em pt e en.
 - [ ] **Passo 7:** testes, `tsc`, capturas olhadas, commit `feat(draft): arquétipo vira prêmio`.
 
-### Tarefa 11: fechamento
+### Task 11: fechamento
 
 - [ ] **Passo 1:** `npm test`, `tsc`, `npm run build` e e2e completo. Comparar `gzip` de JS+CSS com `712b91d`; anotar a diferença no commit.
 - [ ] **Passo 2:** Playwright com processador limitado 4× (`Emulation.setCPUThrottlingRate`): no draft e no arquétipo, 95% dos quadros abaixo de 34 ms durante a entrada. Acima disso, reduzir grãos antes de mexer no resto.

@@ -1,0 +1,40 @@
+import { expect, test } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { PLAYERS } from '../src/data/players'
+import pt from '../src/data/i18n/pt.json'
+import en from '../src/data/i18n/en.json'
+
+const ler = (f: string) => readFileSync(f, 'utf8')
+const cor = Object.fromEntries([...ler('src/styles/tokens.css').matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m => [m[1], m[2]]))
+
+function luz(hex: string) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+function contraste(a = '#000000', b = '#000000') {
+  const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p)
+  return (x + 0.05) / (y + 0.05)
+}
+
+const PARES: [string, string, number][] = [
+  ['text', 'bg', 4.5], ['text', 'surface', 4.5], ['text', 'surface-2', 4.5],
+  ['text-dim', 'bg', 4.5], ['text-dim', 'surface', 4.5], ['text-dim', 'surface-2', 4.5],
+  ['accent', 'bg', 4.5], ['accent', 'surface', 4.5], ['accent-soft', 'surface-2', 4.5],
+  ['rival', 'bg', 4.5], ['on-accent', 'accent', 4.5], ['on-accent', 'text', 4.5],
+  ['line', 'bg', 3], ['line', 'surface', 3],
+]
+test.each(PARES)('%s sobre %s passa de %d', (a, b, min) => {
+  expect(contraste(cor[a], cor[b])).toBeGreaterThanOrEqual(min)
+})
+
+test('o spray tem todas as letras dos títulos', () => {
+  const url = ler('src/styles/base.css').match(/family=Rubik\+Spray\+Paint&text=([^&']+)/)
+  const letras = new Set(decodeURIComponent(url?.[1] ?? ''))
+  const titulos = [
+    ...PLAYERS.map(p => p.name),
+    ...[pt, en].flatMap(d => Object.entries(d)
+      .filter(([k]) => /^(home\.title|archetype\.name\.|result\.headline\.|tier\.|slot\.|nbadraft\.pickOrd)/.test(k))
+      .map(([, v]) => v)),
+  ].join('').replace(/🐐|\{n\}/gu, '').toUpperCase()
+  expect([...new Set(titulos)].filter(c => !letras.has(c))).toEqual([])
+})

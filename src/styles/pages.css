@@ -1,5 +1,7 @@
 /* Tema jornal para as páginas estáticas de conteúdo (fora do app React). */
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Rubik+Spray+Paint&text=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789%C3%80%C3%81%C3%82%C3%83%C3%87%C3%89%C3%8A%C3%8D%C3%93%C3%94%C3%95%C3%9A%20%C2%AA-.%27&display=swap');
 @import './tokens.css';
 
 * { margin: 0; box-sizing: border-box; }
