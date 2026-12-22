@@ -34,11 +34,11 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: 'unit', exclude: ['**/node_modules/**', '**/calibration.test.ts'] },
+        test: { name: 'unit', exclude: ['**/node_modules/**', '**/calibration*.test.ts'] },
       },
       {
         extends: true,
-        test: { name: 'calibration', include: ['tests/engine/calibration.test.ts'] },
+        test: { name: 'calibration', include: ['tests/engine/calibration*.test.ts'] },
       },
     ],
   },
