@@ -1,6 +1,6 @@
 # Duelo 1 contra 1 por convite: design
 
-**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída e aprovada pelo dono em 2026-12-22 ("Divertido, segue"): `npm run dev` e `/lab.html?duelo`. A evolução entrou na master no mesmo dia; plano da etapa 1 em [`2026-12-22-duelo-1v1-etapa-1.md`](../plans/2026-12-22-duelo-1v1-etapa-1.md), ainda sem código.
+**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída e aprovada pelo dono em 2026-12-22 ("Divertido, segue"). Etapa 1 construída no mesmo dia no branch `claude/duelo-1v1-16968e` pelo plano [`2026-12-22-duelo-1v1-etapa-1.md`](../plans/2026-12-22-duelo-1v1-etapa-1.md), tarefas 1 a 10: roda só na máquina do dono, com `npm run dev:duelo`. Banco na Cloudflare, master e publicação (tarefa 11) pedem OK dele, um a um.
 
 Marcação usada neste documento: **[dono]** = escolhido pelo dono na conversa; **[proposta]** = decisão minha, apresentada ou não, aceita pelo dono ao aprovar o documento; **[construtor]** = quem implementar decide.
 
@@ -250,7 +250,7 @@ Pages Functions em `functions/api/duelo/`, uma tabela D1. O servidor guarda, val
 - Limite de 16 KB por envio, tipos e faixas validados, consultas parametrizadas. Um duelo de teste ocupou menos de 1 KB em escolhas de temporada.
 - Escritas repetidas por queda de rede não duplicam nada: o mesmo envio devolve o que já foi gravado.
 - Limpeza dos vencidos a cada criação ou entrada; um duelo vencido nunca é devolvido, mesmo antes de ser apagado.
-- Proteção contra criação em massa **[construtor]**: verificar o que o plano atual da zona oferece antes de escolher entre limite por IP e Turnstile.
+- Proteção contra criação em massa **[construtor]**: teto de 200 duelos novos por hora no próprio servidor, sem guardar IP. O limite por IP da zona fica para a publicação.
 
 ### 9.3 Trapaça
 Sem ranking nem prêmio, o risco é baixo. O que fica coberto:
@@ -278,7 +278,7 @@ O motor usa `Math.pow`, que pode variar na última casa entre navegadores. Por i
 
 **Etapa 0: protótipo do embate.** Descartável, local, já com a direção visual escolhida, sem servidor nem temporadas. O dono monta 5 ataques, defende 5 e vê a revelação. Responde se é divertido, se 3 dribles e 5 posses são o tamanho certo e quais são as constantes. Uma posse de 3 dribles dura cerca de 3 segundos: se ficar curta, testar 4 ou 5 dribles. As constantes são provisórias e serão medidas de novo quando a evolução existir. **Se não for divertido, paramos e revemos o §5.**
 
-**Resultado da etapa 0:** o dono jogou e aprovou. Ficam 3 dribles e 5 posses, e o §5 não muda. Regras e constantes de partida estão em `src/proto/duelo/embate.ts`. Entre jogadores iguais: 1,08 ponto por posse contra defesa mediana, 1,44 contra defesa parada, sequência mais forte 12% acima da média. Com atributos vindos da evolução: 1,0 por posse, e nenhum foco vence menos de 44% nem mais de 56% dos embates sem a vantagem.
+**Resultado da etapa 0:** o dono jogou e aprovou. Ficam 3 dribles e 5 posses, e o §5 não muda. Regras e constantes de partida estão em `src/engine/duelo/clash.ts`. Entre jogadores iguais: 1,08 ponto por posse contra defesa mediana, 1,44 contra defesa parada, sequência mais forte 12% acima da média. Com atributos vindos da evolução: 1,0 por posse, e nenhum foco vence menos de 44% nem mais de 56% dos embates sem a vantagem.
 
 **Etapa 1: primeira versão.**
 - Convite, entrada, montagem, 3 temporadas, 5 ataques, 5 defesas, comparação, resultado.

@@ -1,7 +1,8 @@
 // Em que tela o duelo está, e a conta do placar. Puro.
-import { points, replay, runPossession, seedOf, sideOf, type Attack, type Attrs, type Play } from '../engine/duelo/clash'
+import { botDefense, points, replay, runPossession, seedOf, sideOf, type Attack, type Attrs, type Play } from '../engine/duelo/clash'
 import { DUEL_VER, finalScore, leadOf, POSSESSIONS, type FinalScore, type SideNo } from '../engine/duelo/rules'
-import { runDone } from './run'
+import type { Lang } from '../i18n'
+import { runDone, startRun } from './run'
 import type { DuelLocal } from './store'
 import type { DuelDefense, DuelView } from './wire'
 
@@ -45,4 +46,31 @@ export function playOf(attack: Attack, A: Attrs, D: Attrs, seed: number, side: S
   if (d.ver !== DUEL_VER) return null
   const p = runPossession(attack, sideOf(A), sideOf(D), seedOf(seed, side, n), replay(d.cmds))
   return JSON.stringify(p.end) === JSON.stringify(d.end) ? p : null
+}
+
+/** As posses que o outro não defendeu, jogadas pelo computador com os atributos dele. */
+export function botRest(v: DuelView): DuelDefense[] {
+  const { side, prep } = v.me, foe = v.foe!, out: DuelDefense[] = []
+  for (let n = foe.defended; n < POSSESSIONS; n++) {
+    const sd = seedOf(v.seed, side, n)
+    const { cmds, end } = runPossession(prep!.attacks[n], sideOf(prep!.summary.attrs), sideOf(foe.prep!.summary.attrs), sd, botDefense(sd))
+    out.push({ ver: DUEL_VER, cmds, end })
+  }
+  return out
+}
+
+/** Save novo a partir do que o servidor conhece: ao criar, ao entrar ou ao abrir em outro aparelho. */
+export const localOf = (v: DuelView, key: string, lang: Lang): DuelLocal => syncLocal({
+  code: v.code, key, seed: v.seed, side: v.me.side, me: { name: v.me.name, number: v.me.number }, foe: null, run: null,
+  attacks: [], prep: null, invited: v.foe !== null, compared: v.me.defs.length > 0, watched: 0, over: false, at: Date.now(),
+}, v, lang)
+
+/** O que está gravado no servidor manda no que está no aparelho. */
+export function syncLocal(l: DuelLocal, v: DuelView, lang: Lang): DuelLocal {
+  const prep = v.me.prep ?? l.prep
+  return {
+    ...l, foe: v.foe?.name ?? null, over: false, prep,
+    pending: l.pending && l.pending.n >= v.me.defs.length ? l.pending : undefined,
+    ...(v.me.prep ? { run: null, attacks: [] } : { run: l.run ?? (prep ? null : startRun(l.seed, l.me, lang)) }),
+  }
 }

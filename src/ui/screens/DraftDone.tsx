@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type ReactNode } from 'react'
 import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
 import { SLOT_ORDER, type SlotId } from '../../engine/types'
@@ -13,7 +13,7 @@ import { track } from '../analytics'
 const GUARD_MS = 400
 const DUST_AT = 1200   // a poeira sai quando o nome termina de ser pichado
 
-export function DraftDone({ state, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
+export function DraftDone({ state, dispatch, bar }: { state: GameState; dispatch: Dispatch<Action>; bar?: ReactNode }) {
   const [skipped, setSkipped] = useState(false)
   const dust = useRef<DustHandle>(null)
   const [shownAt] = useState(() => performance.now())
@@ -38,6 +38,7 @@ export function DraftDone({ state, dispatch }: { state: GameState; dispatch: Dis
     <div className={skipped ? 'screen arch g-skip' : 'screen arch'}>
       <div className="arch__main">
         <div className="arch__who">
+          {bar}
           <div className="arch__ovr">
             <b><CountUp value={build.overall} ms={skipped ? 0 : 900} /></b>
             <span className="mono-label">{t(lang, 'draft.done.debutOvr')}</span>
@@ -67,11 +68,11 @@ export function DraftDone({ state, dispatch }: { state: GameState; dispatch: Dis
             // sem toque nenhum antes do $pageleave = toque não chegou ao botão (suspeita: anúncio âncora).
             onClick={() => {
               if (performance.now() - shownAt < GUARD_MS) return
-              track('draft_confirm_tap', { overall: build.overall })
+              if (!bar) track('draft_confirm_tap', { overall: build.overall })
               dispatch({ type: 'CONFIRM_BUILD' })
             }}
           >
-            {t(lang, 'draft.done.next')}
+            {t(lang, bar ? 'duel.team.title' : 'draft.done.next')}
           </button>
         </div>
       </div>

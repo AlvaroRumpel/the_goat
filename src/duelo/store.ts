@@ -4,7 +4,8 @@ import type { Lang } from '../i18n'
 import type { Attack } from '../engine/duelo/clash'
 import type { SideNo } from '../engine/duelo/rules'
 import type { DuelPlayer, Run } from './run'
-import type { DuelPrep } from './wire'
+import type { DuelStep } from './step'
+import type { DuelDefense, DuelPrep } from './wire'
 
 export interface DuelLocal {
   code: string; key: string; seed: number; side: SideNo; me: DuelPlayer; foe: string | null
@@ -13,6 +14,8 @@ export interface DuelLocal {
   prep: DuelPrep | null
   invited: boolean; compared: boolean; watched: number   // telas já vistas
   over: boolean                   // venceu sem fim, ou foi apagado do servidor
+  pending?: { n: number; defense: DuelDefense }          // defesa jogada e ainda não aceita pelo servidor
+  last?: DuelStep                 // última tela vista: é a situação que a Home mostra
   at: number
 }
 

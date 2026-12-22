@@ -25,7 +25,7 @@ export function initAnalytics(): void {
       person_profiles: 'identified_only',
       autocapture: false,             // só os eventos abaixo
       capture_pageview: true,
-      session_recording: { maskAllInputs: true },  // amostragem configurada no painel do PostHog
+      session_recording: { maskAllInputs: true, maskTextSelector: '[data-private], [data-private] *' },  // amostragem configurada no painel do PostHog
     })
     capture = (e, p) => { posthog.capture(e, p) }
     for (const [e, p] of queue.splice(0)) capture(e, p)

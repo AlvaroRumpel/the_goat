@@ -1,3 +1,4 @@
+import { globSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { gameReducer, initialState } from '../../src/state'
 import { journeyEvents, track } from '../../src/ui/analytics'
@@ -43,4 +44,15 @@ it('season_done leva o foco treinado e o overall da temporada', () => {
 
 it('track sem VITE_POSTHOG_KEY é no-op', () => {
   expect(() => track('x')).not.toThrow()
+})
+
+it('eventos do duelo não levam código, chave nem nome', () => {
+  const calls = globSync('src/**/*.{ts,tsx}').flatMap(f => [...readFileSync(f, 'utf8').matchAll(/track\('duel_[^\n]*/g)].map(m => m[0]))
+  expect(calls.length).toBeGreaterThan(5)
+  expect(calls.filter(c => /\b(code|key|name|url|seed)\b/.test(c))).toEqual([])
+})
+
+it('gravação de sessão esconde o texto das telas do duelo', () => {
+  const src = readFileSync('src/ui/analytics.ts', 'utf8')
+  expect(src).toContain("maskTextSelector: '[data-private], [data-private] *'")
 })

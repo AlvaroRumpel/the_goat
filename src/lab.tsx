@@ -8,7 +8,6 @@ import './styles/mg-playbook.css'
 import './styles/mg-shot.css'
 import './styles/mg-defense.css'
 import './styles/lab.css'
-import './styles/proto-duelo.css'
 import { TEAMS } from './data/teams'
 import { initLeague } from './data/league'
 import { computeArchetype, computeOverall } from './engine/draft'
@@ -23,7 +22,6 @@ import { DefenseGame } from './ui/minigames/Defense'
 import { MinigameFrame } from './ui/minigames/Minigame'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { LabFigures } from './labFigures'
-import { Duelo } from './proto/duelo/Duelo'
 
 // Laboratório: monta um minigame por vez com props sintéticos. NÃO é o jogo — sem save,
 // sem reducer; o `outcome` é sorteado aqui com Math.random (fora do engine) só pra animar.
@@ -118,4 +116,4 @@ function Lab() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode>{location.search === '?figuras' ? <LabFigures /> : location.search === '?duelo' ? <Duelo /> : <Lab />}</StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode>{location.search === '?figuras' ? <LabFigures /> : <Lab />}</StrictMode>)

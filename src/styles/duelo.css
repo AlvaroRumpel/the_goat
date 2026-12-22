@@ -1,0 +1,97 @@
+/* --- duelo: carregado só com ele (src/ui/duelo) --- */
+.du .mg-title { white-space: normal; }
+.du-count, .du-note { font-size: 16px; color: var(--text-dim); }
+.du-stage { flex-basis: 220px; min-height: 200px; }
+.du-trail { fill: none; stroke: var(--accent); stroke-width: 5; stroke-dasharray: 9 7; stroke-linecap: round; stroke-linejoin: round; }
+.mg-df__move.du-mine { fill: var(--accent); }
+.du-faint { opacity: 0.35; }
+.du-why { fill: var(--accent); stroke: var(--bg); stroke-width: 6; paint-order: stroke; font-size: 22px; font-weight: 700; text-anchor: middle; }
+.du-why.du-mine { fill: var(--rival); }
+
+.du-page { gap: 12px; font-size: 17px; line-height: 1.35; touch-action: auto; }
+.du-page h3 { font-size: 20px; line-height: 1.1; }
+.du-big { font-size: 21px; font-weight: 600; }
+.du-face { display: grid; grid-template-columns: 1fr 1.1fr 1fr; align-items: center; text-align: center; border-bottom: 4px solid var(--text); }
+.du-face .fig { width: 100%; height: clamp(120px, 25dvh, 240px); }
+.du-face b { display: block; font-size: 46px; line-height: 1; white-space: nowrap; }
+.du-face span { font-size: 15px; line-height: 1.2; color: var(--text-dim); }
+.du-final { font-size: 52px; text-align: center; }
+.du-final--loss { color: var(--text); }
+
+.du-seq { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; list-style: none; }
+.du-seq li { display: grid; place-items: center; min-height: 34px; padding: 2px; border: 2px dashed var(--line); border-radius: var(--radius); font-size: 14px; font-weight: 600; line-height: 1; text-align: center; color: var(--text-dim); }
+.du-seq .is-on { border: 2px solid var(--text); color: var(--text); }
+.du-seq .du-seq__fin.is-on { border-color: var(--accent); color: var(--accent); }
+.du-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.du-pad--fin { grid-template-columns: repeat(4, 1fr); }
+.du-pad .mg-btn { min-height: 48px; padding: 4px; }
+.du-pad small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--text-dim); }
+.du-pad--fin .mg-btn:not(:disabled) { border-color: var(--accent); }
+.du-pad .du-undo { border-style: dashed; border-color: var(--line); color: var(--text-dim); }
+.du-pad--done .mg-btn { min-height: 56px; }
+
+.du-pips { display: flex; align-items: center; gap: 6px; color: var(--accent); }
+.du-pips span { flex: 1; color: var(--text); font-weight: 600; }
+.du-pips i { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid currentColor; border-radius: var(--radius); font-style: normal; font-weight: 700; }
+.du-pips .is-in { background: currentColor; }
+.du-pips .is-in b { color: var(--on-accent); }
+.du-pips--rival { color: var(--rival); }
+
+/* desfecho: corte para a cesta, dentro do palco */
+.du-end { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; padding-bottom: 10px; }
+.du-end .mg-shout { max-width: 90%; font-size: 34px; }
+.du-next { min-height: 52px; padding-inline: 28px; font-size: 20px; }
+/* a quadra some no corte; sem fundo próprio, a luz do poste continua inteira */
+.du-stage:has(.du-rim) > .mg-df-svg { visibility: hidden; }
+.du-rim { position: absolute; inset: 0; z-index: -1; animation: mg-in 120ms ease-out; }
+.du-rim svg { width: 100%; height: 100%; }
+.du-rim__ball { offset-rotate: 0deg; animation: du-fly 1.25s cubic-bezier(0.35, 0.1, 0.7, 0.9) both; }
+@keyframes du-fly { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+@media (max-height: 480px) {
+  .du-stage { flex-basis: 130px; min-height: 130px; }
+  .du-pad:not(.du-pad--fin, .du-pad--done) { grid-template-columns: repeat(6, 1fr); }
+  .du-pad small { display: none; }
+  .du-pad .mg-btn, .du-pad--done .mg-btn { min-height: 44px; }
+}
+
+/* páginas do duelo fora da quadra: as peças da carreira, com estes poucos ajustes */
+.du-lead { margin: 6px 0 4px; font-size: 30px; text-wrap: balance; overflow-wrap: anywhere; }
+.du-gap { margin-bottom: 14px; }
+.du-lost { padding: 10px 22px; border-bottom: 2px solid var(--line); font-size: 16px; font-weight: 600; text-align: center; }
+.du-bar { gap: 12px; }
+.du-bar .topbar__meta { min-width: 0; overflow-wrap: anywhere; }
+.draft__who > .du-bar, .arch__who > .du-bar { padding-top: 6px; padding-bottom: 6px; margin-bottom: 6px; }
+.arch__who > .du-bar ~ .arch__ovr { top: 44px; }
+.draft__who > .du-bar ~ .draft__era { top: 72px; }
+.du-ts { white-space: nowrap; }
+.du-ts i { margin-left: 6px; font-style: normal; color: var(--text-dim); opacity: 0.7; }
+.du-ts .is-done { opacity: 1; }
+.du-ts .is-now { opacity: 1; color: var(--accent); font-weight: 700; }
+.du-options { margin: auto; color: var(--text); max-height: calc(100dvh - 40px); overflow-y: auto; }
+.du-options::backdrop { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+.du-options .topbar__link { align-self: center; margin: 0; }
+.du-options .hint { text-align: left; }
+.du-personal { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 2px solid var(--line-soft); }
+.du-sent { display: block; margin-top: 8px; }
+.du-code { font: 400 56px/1.1 var(--ui); font-weight: 700; letter-spacing: 0.12em; }
+.du-invite { gap: 10px; }
+.du-notice__body { margin: auto 0; display: flex; flex-direction: column; gap: 10px; padding: 24px 0; font-size: 18px; line-height: 1.4; }
+.du-notice__body h1 { font-size: 34px; text-wrap: balance; }
+.du-faint { opacity: 0.35; }
+.du-list { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+.du-list .card { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 14px; text-align: left; font-weight: 600; }
+.du-list b { font-size: 26px; color: var(--accent); }
+.du-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.du-vs--names { margin: 8px 0; font-size: 18px; }
+.du-season { margin-bottom: 14px; }
+.du-side { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 4px; padding: 8px 10px; border: 2px dashed var(--line); border-radius: var(--radius); font-size: 15px; line-height: 1.25; color: var(--text-dim); }
+.du-side.is-won { border: 2px solid var(--accent); color: var(--text); }
+.du-side--rival.is-won { border-color: var(--rival); }
+.du-side__note { font-size: 28px; line-height: 1; }
+.is-won .du-side__note { color: var(--accent); }
+.du-side--rival.is-won .du-side__note { color: var(--rival); }
+.du-trails { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+.screen > .du-final { padding-top: 4px; }
+.mg-board b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-told { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.du-paused { justify-content: center; }

@@ -1,22 +1,19 @@
-import { useEffect, useMemo, useRef, type JSX, type ReactNode, type Ref } from 'react'
-import { t } from '../../i18n'
-import { Dust, type DustHandle } from '../../ui/components/Dust'
-import { Man } from '../../ui/figure/Figure'
-import { ballSvg, POSES, type FigureSpec, type Pose } from '../../ui/figure/rig'
-import { duelView, VH, VW } from '../../ui/minigames/defenseView'
-import { Ball, fracIn, Hoop } from '../../ui/minigames/shotScene'
-import { DT, F, type End, type State } from '../../engine/duelo/clash'
-
-// PROTÓTIPO do embate. A mesma câmera da Muralha: atrás de quem defende. Laranja é sempre você,
+// A quadra do embate, com a câmera da Muralha: atrás de quem defende. Laranja é sempre você,
 // atacando ou defendendo; azul é sempre o outro.
+import { useEffect, useMemo, useRef, useState, type JSX, type ReactNode, type Ref } from 'react'
+import { t, type Lang } from '../../i18n'
+import { Dust, type DustHandle } from '../components/Dust'
+import { Man } from '../figure/Figure'
+import { ballSvg, POSES, type FigureSpec, type Pose } from '../figure/rig'
+import { duelView, VH, VW } from '../minigames/defenseView'
+import { Ball, fracIn, Hoop } from '../minigames/shotScene'
+import { DT, F, type End, type State } from '../../engine/duelo/clash'
+import { moveName } from './parts'
 
 const BALL = { __html: ballSvg(27) }
-const WHY = { froze: 'Travou!', whiff: 'Errou o bote', bit: 'Caiu na finta' }
-/** Finta e arremesso começam iguais: o nome só sai depois. */
-export const moveName = (k: string, secret: boolean) => (secret && (k === 'shoot' || k === 'pumpFake') ? 'Vai subir?' : k === 'shoot' ? 'De três' : t('pt', 'mg.def.move.' + k))
 
-export function Cena({ s, mine, num, rivalNum, trail, faint = false, stageRef, children }: {
-  s: State; mine: boolean; num: number; rivalNum: number; trail?: State[]; faint?: boolean; stageRef?: Ref<HTMLDivElement>; children?: ReactNode
+export function Quadra({ lang, s, mine, num, rivalNum, trail, faint = false, stageRef, children }: {
+  lang: Lang; s: State; mine: boolean; num: number; rivalNum: number; trail?: State[]; faint?: boolean; stageRef?: Ref<HTMLDivElement>; children?: ReactNode
 }): JSX.Element {
   const svg = useRef<SVGSVGElement>(null), box = useRef<HTMLDivElement | null>(null), dust = useRef<DustHandle>(null)
   const m = s.move, p = m ? Math.min(1, (s.n * DT - m.at + DT) / m.dur) : 0, tm = m ? s.n * DT - m.at : 0
@@ -60,7 +57,7 @@ export function Cena({ s, mine, num, rivalNum, trail, faint = false, stageRef, c
 
   const line = trail?.map(f => { const v = duelView(f).him; return `${v.x.toFixed(0)} ${v.y.toFixed(0)}` }).join('L')
   const att = <Man key="att" className="mg-df__pos" x={him.x} y={hy} k={him.k} spec={attSpec} />
-  const def = <Man key="def" className={'mg-df__pos' + (faint ? ' pd-faint' : s.stun > 0 ? ' mg-df__you--late' : '')} x={you.x} y={dy} k={you.k} spec={defSpec} />
+  const def = <Man key="def" className={'mg-df__pos' + (faint ? ' du-faint' : s.stun > 0 ? ' mg-df__you--late' : '')} x={you.x} y={dy} k={you.k} spec={defSpec} />
   const ballG = (
     <g key="ball" className={'mg-df__pos' + (s.end ? ' mg-df__pos--end' : '')} style={{ transform: `translate(${ball.x}px, ${ball.y}px) scale(${ball.k})` }}>
       {hot && <circle className="mg-df__halo" r={40} />}
@@ -69,14 +66,15 @@ export function Cena({ s, mine, num, rivalNum, trail, faint = false, stageRef, c
   )
   const near = Math.abs(s.attX - s.defX) < 0.62
   return (
-    <div className="mg-df-stage pd-stage" ref={el => { box.current = el; if (typeof stageRef === 'function') stageRef(el); else if (stageRef) stageRef.current = el }}>
+    <div className="mg-df-stage du-stage" ref={el => { box.current = el; if (typeof stageRef === 'function') stageRef(el); else if (stageRef) stageRef.current = el }}>
       <svg ref={svg} className="mg-df-svg" viewBox={`0 60 ${VW} ${VH - 60}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
         <path className="mg-df__floor" d={`M${-4 * VW} 262H${5 * VW}M${-VW * 0.5} 396A${VW * 1.02} 118 0 0 1 ${VW * 1.5} 396`} />
-        {line && <path className="pd-trail" d={'M' + line} />}
+        {line && <path className="du-trail" d={'M' + line} />}
         <path className={'mg-df__lane' + (near && !mine ? ' mg-df__lane--on' : '')} d={`M${you.x - 46} ${you.y - 8}L${him.x - 34} ${him.y - 4}H${him.x + 34}L${you.x + 46} ${you.y - 8}Z`} />
         {hot || stopped ? [att, def, ballG] : [att, ballG, def]}
-        {m && !s.end && <text className={'mg-df__move' + (mine ? ' pd-mine' : '')} x={Math.min(VW - 62, Math.max(62, him.x))} y={him.y - 400 * him.k - 10}>{moveName(m.kind, !mine)}</text>}
-        {s.why && s.stun > 0 && !s.end && <text className={'pd-why' + (mine ? ' pd-mine' : '')} x={Math.min(VW - 70, Math.max(70, you.x))} y={you.y - 10}>{WHY[s.why]}</text>}
+        {m && !s.end && <text className={'mg-df__move' + (mine ? ' du-mine' : '')} x={Math.min(VW - 62, Math.max(62, him.x))} y={him.y - 400 * him.k - 10}>{/* finta e arremesso começam iguais: para quem defende, o nome só sai depois */}
+          {!mine && (m.kind === 'shoot' || m.kind === 'pumpFake') ? t(lang, 'duel.move.up') : moveName(lang, m.kind)}</text>}
+        {s.why && s.stun > 0 && !s.end && <text className={'du-why' + (mine ? ' du-mine' : '')} x={Math.min(VW - 70, Math.max(70, you.x))} y={you.y - 10}>{t(lang, 'duel.why.' + s.why)}</text>}
       </svg>
       <Dust ref={dust} />
       {children}
@@ -90,14 +88,44 @@ const PATH = {
   miss: { far: 'M-120 96Q-50 -60 9 68Q26 26 -22 44Q-54 58 -66 128', near: 'M-52 128Q-20 20 10 44Q-4 66 -11 68Q-28 40 -58 128' },
 }
 /** O corte para a cesta: a bola viaja antes de o placar contar. */
-export function Aro({ end, three }: { end: End; three: boolean }): JSX.Element {
+function Aro({ end, three }: { end: End; three: boolean }): JSX.Element {
   const kind = end.kind === 'made' ? 'made' : 'miss'
   return (
-    <div className="pd-rim">
+    <div className="du-rim">
       <svg viewBox="-85 -12 130 130" aria-hidden="true">
         <Hoop x={0} hit={false} />
-        <g className="pd-rim__ball" style={{ offsetPath: `path('${PATH[kind][three ? 'far' : 'near']}')` }}><Ball x={0} y={0} /></g>
+        <g className="du-rim__ball" style={{ offsetPath: `path('${PATH[kind][three ? 'far' : 'near']}')` }}><Ball x={0} y={0} /></g>
       </svg>
     </div>
   )
 }
+
+const FLIGHT = { away: 420, land: 1350, stop: 650 }
+/** Desfecho da posse: a bola viaja até o aro e só então o placar conta. */
+export function Desfecho({ lang, end, three, mine, foe, next, busy = false, onNext }: {
+  lang: Lang; end: End; three: boolean; mine: boolean; foe: string; next: string; busy?: boolean; onNext(): void
+}): JSX.Element | null {
+  const flies = end.kind === 'made' || end.kind === 'miss'
+  const [stage, setStage] = useState<'scene' | 'rim' | 'done'>('scene')
+  useEffect(() => {
+    const a = setTimeout(() => setStage(flies ? 'rim' : 'done'), flies ? FLIGHT.away : FLIGHT.stop)
+    const b = flies ? setTimeout(() => setStage('done'), FLIGHT.away + FLIGHT.land) : undefined
+    return () => { clearTimeout(a); clearTimeout(b) }
+  }, [flies])
+  if (stage === 'scene') return null
+  return (
+    <div className="du-end">
+      {flies && <Aro end={end} three={three} />}
+      {stage === 'done' && <>
+        <div role="status" className={'mg-shout' + (mine === end.pts > 0 ? '' : ' mg-shout--bad')}>{shout(lang, end, mine, foe)}<small>{why(lang, end, mine, foe)}</small></div>
+        <button type="button" autoFocus disabled={busy} className="mg-btn mg-btn--red du-next" onClick={onNext}>{next}</button>
+      </>}
+    </div>
+  )
+}
+export const shout = (lang: Lang, e: End, mine: boolean, foe: string): string =>
+  e.kind === 'made' ? t(lang, e.pts === 3 ? 'duel.end.three' : 'duel.end.made') : e.kind === 'miss' ? t(lang, 'duel.end.miss')
+  : t(lang, `duel.end.${e.kind}.${mine ? 'foe' : 'you'}`, { foe })
+export const why = (lang: Lang, e: End, mine: boolean, foe: string): string =>
+  e.ft ? t(lang, 'duel.end.ft', { n: e.pts }) : e.kind === 'steal' || e.kind === 'block' ? t(lang, 'duel.end.none')
+  : e.bit ? t(lang, mine ? 'duel.end.bit.foe' : 'duel.end.bit.you', { foe }) : e.open ? t(lang, mine ? 'duel.end.open.you' : 'duel.end.open.foe', { foe }) : t(lang, 'duel.end.marked')

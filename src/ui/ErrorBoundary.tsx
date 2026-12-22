@@ -2,7 +2,8 @@ import { Component, type ReactNode } from 'react'
 import { STORAGE_KEY } from '../state'
 import { t, type Lang } from '../i18n'
 
-interface Props { children: ReactNode }
+/** `onCrash`: quem o passa cuida do próprio save; a carreira fica intocada. */
+interface Props { children: ReactNode; onCrash?: () => void }
 interface State { crashed: boolean; wiped: boolean }
 
 const CRASH_KEY = 'thegoat:crashes'
@@ -17,6 +18,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown) {
     console.error('ErrorBoundary caught:', error)
+    if (this.props.onCrash) { this.props.onCrash(); return }
     // Primeiro crash da sessão: o save fica (pode ser bug transitório de tela). Só no
     // segundo crash seguido o save é movido pra ':crashed' e limpo, pra sair do loop.
     try {

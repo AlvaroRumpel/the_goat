@@ -28,7 +28,7 @@ export function legendLook(p: Player, hidden = false): FigureSpec {
   }
 }
 
-export function playerLook(b: Build, num: number | null): FigureSpec {
+export function playerLook(b: Pick<Build, 'attributes'>, num: number | null): FigureSpec {
   return {
     pose: topSlot(b.attributes), era: '2020s', side: 'you', num: num ?? undefined,
     bulk: bulkOf(b.attributes.physical), sleeve: true, wrist: true, ball: true,

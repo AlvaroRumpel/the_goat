@@ -20,6 +20,7 @@ import { SeasonAdvanceBody } from './SeasonAdvance'
 interface Props {
   state: GameState
   dispatch: Dispatch<Action>
+  bar?: ReactNode                 // só no duelo, no lugar da barra da carreira
 }
 
 const BALL = { __html: ballSvg(11) }
@@ -67,7 +68,7 @@ const PLAY: Record<Focus, ReactNode> = {
   health: <><path d="M20 58C22 6 92 4 98 48" /><path className="tip" d="M90 40L99 50L106 38" /><path className="x" d="M54 40l11 11m0-11L54 51M42 58l9 9m0-9l-9 9M69 58l9 9m0-9l-9 9" /><circle className="you" cx="20" cy="66" r="7" /></>,
 }
 
-function Preseason({ state, dispatch }: Props) {
+function Preseason({ state, dispatch, bar }: Props) {
   const lang = state.lang
   const offer = state.currentOffer!
   const team = teamById(offer.teamId)
@@ -78,7 +79,7 @@ function Preseason({ state, dispatch }: Props) {
 
   return (
     <div className="screen pre">
-      <CareerBar state={state} dispatch={dispatch} />
+      {bar ?? <CareerBar state={state} dispatch={dispatch} />}
       <div className="pre__team">
         <Crest teamId={offer.teamId} size={52} />
         <h1 className="headline">{team.city} {team.name}</h1>
@@ -161,12 +162,12 @@ function TradeDecision({ state, dispatch }: Props) {
   )
 }
 
-function EventDecision({ state, dispatch }: Props) {
+function EventDecision({ state, dispatch, bar }: Props) {
   const lang = state.lang
   const ev = state.pendingEvents!.find(e => INTERACTIVE_EVENTS.includes(e))!
   return (
     <div className="screen">
-      <CareerBar state={state} dispatch={dispatch} />
+      {bar ?? <CareerBar state={state} dispatch={dispatch} />}
       <Crossroads
         lang={lang} icon={ev === 'injury' ? 'injury' : 'crossroads'} title={t(lang, `eventdec.${ev}.title`)} desc={t(lang, `eventdec.${ev}.desc`)}
         choices={(['a', 'b'] as const).map(c => ({

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef } from 'react'
+import { lazy, Suspense, useEffect, useReducer, useRef, useState } from 'react'
 import { gameReducer, initialState, loadState } from './state'
 import { Home } from './ui/screens/Home'
 import { Setup } from './ui/screens/Setup'
@@ -12,6 +12,14 @@ import { SeasonAdvance } from './ui/screens/SeasonAdvance'
 import { Hub } from './ui/screens/Hub'
 import { AdSlot } from './ui/components/AdSlot'
 import { journeyEvents, track } from './ui/analytics'
+import { ErrorBoundary } from './ui/ErrorBoundary'
+import { parseLink, takeLink } from './duelo/link'
+import { openCode, setDuelLang, setOpenCode } from './duelo/store'
+import type { DuelOpen } from './ui/duelo/DuelApp'
+
+const DuelApp = lazy(() => import('./ui/duelo/DuelApp').then(m => ({ default: m.DuelApp })))
+// link de duelo que abriu a página, ou o duelo aberto nesta aba antes de recarregar
+const bootDuel: DuelOpen | null = takeLink() ?? (c => (c ? { code: c, key: null } : null))(openCode())
 
 export default function App() {
   const [state, dispatch] = useReducer(gameReducer, undefined, () => {
@@ -28,17 +36,40 @@ export default function App() {
     // navegar o Setup preserva o resumePhase do save anterior (Setup não tem back).
     return { ...saved, phase: 'home' as const, resumePhase: midSetup ? (saved.resumePhase ?? null) : saved.phase, hubOpen: false }
   })
+  const [duel, setDuel] = useState(bootDuel)
   const p = state.phase
   // A1: a seção SEO estática do index.html só aparece na Home
-  useEffect(() => { document.body.dataset.phase = p }, [p])
+  useEffect(() => { document.body.dataset.phase = duel ? 'duelo' : p }, [p, duel])
   const prevState = useRef(state)
   useEffect(() => {
     for (const [e, props] of journeyEvents(prevState.current, state)) track(e, props)
     prevState.current = state
   }, [state])
-  useEffect(() => { document.documentElement.lang = state.lang === 'pt' ? 'pt-BR' : 'en' }, [state.lang])
+  useEffect(() => { if (!duel) document.documentElement.lang = state.lang === 'pt' ? 'pt-BR' : 'en' }, [state.lang, duel])
+  // link de duelo tocado com o jogo já aberto: a página não recarrega, só o trecho depois do # muda
+  useEffect(() => {
+    const go = () => {
+      const link = parseLink(location.hash)
+      if (!link) return
+      history.replaceState(null, '', location.pathname + location.search)
+      setDuel(link)
+    }
+    window.addEventListener('hashchange', go)
+    return () => window.removeEventListener('hashchange', go)
+  }, [])
+  // duelo aberto: a carreira fica como está, sem receber nem gravar nada
+  if (duel) return (
+    <>
+      <ErrorBoundary onCrash={() => setOpenCode(null)}>
+        <Suspense fallback={<div className="screen" />}>
+          <DuelApp open={duel} onOpen={setDuel} onExit={() => setDuel(null)} />
+        </Suspense>
+      </ErrorBoundary>
+      <AdSlot slot="bar" />
+    </>
+  )
   const screen =
-    p === 'home' ? <Home state={state} dispatch={dispatch} /> :
+    p === 'home' ? <Home state={state} dispatch={dispatch} onDuel={o => { setDuelLang(state.lang); setDuel(o) }} /> :
     p === 'setupMode' || p === 'setupIdentity' ? <Setup state={state} dispatch={dispatch} /> :
     p === 'attrDraft' || p === 'draftDone' ? <AttrDraft state={state} dispatch={dispatch} /> :
     p === 'nbaDraft' ? <NbaDraft state={state} dispatch={dispatch} /> :

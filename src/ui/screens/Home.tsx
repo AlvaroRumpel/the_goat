@@ -7,17 +7,21 @@ import { MotionToggle } from '../components/MotionToggle'
 import { Figure } from '../figure/Figure'
 import type { FigureSpec } from '../figure/rig'
 import { shortName } from '../format'
+import { listDuels } from '../../duelo/store'
+import type { DuelOpen } from '../duelo/DuelApp'
 
 interface Props {
   state: GameState
   dispatch: Dispatch<Action>
+  onDuel(open: DuelOpen): void
 }
 
-export function Home({ state, dispatch }: Props) {
+export function Home({ state, dispatch, onDuel }: Props) {
   const { lang, resumePhase, career, currentOffer } = state
   const saved = resumePhase !== null
   const [titleTop, titleBottom] = t(lang, 'home.title').split(' ')
   const [skipped, setSkipped] = useState(false)
+  const [duels] = useState(() => listDuels().slice(0, 5))
   const num = saved ? career.number ?? 8 : 8     // sem carreira, o 08 do cartaz
   const spec = useMemo<FigureSpec>(() => ({ pose: 'finishing', era: '2020s', side: 'you', num, sleeve: true, wrist: true, ball: true }), [num])
 
@@ -51,12 +55,24 @@ export function Home({ state, dispatch }: Props) {
               {t(lang, 'home.play')}
             </button>
           </div>
+          <button type="button" className="btn btn--outline home__duel" onClick={() => onDuel('new')}>{t(lang, 'duel.home')}</button>
           <p className="mono-label home__note">{t(lang, saved ? 'home.noteSetup' : 'home.note')}</p>
         </div>
         <Dust idle />
       </div>
 
       <div className="home__more">
+        {duels.length > 0 && (
+          <section data-private>
+            <h2>{t(lang, 'duel.home.list')}</h2>
+            {duels.map(d => (
+              <button key={d.code} type="button" className="row home__duelrow" onClick={() => onDuel({ code: d.code, key: null })}>
+                <span>{d.foe ?? t(lang, 'duel.home.nobody', { code: d.code })}</span>
+                <b>{t(lang, 'duel.status.' + (d.over ? 'over' : d.last === 'result' ? 'done' : d.last === 'wait' ? 'wait' : 'yours'))}</b>
+              </button>
+            ))}
+          </section>
+        )}
         <section>
           <h2>{t(lang, 'home.steps.label')}</h2>
           <ol className="home__steps">

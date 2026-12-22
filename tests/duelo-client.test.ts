@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { gameReducer, initialState, loadState } from '../src/state'
 import { duelApi } from '../src/duelo/api'
 import { inviteUrl, parseLink, personalUrl, takeLink } from '../src/duelo/link'
-import { boardOf, duelStep, playOf, resultOf, type DuelStep } from '../src/duelo/step'
+import { boardOf, botRest, duelStep, localOf, playOf, resultOf, syncLocal, type DuelStep } from '../src/duelo/step'
 import { canStore, clearPending, dropDuel, duelLang, listDuels, loadDuel, newKey, pendingKey, saveDuel, setDuelLang, type DuelLocal } from '../src/duelo/store'
 import { startRun } from '../src/duelo/run'
-import { KEY_RE, type DuelView } from '../src/duelo/wire'
+import { KEY_RE, parseDefense, type DuelView } from '../src/duelo/wire'
 import { points } from '../src/engine/duelo/clash'
 import { duelRun } from './helpers/duelo'
 import { defenseOf, prepOf, SEED } from './helpers/duelo-server'
@@ -178,5 +178,41 @@ describe('chamadas', () => {
     vi.stubGlobal('fetch', reply('<html>limite</html>', 429)); expect(await duelApi.read('ABC234', K)).toEqual({ ok: false, error: 'busy' })
     vi.stubGlobal('fetch', reply({ error: 'inventado' }, 500)); expect(await duelApi.read('ABC234', K)).toEqual({ ok: false, error: 'busy' })
     vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch') }); expect(await duelApi.read('ABC234', K)).toEqual({ ok: false, error: 'offline' })
+  })
+})
+
+describe('aparelho e servidor', () => {
+  test('quem entra já começa a montar; quem criou passa antes pelo convite', () => {
+    const guest = localOf(view({ ready: false, prep: false }), K, 'pt'), host = localOf(view({ foe: false, prep: false }), K, 'en')
+    expect(guest).toMatchObject({ code: 'ABC234', key: K, seed: SEED, foe: 'Rafa', invited: true, prep: null })
+    expect(guest.run!.game).toMatchObject({ phase: 'attrDraft', seed: SEED })
+    expect(host).toMatchObject({ foe: null, invited: false })
+  })
+  test('abrir em outro aparelho traz o que já foi enviado', () => {
+    const l = localOf(view({ mine: 2 }), K, 'pt')
+    expect(l).toMatchObject({ run: null, prep: prepOf(0), compared: true, watched: 0 })
+    expect(duelStep(l, view({ mine: 2 }))).toBe('defend')
+  })
+  test('o servidor manda: preparo aceito apaga a corrida, defesa gravada apaga a pendente', () => {
+    const l = local({ run: duelRun(SEED, 0), attacks: prepOf(0).attacks, over: true, pending: { n: 1, defense: defenseOf(0, 1) } })
+    expect(syncLocal(l, view({ mine: 2 }), 'pt')).toMatchObject({ run: null, attacks: [], prep: prepOf(0), foe: 'Rafa', over: false, pending: undefined })
+    expect(syncLocal(l, view({ mine: 1 }), 'pt').pending).toEqual(l.pending)
+  })
+  test('preparo travado no aparelho e ainda não recebido continua à espera de envio', () => {
+    const l = syncLocal(local({ prep: prepOf(0) }), view({ prep: false, ready: false }), 'pt')
+    expect(l.prep).toEqual(prepOf(0))
+    expect(duelStep(l, view({ prep: false, ready: false }))).toBe('send')
+  })
+  test('sem corrida e sem preparo, recomeça a montagem', () => {
+    expect(syncLocal(local({ run: null }), view({ prep: false, ready: false }), 'pt').run!.game.phase).toBe('attrDraft')
+  })
+})
+
+test('fechar com o computador: completa só o que falta, e o replay bate', () => {
+  const v = { ...view({ mine: 5, his: 5 }), foe: { ...view().foe!, defended: 3 } }, rest = botRest(v)
+  expect(rest).toHaveLength(2)
+  rest.forEach((d, i) => {
+    expect(parseDefense(d)).toEqual(d)
+    expect(playOf(prepOf(0).attacks[3 + i], prepOf(0).summary.attrs, prepOf(1).summary.attrs, SEED, 0, 3 + i, d)).not.toBeNull()
   })
 })

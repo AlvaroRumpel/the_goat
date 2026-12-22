@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type ReactNode } from 'react'
 import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
 import { SLOT_ORDER, type SlotId } from '../../engine/types'
@@ -17,6 +17,7 @@ import { DraftDone } from './DraftDone'
 interface Props {
   state: GameState
   dispatch: Dispatch<Action>
+  bar?: ReactNode                 // só no duelo
 }
 
 const STRIKE_MS = 400
@@ -26,7 +27,7 @@ export function AttrDraft(props: Props) {
   return <DraftRound {...props} />
 }
 
-function DraftRound({ state, dispatch }: Props) {
+function DraftRound({ state, dispatch, bar }: Props) {
   const [selected, setSelected] = useState<SlotId | null>(null)
   const [still, setStill] = useState<string | null>(null)   // lenda cujo desenho o toque pulou
   const [gone, setGone] = useState<string | null>(null)     // lenda riscada, só enfeite: o roubo já valeu
@@ -73,6 +74,7 @@ function DraftRound({ state, dispatch }: Props) {
   return (
     <div className="screen draft">
       <div className="draft__who">
+        {bar}
         <div className="draft__round">
           <div className="mono-label">{t(lang, 'draft.round', { n: state.draftRound + 1 })}</div>
           <div className="draft__steps" aria-hidden="true">

@@ -1,7 +1,7 @@
 import { useMemo, useState, type Dispatch } from 'react'
 import type { Action, GameState } from '../../state'
 import type { GameMode } from '../../engine/types'
-import { t } from '../../i18n'
+import { t, type Lang } from '../../i18n'
 import { nameSize } from '../draftView'
 import { Figure } from '../figure/Figure'
 import type { FigureSpec } from '../figure/rig'
@@ -20,20 +20,72 @@ export function Setup({ state, dispatch }: Props) {
   return <IdentityStep state={state} dispatch={dispatch} />
 }
 
-function IdentityStep({ state, dispatch }: Props) {
-  const { lang } = state
-  const [name, setName] = useState('')
-  const [number, setNumber] = useState<number | null>(null)
+/** Boneco, nome e número. O duelo usa os mesmos, com outra frase embaixo do nome. */
+export function IdentityFields({ lang, name, number, onName, onNumber, note }: {
+  lang: Lang; name: string; number: number | null; onName(v: string): void; onNumber(n: number | null): void; note?: string
+}) {
   const [typing, setTyping] = useState(false)
   // o traço de giz só na chegada: trocar ou apagar o número não redesenha o boneco
   const [drawn, setDrawn] = useState(false)
-  const pick = (n: number | null) => { setNumber(n); setDrawn(true) }
+  const pick = (n: number | null) => { onNumber(n); setDrawn(true) }
 
   const trimmed = name.trim()
   const lastName = trimmed.split(/\s+/).at(-1) ?? ''
   const showPress = trimmed.length >= 2
-  const canBegin = trimmed.length >= 2 && number !== null
   const me = useMemo<FigureSpec>(() => ({ pose: 'stand', era: '2020s', side: 'you', num: number ?? undefined, sleeve: true, wrist: true, ball: true }), [number])
+
+  return (
+    <div className="setup__me">
+      <div className="setup__stage">
+        <Figure spec={me} draw={!drawn} />
+      </div>
+      <div className="setup__form">
+        <label className="mono-label" htmlFor="setup-name">{t(lang, 'setup.nameLabel')}</label>
+        <input id="setup-name" className="setup__input" type="text" value={name} maxLength={22} autoComplete="off" onChange={e => onName(e.target.value)} />
+        <div className="hint setup__press">{note ?? (showPress ? t(lang, 'setup.press', { lastName }) : null)}</div>
+
+        <div className="setup__row">
+          <span className="mono-label">{t(lang, 'setup.numberLabel')}</span>
+          <button type="button" className="topbar__link" onClick={() => setTyping(v => !v)}>
+            {t(lang, 'setup.typeOther')}
+          </button>
+        </div>
+        {typing ? (
+          <input
+            className="setup__input"
+            aria-label={t(lang, 'setup.numberLabel')}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={99}
+            value={number ?? ''}
+            onChange={e => {
+              const v = e.target.value
+              if (v === '') { pick(null); return }
+              const n = Math.trunc(Number(v))
+              if (Number.isNaN(n)) return
+              pick(Math.min(99, Math.max(0, n)))
+            }}
+          />
+        ) : (
+          <div className="setup__nums">
+            {NUMBER_SUGGESTIONS.map(n => (
+              <button key={n} type="button" aria-pressed={n === number} className={n === number ? 'card on-chalk' : 'card'} onClick={() => pick(n)}>
+                {String(n).padStart(2, '0')}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function IdentityStep({ state, dispatch }: Props) {
+  const { lang } = state
+  const [name, setName] = useState('')
+  const [number, setNumber] = useState<number | null>(null)
+  const canBegin = name.trim().length >= 2 && number !== null
 
   return (
     <div className="screen setup">
@@ -42,49 +94,7 @@ function IdentityStep({ state, dispatch }: Props) {
         <span className="mono-label">{t(lang, 'setup.modeRecap')}: <b>{t(lang, `mode.${state.setup.mode}.name`)}</b></span>
       </div>
 
-      <div className="setup__me">
-        <div className="setup__stage">
-          <Figure spec={me} draw={!drawn} />
-        </div>
-        <div className="setup__form">
-          <label className="mono-label" htmlFor="setup-name">{t(lang, 'setup.nameLabel')}</label>
-          <input id="setup-name" className="setup__input" type="text" value={name} maxLength={22} autoComplete="off" onChange={e => setName(e.target.value)} />
-          <div className="hint setup__press">{showPress ? t(lang, 'setup.press', { lastName }) : null}</div>
-
-          <div className="setup__row">
-            <span className="mono-label">{t(lang, 'setup.numberLabel')}</span>
-            <button type="button" className="topbar__link" onClick={() => setTyping(v => !v)}>
-              {t(lang, 'setup.typeOther')}
-            </button>
-          </div>
-          {typing ? (
-            <input
-              className="setup__input"
-              aria-label={t(lang, 'setup.numberLabel')}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={99}
-              value={number ?? ''}
-              onChange={e => {
-                const v = e.target.value
-                if (v === '') { pick(null); return }
-                const n = Math.trunc(Number(v))
-                if (Number.isNaN(n)) return
-                pick(Math.min(99, Math.max(0, n)))
-              }}
-            />
-          ) : (
-            <div className="setup__nums">
-              {NUMBER_SUGGESTIONS.map(n => (
-                <button key={n} type="button" aria-pressed={n === number} className={n === number ? 'card on-chalk' : 'card'} onClick={() => pick(n)}>
-                  {String(n).padStart(2, '0')}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <IdentityFields lang={lang} name={name} number={number} onName={setName} onNumber={setNumber} />
 
       <div className="dock">
         <button

@@ -47,6 +47,15 @@ const EN_PAGES: Array<[string, string, string]> = [
   ['en/goat-verdict.html', '/en/goat-verdict', '/guia-veredito'],
 ]
 
+describe('privacidade e duelo', () => {
+  it.each([['privacidade.html', /duelo/i, /fora do Brasil/], ['en/privacy.html', /duel/i, /outside Brazil/]])('%s conta o que o duelo guarda, onde e por quanto tempo', (file, duel, where) => {
+    const html = readPage(file)
+    for (const x of [duel, where, /Cloudflare/, /\b7\b/, /\b30\b/]) expect(html).toMatch(x)
+    // o que valia antes de existir servidor
+    expect(html).not.toMatch(/Nós não mantemos dados pessoais seus em servidor próprio|We keep no personal data of yours|save salvo apenas no seu navegador|save stored only in your browser|nem formulário|login, or forms/)
+  })
+})
+
 describe('páginas estáticas EN', () => {
   it.each(EN_PAGES)('%s existe com canonical e hreflang cruzado', (file, path, ptPath) => {
     expect(existsSync(resolve(file))).toBe(true)
