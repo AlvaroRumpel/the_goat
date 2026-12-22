@@ -75,7 +75,7 @@ Um único hook no `App.tsx` + poucos pontos pontuais. Nomes em inglês, `snake_c
 | `career_resume` | Home → continuar save | `resume_phase` |
 | `draft_done` | fim do draft de atributos | `build` |
 | `minigame_result` | resolução de minigame | `kind`, `success`, `attempts` |
-| `season_done` | fim de temporada | `season`, `made_playoffs`, `champion` |
+| `season_done` | fim de temporada | `season`, `made_playoffs`, `champion`, `focus`, `ovr` |
 | `verdict` | veredito | `score`, `tier`, `seasons`, `is_goat` |
 | `share_click` / `kofi_click` | botões do veredito | — |
 | `lang_switch` | troca de idioma | `to` |

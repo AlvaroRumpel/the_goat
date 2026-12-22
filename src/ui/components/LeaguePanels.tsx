@@ -1,5 +1,5 @@
 import { t, type Lang } from '../../i18n'
-import { effectiveOverall } from '../../engine/season'
+import { seasonOvr } from '../growthView'
 import type { AwardRace, TeamStanding } from '../../engine/types'
 import type { GameState } from '../../state'
 
@@ -60,7 +60,7 @@ export function RaceRows({ races, lang, final, label }: { races: AwardRace[]; la
 // overall efetivo das últimas até-9 temporadas; a última em laranja.
 export function TrajectoryBars({ state }: { state: GameState }) {
   const { build, lang } = state
-  const bars = build ? state.career.seasons.slice(-9).map(s => effectiveOverall(build.overall, s.age, build.attributes.physical)) : []
+  const bars = build ? state.career.seasons.slice(-9).map(s => seasonOvr(build, s)) : []
   if (!bars.length) return null
   return (
     <div>

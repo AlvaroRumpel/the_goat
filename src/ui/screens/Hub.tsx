@@ -2,9 +2,11 @@ import { MotionToggle } from '../components/MotionToggle'
 import { useEffect, useRef, type Dispatch } from 'react'
 import type { Action, GameState } from '../../state'
 import { t } from '../../i18n'
-import { effectiveOverall } from '../../engine/season'
+import { computeOverall } from '../../engine/draft'
+import { attrRows, ovrNow } from '../growthView'
+import { GrowthBar } from '../components/Evolution'
 import { teamById } from '../../data/teams'
-import { SLOT_ORDER, type Award } from '../../engine/types'
+import type { Award } from '../../engine/types'
 import { StandingsTable, TrajectoryBars } from '../components/LeaguePanels'
 import { Tally } from '../components/Tally'
 import { Figure } from '../figure/Figure'
@@ -29,7 +31,6 @@ export function Hub({ state, dispatch }: Props) {
 
   const iconics = seasons.flatMap((s, i) => s.iconicMoments.map(id => ({ year: 2026 + i, id })))
 
-  const ovr = build ? effectiveOverall(build.overall, age, build.attributes.physical) : 0
   // overlay modal: foco no fechar ao abrir, Esc fecha (a tela de baixo fica inert no App)
   const closeRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -95,14 +96,13 @@ export function Hub({ state, dispatch }: Props) {
           <section style={{ gridArea: 'profile' }}>
             {build && (
               <>
-                <h2 className="headline">{t(lang, 'hub.attrs', { n: ovr, base: build.overall })}</h2>
-                {SLOT_ORDER.map(slot => (
+                <h2 className="headline">{t(lang, 'hub.attrs', { n: ovrNow(state), ceil: state.growth ? computeOverall(state.growth.ceil) : build.overall })}</h2>
+                <p className="hint">{t(lang, 'evo.legend')}</p>
+                {attrRows(state).map(({ slot, now, ceil }) => (
                   <div key={slot} className="hub__bar-row">
                     <span>{t(lang, 'slot.' + slot)}</span>
-                    <div className="bar">
-                      <div className={build.attributes[slot] < 70 ? 'bar__fill bar__fill--bad' : 'bar__fill'} style={{ width: `${build.attributes[slot]}%` }} />
-                    </div>
-                    <b>{build.attributes[slot]}</b>
+                    <GrowthBar now={now} ceil={ceil} />
+                    <span><b>{now}</b> <span className="hint">/ {ceil}</span></span>
                   </div>
                 ))}
                 <TrajectoryBars state={state} />
