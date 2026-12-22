@@ -1,4 +1,4 @@
-import { playerById } from '../data/players'
+import { PLAYERS } from '../data/players'
 import { computeOverall } from './draft'
 import { ageMultiplier, effectiveOverall } from './season'
 import {
@@ -157,7 +157,9 @@ function pickNews(
   build: Build, g: Growth, next: Growth, age: number, focus: Focus | null, trained: SlotId[],
 ): EvolutionNews {
   for (const pick of build.picks) {
-    const legend = playerById(pick.playerId)
+    // saves de antes de 2026-08-11 podem ter lendas que já saíram do jogo: sem notícia, sem erro
+    const legend = PLAYERS.find(p => p.id === pick.playerId)
+    if (!legend) continue
     const original = legend.attrs[pick.slot]
     if (shown(g, pick.slot) <= original && shown(next, pick.slot) > original) {
       return { kind: 'passedLegend', slot: pick.slot, playerName: legend.name }

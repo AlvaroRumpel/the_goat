@@ -199,6 +199,10 @@ describe('relatório da temporada', () => {
     expect(r.trained).toEqual([])
     expect(r.news.kind).toBe('projection')
   })
+  test('lenda que saiu do jogo (save de antes de 2026-08-11) não quebra o balanço', () => {
+    const old: Build = { ...withPick, picks: [{ playerId: 'macauley', slot: 'finishing' }, ...withPick.picks] }
+    expect(() => news(old, initGrowth(old, 19), 19, 'scoring', 'good')).not.toThrow()
+  })
   test('previewTraining mostra o próximo ano e some a partir dos 26', () => {
     expect(previewTraining(B, initGrowth(B, 19), 19, 'scoring')).toEqual([
       { slot: 'three', now: 68, next: 75, ceil: 87 },

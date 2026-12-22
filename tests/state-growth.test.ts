@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { activeBuild, gameReducer, loadState, saveState, STORAGE_KEY } from '../src/state'
 import type { GameState } from '../src/state'
-import { initGrowth } from '../src/engine/growth'
+import { advanceGrowth, initGrowth, seasonGrade } from '../src/engine/growth'
 import { effectiveOverall } from '../src/engine/season'
+import { SLOT_ORDER, type Build } from '../src/engine/types'
 import { beginCareer, playToBuild, playToSeasonResult, skipGames } from './helpers/career'
 
 const store = new Map<string, string>()
@@ -39,6 +40,37 @@ describe('evolução no reducer', () => {
     expect(next.growth!.form.defense).toBeGreaterThan(next.growth!.form.three)
     expect(next.build).toEqual(done.build)
     expect(activeBuild(next).attributes.defense).toBeGreaterThan(next.build!.attributes.defense)
+  })
+  test('ADVANCE aplica idade, foco e resultado da temporada jogada', () => {
+    const graded = new Set<string>()
+    for (let seed = 1; seed <= 40 && !(graded.has('good') && graded.has('bad')); seed++) {
+      const done = playToSeasonResult('defense', seed)
+      const grade = seasonGrade(done.career.seasons[0])
+      graded.add(grade)
+      expect(advance(done).growth).toEqual(advanceGrowth(done.growth!, done.build!, 19, 'defense', grade))
+    }
+    expect(graded).toContain('good')
+    expect(graded).toContain('bad')
+  })
+  test('o jogo usa a build evoluída, não a do draft', () => {
+    let pre = playToBuild()
+    pre = gameReducer(pre, { type: 'CHOOSE_OFFER', offer: pre.offers[0] })
+    // build forte: uma fraca fica presa no piso de 4 pontos e esconde a diferença
+    const attributes = Object.fromEntries(SLOT_ORDER.map(x => [x, 88])) as Build['attributes']
+    pre = { ...pre, build: { ...pre.build!, attributes, overall: 88 } }
+    const flat = initGrowth(pre.build!, 19)
+    const play = (mult: number) => {
+      const form = Object.fromEntries(SLOT_ORDER.map(x => [x, flat.form[x] * mult])) as typeof flat.form
+      let s = gameReducer({ ...pre, growth: { ...flat, form } }, { type: 'PLAY_SEASON', focus: 'health' })
+      if (s.phase === 'eventDecision') s = gameReducer(s, { type: 'EVENT_DECISION', choice: 'b' })
+      s = skipGames(s)
+      if (s.phase === 'tradeDecision') s = skipGames(gameReducer(s, { type: 'TRADE_DECISION', accept: false }))
+      return s.career.seasons[0]
+    }
+    const [low, high] = [play(1), play(1.28)]   // calouro × mesmo jogador no auge
+    expect(high.ovr!).toBeGreaterThan(low.ovr! + 10)
+    expect(high.ppg).toBeGreaterThan(low.ppg + 5)
+    expect(high.rpg).toBeGreaterThan(low.rpg)
   })
   test('crescimento não consome rng', () => {
     const s = playToSeasonResult('scoring')
