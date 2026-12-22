@@ -102,7 +102,7 @@ export function Hub({ state, dispatch }: Props) {
                   <div key={slot} className="hub__bar-row">
                     <span>{t(lang, 'slot.' + slot)}</span>
                     <GrowthBar now={now} ceil={ceil} />
-                    <span><b>{now}</b> <span className="hint">/ {ceil}</span></span>
+                    <span role="img" aria-label={`${now}, ${t(lang, 'evo.ceil', { n: ceil })}`}><b>{now}</b> <span className="hint">/ {ceil}</span></span>
                   </div>
                 ))}
                 <TrajectoryBars state={state} />

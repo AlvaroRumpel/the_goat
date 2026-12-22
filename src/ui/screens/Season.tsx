@@ -223,7 +223,7 @@ function RetireDecision({ state, dispatch }: Props) {
   const heavyDecline = ratio !== null && ratio < 0.55
   const eovs = state.career.seasons.slice(-10).map(s => seasonOvr(state.build!, s))
   const peakIdx = eovs.indexOf(Math.max(...eovs))
-  const current = eovs.at(-1) ?? ovrNow(state)
+  const current = ovrNow(state)   // o ADVANCE já envelheceu: é o valor que o balanço anunciou
   const peak = Math.max(...eovs)
 
   const title = t(lang, 'retire.title')

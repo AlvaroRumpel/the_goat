@@ -217,7 +217,7 @@ select {
 .bar__gain { background: var(--accent); }
 .bar__loss { box-shadow: inset 0 0 0 2px var(--text-dim); }
 .evo-bar i { position: absolute; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--text); outline: 1px solid var(--bg); }
-.on-chalk .bar__gain { opacity: 0.5; }   /* no giz o laranja vira escuro: a parte nova fica mais clara */
+.on-chalk .bar__gain { opacity: 0.6; }   /* no giz o laranja vira escuro: a parte nova fica mais clara */
 
 /* cartão que se escolhe: contorno de giz; escolhido, junto de .on-chalk, fica cheio */
 .card { border: 2px solid var(--line); border-radius: var(--radius); }

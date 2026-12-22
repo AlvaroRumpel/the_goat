@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import { attrRows, newsText, ovrNow, ptsLine, seasonOvr, signed } from '../../src/ui/growthView'
-import { initGrowth } from '../../src/engine/growth'
+import { evolutionReport, initGrowth, previewTraining } from '../../src/engine/growth'
+import { gameReducer } from '../../src/state'
+import { playToSeasonResult } from '../helpers/career'
 import { effectiveOverall } from '../../src/engine/season'
 import { SLOT_ORDER, type Build, type SeasonResult, type SlotId } from '../../src/engine/types'
 
@@ -13,6 +15,20 @@ const at = (age: number) => ({ build, age, growth: initGrowth(build, age) })
 test('barras mostram o valor de hoje e o teto', () => {
   expect(attrRows(at(19))[0]).toEqual({ slot: 'three', now: 70, ceil: 90 })
   expect(attrRows(at(26))[0]).toEqual({ slot: 'three', now: 90, ceil: 90 })
+})
+test('o Hub mostra depois do ADVANCE o que o balanço e a pré-temporada anunciaram', () => {
+  const done = playToSeasonResult('defense')
+  const r = evolutionReport(done.build!, done.growth!, done.age, done.career.seasons[0])
+  const next = gameReducer(done, { type: 'ADVANCE' })
+  const rows = Object.fromEntries(attrRows(next).map(x => [x.slot, x]))
+  expect(ovrNow(next)).toBe(r.ovrAfter)
+  expect(r.trained).toHaveLength(2)
+  for (const x of r.trained) {
+    expect(rows[x.slot]).toEqual({ slot: x.slot, now: x.after, ceil: x.ceilAfter })
+    // cada atributo tem o próprio ritmo: ler pela curva de idade daria outro número
+    expect(next.growth!.form[x.slot]).toBeGreaterThan(next.growth!.form.three)
+  }
+  for (const x of previewTraining(next.build!, next.growth!, next.age, 'scoring')!) expect(x.now).toBe(rows[x.slot].now)
 })
 test('overall de hoje', () => {
   expect(ovrNow(at(19))).toBe(70)

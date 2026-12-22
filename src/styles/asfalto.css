@@ -231,10 +231,10 @@
 .play__attr > :first-child { white-space: nowrap; }
 .play__attr b { font-size: 17px; white-space: nowrap; }
 .play__attr .hint { font-size: 14px; }
-/* com treino, o desenho vai para o canto e os quatro focos cabem na tela do celular */
+/* com treino, o desenho vai para o canto para o cartão ficar baixo */
 .plays--grow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .plays--grow .play { position: relative; padding: 8px 10px 10px; }
-.plays--grow .play > svg { position: absolute; top: 8px; right: 6px; width: 50px; height: 35px; margin: 0; stroke-width: 4; }
+.plays--grow .play > svg { position: absolute; top: 6px; right: 6px; width: 41px; height: 29px; margin: 0; stroke-width: 4; }
 .plays--grow .play > b { min-height: 27px; }
 .play svg { height: 62px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .play .you { fill: var(--accent); }
