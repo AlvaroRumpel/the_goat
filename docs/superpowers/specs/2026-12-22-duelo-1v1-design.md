@@ -1,6 +1,6 @@
 # Duelo 1 contra 1 por convite: design
 
-**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída e aprovada pelo dono em 2026-12-22 ("Divertido, segue"): `npm run dev` e `/lab.html?duelo`. A etapa 1 espera a mecânica de evolução entrar na master (§12).
+**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** etapa 0 (protótipo do embate) construída e aprovada pelo dono em 2026-12-22 ("Divertido, segue"): `npm run dev` e `/lab.html?duelo`. A evolução entrou na master no mesmo dia; plano da etapa 1 em [`2026-12-22-duelo-1v1-etapa-1.md`](../plans/2026-12-22-duelo-1v1-etapa-1.md), ainda sem código.
 
 Marcação usada neste documento: **[dono]** = escolhido pelo dono na conversa; **[proposta]** = decisão minha, apresentada ou não, aceita pelo dono ao aprovar o documento; **[construtor]** = quem implementar decide.
 
@@ -78,22 +78,22 @@ Aos 24 a escolha do treino quase some; aos 19 os números da temporada não anda
 Nota da temporada **[proposta]**:
 
 ```
-nota = ppg + 1,4 × apg + 1,1 × rpg
-     + (vitórias / 82 − 0,5) × 45
-     + 3 × fase alcançada nos playoffs   (fora 0, 1ª rodada 1, semi 2, conferência 3, final 4, campeão 5)
-     + 2 × prêmios                        (allstar, mvp, dpoy, scoring, fmvp, mip; sem roy e sem ring)
+nota = ppg + 1 × apg + 2 × rpg
+     + (vitórias / 82 − 0,5) × 75
+     + 4 × fase alcançada nos playoffs   (fora 0, 1ª rodada 1, semi 2, conferência 3, final 4, campeão 5)
+     + 1 × prêmios                        (allstar, mvp, dpoy, scoring, fmvp, mip; sem roy e sem ring)
 ```
 
 A nota existe só no duelo. Não altera `season.ts` nem `verdict.ts`. As vitórias vêm da tabela final da temporada, não de `SeasonResult`, que não as guarda.
 
-Medido com 40 jogadores, 4 focos, 3 times e 3 temporadas, no motor de hoje. Percentual de temporadas vencidas contra o mesmo jogador com outra escolha:
+Constantes medidas em 2026-12-22 com o motor da master, já com a evolução: 400 montagens (metade pelo maior atributo, metade ao acaso), 4 focos, 3 times, 3 temporadas começando aos 22. Percentual de temporadas vencidas contra o mesmo jogador com outra escolha:
 
 | Fórmula | Pontuação | Defesa | Liderança | Saúde |
 |---|---|---|---|---|
-| Só produção | 80% | 40% | 39% | 42% |
-| A proposta | 58% | 49% | 52% | 41% |
+| Primeira versão (1,4 / 1,1 / 45 / 3 / 2) | 59% | 46% | 57% | 38% |
+| Esta | 54% | 50% | 56% | 40% |
 
-Por time, a proposta fica entre 46% e 52%. **Trava de aceitação:** nenhum foco e nenhum tipo de time vence mais de 60% nem menos de 40%. Refeita com a evolução (60 drafts): começando aos 22 ou aos 24, pontuação vence 62% e 61%, saúde 39% nos dois casos, então as constantes ainda precisam de um ajuste pequeno na etapa 1; ajustam-se as constantes, não a forma. Os três tipos de time ficam entre 46% e 55%.
+Por time: candidato ao título 55%, reconstrução 45%, mercado grande 50%. Entre jogadores diferentes, quem montou melhor vence a temporada em 87% das vezes. **Trava de aceitação:** nenhum foco e nenhum tipo de time vence mais de 60% nem menos de 40%. Saúde fica rente ao limite de baixo; se o motor mudar, a trava avisa e ajustam-se as constantes, não a forma.
 
 **Vantagem [dono]:** cada temporada vencida vale 1 ponto no começo do embate. Notas iguais numa temporada: ninguém pontua.
 
@@ -298,7 +298,7 @@ Para decidir se continua, olhar 30 dias após o lançamento: duelos criados, ace
 3. O resultado de cada temporada exponha atributos antes e depois, para a comparação.
 4. O crescimento da 3ª temporada já esteja aplicado quando ela fecha, porque o duelo não passa pela virada de ano seguinte.
 
-O plano detalhado da etapa 1 só é escrito depois que essa mecânica estiver no código.
+Atendido em 2026-12-22: a mecânica está na master.
 
 Sem isso, o duelo funciona, mas "ver a evolução" e a ligação entre temporadas e embate ficam fracas. Por isso a etapa 1 espera essa mecânica.
 
