@@ -35,7 +35,7 @@ export function Verdict({ state, dispatch }: Props) {
 
   const finalTeamId = state.career.seasons.at(-1)?.finalTeamId
   const finalTeam = finalTeamId ? teamById(finalTeamId) : null
-  const teamLabel = finalTeam ? `${finalTeam.id.toUpperCase()} ${finalTeam.name.toUpperCase()}` : ''
+  const teamLabel = finalTeam ? `${finalTeam.id.toUpperCase()} ${finalTeam.name}` : ''
   const memories = state.career.seasons
     .flatMap((s, i) => s.iconicMoments.map(id => ({ year: 2026 + i, text: t(lang, 'iconic.' + id) })))
     .slice(0, 2)

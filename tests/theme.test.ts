@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { PLAYERS } from '../src/data/players'
 import pt from '../src/data/i18n/pt.json'
 import en from '../src/data/i18n/en.json'
@@ -47,4 +47,19 @@ test('o spray tem todas as letras dos títulos', () => {
       .map(([, v]) => v)),
   ].join('').replace(/🐐|\{n\}/gu, '').toUpperCase()
   expect([...new Set(titulos)].filter(c => !letras.has(c))).toEqual([])
+})
+
+const arquivos = [...globSync('src/**/*.{css,tsx,ts}'), ...globSync('*.html'), ...globSync('en/*.html')].map(f => f.replaceAll('\\', '/'))
+
+test('cores e letras do tema antigo não voltam', () => {
+  const antiga = /(?<![\w-])--(paper|ink|red|on-red|on-ink|accent-warm|rule|track|dim|body-dim|sans|black|mono)\b[\w-]*|Archivo|IBM Plex/
+  expect(arquivos.filter(f => antiga.test(ler(f)))).toEqual([])
+})
+
+test('cor só mora em tokens.css, no boneco e no cartão', () => {
+  const dono = /^src\/(styles\/tokens\.css|ui\/share\.ts|ui\/figure\/)/
+  const soltas = arquivos.filter(f => !dono.test(f)).flatMap(f =>
+    ler(f).replace(/var\(--[\w-]+, #[0-9A-Fa-f]{6}\)|theme-color" content="#1C1E22"/g, '')
+      .match(/(?<![&\w])#[0-9A-Fa-f]{6}\b/g)?.map(c => `${f} ${c}`) ?? [])
+  expect(soltas).toEqual([])
 })

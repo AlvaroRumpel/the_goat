@@ -25,4 +25,4 @@
 :root[data-motion="off"] :is(.g-draw .ink, .g-spray, .g-strike path),
 .g-skip :is(.g-draw .ink, .g-spray) { animation: none; }
 
-.setting-row { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.setting-row { margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }

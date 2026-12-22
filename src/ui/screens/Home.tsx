@@ -16,8 +16,7 @@ export function Home({ state, dispatch }: Props) {
 
   return (
     <div className="screen">
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 18 }}>
-        <span className="mono-label">{t(lang, 'home.edition')}</span>
+      <header style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 18 }}>
         <div style={{ display: 'flex', gap: 1 }}>
           {(['pt', 'en'] as const).map(l => (
             <button

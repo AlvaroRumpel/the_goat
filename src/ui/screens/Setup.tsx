@@ -132,7 +132,7 @@ function IdentityStep({ state, dispatch }: Props) {
         <div className="headline" style={{ fontSize: 16, marginTop: 4 }}>{t(lang, `mode.${state.setup.mode}.name`)}</div>
       </div>
 
-      <div style={{ marginTop: 'auto' }}>
+      <div style={{ marginTop: 'auto', paddingTop: 16 }}>
         <button
           type="button"
           className="btn btn--primary"
@@ -230,7 +230,7 @@ function ModeStep({ state, dispatch }: Props) {
         })}
       </div>
 
-      <div style={{ marginTop: 'auto' }}>
+      <div style={{ marginTop: 'auto', paddingTop: 16 }}>
         <button type="button" className="btn btn--ink" onClick={() => dispatch({ type: 'SET_MODE', mode: sel })}>
           {t(lang, 'setup.continue')}
         </button>

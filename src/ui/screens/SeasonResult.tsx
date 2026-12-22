@@ -47,7 +47,7 @@ export function SeasonResult({ state, dispatch }: Props) {
   const bannerBits = [
     highlightAwards.length > 0 ? highlightAwards.map(a => t(lang, 'award.' + a)).join(' + ') : null,
     season.playoffRun !== 'missed' && season.seed != null && playerConf
-      ? t(lang, 'result.confPos', { seed: season.seed, conf: t(lang, 'standings.' + playerConf).toUpperCase() })
+      ? t(lang, 'result.confPos', { seed: season.seed, conf: t(lang, 'standings.' + playerConf) })
       : null,
   ].filter(Boolean)
 
