@@ -1,8 +1,8 @@
 # Duelo 1 contra 1 por convite: design
 
-**Data:** 2026-12-22 · **Estado:** aguardando aprovação do dono · **Implementação:** nada começa antes da aprovação. O protótipo espera a direção visual; a primeira versão espera também a mecânica de evolução (§11 e §12).
+**Data:** 2026-12-22 · **Estado:** aprovado pelo dono em 2026-12-22 · **Implementação:** não iniciada. O protótipo espera a direção visual; a primeira versão espera também a mecânica de evolução (§11 e §12).
 
-Marcação usada neste documento: **[dono]** = escolhido pelo dono na conversa; **[proposta]** = decisão minha, apresentada ou não, que o dono pode derrubar na leitura; **[construtor]** = quem implementar decide.
+Marcação usada neste documento: **[dono]** = escolhido pelo dono na conversa; **[proposta]** = decisão minha, apresentada ou não, aceita pelo dono ao aprovar o documento; **[construtor]** = quem implementar decide.
 
 ## 1. O que é e por quê
 
