@@ -6,7 +6,7 @@ import { DUEL_VER, POSSESSIONS } from '../../engine/duelo/rules'
 import { summarize } from '../../duelo/run'
 import type { DuelLocal } from '../../duelo/store'
 import { MinigameFrame } from '../minigames/Minigame'
-import { describe, DuelBar, moveName, Options, short } from './parts'
+import { describe, DuelBar, moveName, Quadro, short } from './parts'
 import { Quadra } from './Quadra'
 
 const TICK = 50, MAX = 3
@@ -31,7 +31,7 @@ export function Ataques({ l, lang, save, onExit }: { l: DuelLocal; lang: Lang; s
       ))}</ol>
       <div className="dock">
         {/* guardado no aparelho antes de sair: a rede pode falhar que nada se perde */}
-        <button type="button" className="btn btn--primary" onClick={() => save({ prep: { ver: DUEL_VER, side: l.side, choices: l.run!.choices, summary: summarize(l.run!), attacks: mine } })}>{t(lang, 'duel.review.lock')}</button>
+        <button type="button" className="btn btn--primary" onClick={() => save({ prep: { ver: DUEL_VER, side: l.side, choices: l.run!.choices, summary: summarize(l.run!), attacks: mine, shots: l.shots!.map(r => r.filter(Boolean).length), play: l.play! } })}>{t(lang, 'duel.review.lock')}</button>
       </div>
     </div>
   )
@@ -39,8 +39,7 @@ export function Ataques({ l, lang, save, onExit }: { l: DuelLocal; lang: Lang; s
   const others = mine.filter((_, i) => i !== slot)
   const blocked = others.length === POSSESSIONS - 1 && new Set(others.map(a => a.finish)).size === 1 ? others[0].finish : null
   return (
-    <div className="game-decision mg-frame fence du">
-      <div className="mg-card mg-board"><b>{t(lang, 'duel.you')}</b><span>{clock}</span><Options l={l} lang={lang} className="mg-skip" onExit={onExit} /></div>
+    <Quadro l={l} lang={lang} clock={clock} onExit={onExit}>
       <Montar key={slot} n={slot} lang={lang} num={l.me.number} foe={foe} attrs={attrs} blocked={blocked} last={mine.length >= POSSESSIONS - 1}
         onDone={a => {
           const next = [...mine]
@@ -48,7 +47,7 @@ export function Ataques({ l, lang, save, onExit }: { l: DuelLocal; lang: Lang; s
           save({ attacks: next })
           setSlot(next.length < POSSESSIONS ? next.length : null)
         }} />
-    </div>
+    </Quadro>
   )
 }
 

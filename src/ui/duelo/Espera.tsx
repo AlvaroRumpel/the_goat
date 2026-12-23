@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { t, type Lang } from '../../i18n'
-import { POSSESSIONS } from '../../engine/duelo/rules'
+import { DUEL_VER, POSSESSIONS } from '../../engine/duelo/rules'
 import { duelApi } from '../../duelo/api'
 import { inviteUrl } from '../../duelo/link'
 import { botRest } from '../../duelo/step'
@@ -78,7 +78,7 @@ export function Vencido({ l, lang, onRemake, onDrop, onExit }: { l: DuelLocal; l
   const [err, setErr] = useState(false)
   return (
     <Aviso lang={lang} title={t(lang, 'duel.over.title')} text={t(lang, err ? 'duel.error.busy' : l.prep ? 'duel.over.keep' : 'duel.over.desc')} onExit={onExit}>
-      {l.prep && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => { setBusy(true); setErr(false); void onRemake().then(e => { setBusy(false); setErr(e !== null) }) }}>{t(lang, busy ? 'duel.sending' : 'duel.over.remake')}</button>}
+      {l.prep?.ver === DUEL_VER && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => { setBusy(true); setErr(false); void onRemake().then(e => { setBusy(false); setErr(e !== null) }) }}>{t(lang, busy ? 'duel.sending' : 'duel.over.remake')}</button>}
       <button type="button" className="btn btn--outline" onClick={onDrop}>{t(lang, 'duel.over.drop')}</button>
     </Aviso>
   )

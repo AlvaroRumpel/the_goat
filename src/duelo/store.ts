@@ -10,7 +10,10 @@ import { sha256, type DuelDefense, type DuelPrep, type DuelView } from './wire'
 export interface DuelLocal {
   code: string; key: string; seed: number; side: SideNo; me: DuelPlayer; foe: string | null
   run: Run | null                 // some quando o preparo é aceito pelo servidor
-  attacks: Attack[]               // rascunho dos cinco
+  attacks: Attack[]               // rascunho
+  shots?: boolean[][]             // bolas já arremessadas, por rodada
+  play?: number                   // nota da jogada
+  seen?: number                   // desafios fechados, na ordem: duas rodadas e a jogada
   prep: DuelPrep | null
   invited: boolean; compared: boolean; watched: number   // telas já vistas
   vs?: DuelView['vs']; next?: DuelView['next']           // é revanche contra `vs`; a revanche deste duelo

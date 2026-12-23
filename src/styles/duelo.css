@@ -35,6 +35,7 @@
 .du-pips i { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid currentColor; border-radius: var(--radius); font-style: normal; font-weight: 700; }
 .du-pips .is-in { background: currentColor; }
 .du-pips .is-in b { color: var(--on-accent); }
+.du-balls .is-next { border-style: dashed; opacity: 0.6; }
 .du-pips--rival { color: var(--rival); }
 
 /* desfecho: corte para a cesta, dentro do palco */

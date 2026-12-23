@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { POSSESSIONS } from '../../src/engine/duelo/rules'
 import {
   act, botAttacks, botDefense, idle, points, replay, runPossession, seedOf, sideOf, start, step, validAttack, validAttacks,
   type Attack, type Dribble, type Finish,
@@ -15,7 +16,7 @@ const mean = (ps: { end: { pts: number } }[]) => ps.reduce((n, p) => n + p.end.p
 test('toda posse termina e refazer os comandos dá o mesmo resultado', () => {
   for (const [i, p] of games(true).slice(0, 300).entries()) {
     expect(p.end).toBeTruthy()
-    const sd = seedOf(Math.floor(i / 5) + 1, 0, i % 5)
+    const sd = seedOf(Math.floor(i / POSSESSIONS) + 1, 0, i % POSSESSIONS)
     expect(runPossession(p.attack, E, E, sd, replay(p.cmds)).frames).toEqual(p.frames)
   }
 })
@@ -54,9 +55,9 @@ test('ataque: 1 a 3 dribles, sem repetir em seguida, com finalização', () => {
 
 test('os cinco não podem terminar todos do mesmo jeito', () => {
   const s: Attack = { dribbles: ['spin'], finish: 'shoot' }
-  expect(validAttacks([s, s, s, s, s])).toBe(false)
-  expect(validAttacks([s, s, s, s, { ...s, finish: 'driveL' }])).toBe(true)
-  expect(validAttacks([s, s, s, { ...s, finish: 'driveL' }])).toBe(false)
+  expect(validAttacks([s, s, s])).toBe(false)
+  expect(validAttacks([s, s, { ...s, finish: 'driveL' }])).toBe(true)
+  expect(validAttacks([s, { ...s, finish: 'driveL' }])).toBe(false)
 })
 
 test('comando gravado depois do fim da posse não muda o resultado', () => {

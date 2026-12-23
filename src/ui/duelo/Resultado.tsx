@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { t, type Lang } from '../../i18n'
 import { points, type Attack, type End } from '../../engine/duelo/clash'
-import { resultOf } from '../../duelo/step'
+import { challengesOf, resultOf } from '../../duelo/step'
 import { loadDuel, wantsRematch } from '../../duelo/store'
 import type { DuelError, DuelView } from '../../duelo/wire'
 import { track } from '../analytics'
 import { evo } from './Comparacao'
-import { describe, Frente, plural, short, Trilha, useSend, type DuelScreen } from './parts'
+import { challengeName, describe, Frente, plural, short, Trilha, useSend, type DuelScreen } from './parts'
 
 const worth = (e: End, mine: boolean) => (mine ? e.pts : e.kind === 'steal' || e.kind === 'block' ? 4 : 1)
 function bestOf(lang: Lang, v: DuelView): string | null {
@@ -24,7 +24,7 @@ export function Resultado({ l, v, lang, bar, onRematch }: DuelScreen & { bar: Re
   const send = useSend(lang)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<DuelError | null>(null)
-  const { score, lead } = resultOf(v), foe = short(v.foe!.name)
+  const { score, lead, extra } = resultOf(v), foe = short(v.foe!.name)
   const how = score.winner === 0 ? 'won' : score.winner === 1 ? 'lost' : 'draw'
   const mine = v.foe!.defs!, his = v.me.defs, best = bestOf(lang, v)
   const bots = (ds: typeof his) => ds.flatMap((d, i) => (d.bot ? [i] : []))
@@ -41,7 +41,7 @@ export function Resultado({ l, v, lang, bar, onRematch }: DuelScreen & { bar: Re
       <h1 className={'mg-title du-final' + (how === 'won' ? '' : ' du-final--loss')}>{t(lang, 'duel.title.' + how)}</h1>
       <Frente mine={l.me.number} theirs={v.foe!.number} poses={how === 'won' ? ['cheer', 'low'] : how === 'lost' ? ['low', 'cheer'] : ['stand', 'stand']}>
         <b>{score.a} x {score.b}</b>
-        <span>{t(lang, 'duel.result.' + score.by, { a: lead[0], b: lead[1], c: points(mine), d: points(his) })}</span>
+        <span>{t(lang, 'duel.result.' + score.by, { a: lead[0], b: lead[1], c: points(mine), d: points(his), e: extra[0], f: extra[1] })}</span>
       </Frente>
       {wants && <p role="status" className="evline">{t(lang, 'duel.rematch.asked', { foe })}</p>}
       <div className="du-trails">
@@ -49,6 +49,7 @@ export function Resultado({ l, v, lang, bar, onRematch }: DuelScreen & { bar: Re
         <Trilha label={t(lang, 'duel.trail.foe', { foe })} ends={his.map(d => d.end)} rival />
       </div>
       {best && <p className="du-gap"><b>{t(lang, 'duel.best')}</b> {best}</p>}
+      {challengesOf(v).map(([a, b], i) => <div key={i} className="row"><span>{challengeName(lang, i)}</span><b>{a} x {b}</b></div>)}
       <div className="row"><span>{t(lang, 'duel.compare.evo')}</span><b>{evo(v.me.prep!.summary)}</b></div>
       <div className="row"><span>{t(lang, 'duel.result.evoFoe', { foe })}</span><b>{evo(v.foe!.prep!.summary)}</b></div>
       {botHim.length > 0 && <p className="hint">{t(lang, 'duel.result.botFoe', { foe, list: list(lang, botHim) })}</p>}

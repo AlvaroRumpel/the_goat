@@ -75,12 +75,12 @@ export function sendDefense(d: Duel, hash: string, n: number, x: DuelDefense, no
     if (n < me.defs.length) return same(me.defs[n], x) ? me : 'conflict'
     if (d.readyAt === null || n > me.defs.length || !me.asks[n]) return 'early'
     const defs = [...me.defs, x]
-    return { ...me, defs, defendedAt: defs.length === POSSESSIONS ? now : null }
+    return { ...me, defs, defendedAt: defs.length >= POSSESSIONS ? now : null }
   })
   return finish(out, now)
 }
 const finish = (out: Out, now: number): Out =>
-  (typeof out !== 'string' && out.doneAt === null && out.a.defs.length === POSSESSIONS && out.b?.defs.length === POSSESSIONS ? { ...out, doneAt: now } : out)
+  (typeof out !== 'string' && out.doneAt === null && out.a.defs.length >= POSSESSIONS && out.b && out.b.defs.length >= POSSESSIONS ? { ...out, doneAt: now } : out)
 
 /** Quem terminou e esperou três dias completa as posses que o outro não defendeu. */
 export function closeWithBot(d: Duel, hash: string, rest: DuelDefense[], now: number): Out {
@@ -116,9 +116,9 @@ export function viewOf(d: Duel, hash: string, now: number): DuelView | 'denied' 
     me: { name: me.name, number: me.number, side: me.side, prep: me.prep, defs: me.defs, redos: redos(me) },
     foe: foe && {
       name: foe.name, number: foe.number, side: foe.side, ready: foe.prep !== null, defended: foe.defs.length, redos: redos(foe),
-      prep: open && { ver: open.ver, side: open.side, choices: open.choices, summary: open.summary },
+      prep: open && { ver: open.ver, side: open.side, choices: open.choices, summary: open.summary, shots: open.shots, play: open.play },
       attacks: open ? open.attacks.slice(0, me.defs.length) : [],
-      defs: foe.defs.length === POSSESSIONS ? foe.defs : null,
+      defs: foe.defs.length >= POSSESSIONS ? foe.defs : null,
     },
     botAt: d.doneAt === null && me.defendedAt !== null ? me.defendedAt + BOT : null,
     vs: d.rematch?.vs ?? null,

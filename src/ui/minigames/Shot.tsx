@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type JSX, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type JSX, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import type { MinigameProps } from './types'
-import type { Rng } from '../../engine/types'
 import { createRng } from '../../engine/rng'
+import type { Lang } from '../../i18n'
 import { t } from '../../i18n'
 import { attrMods, opponentFive } from '../../engine/minigames/common'
 import {
   ballPath, createScene, flightPoint, launchFromPull, RIM_H, shotQuality, simulateShot, skillOf, SPIN, stageFlight,
-  type Flight, type PathPoint, type ShotScene,
+  type Flight, type Launch, type PathPoint, type ShotScene,
 } from '../../engine/minigames/shot'
 import { Dust, type DustHandle } from '../components/Dust'
 import { Ball, Floor, fracIn, GY, H, HAND_X, Hoop, M, Marker, MARKER_X, py, Shooter } from './shotScene'
@@ -35,10 +35,20 @@ export function ShotGame({ seed, context, build, age, quarter, league, number, l
   const five = useMemo(() => opponentFive(league, context.opponentTeamId), [league, context.opponentTeamId])
   const mods = useMemo(() => attrMods(build, age, quarter), [build, age, quarter])
   // seed local: 3 calls na cena — criada UMA vez
-  const boot = useRef<{ rng: Rng; scene: ShotScene } | null>(null)
-  if (!boot.current) { const rng = createRng(seed); boot.current = { rng, scene: createScene(rng, five, build, age) } }
-  const { scene } = boot.current
-  const skill = skillOf(build, age, scene.kind, mods.fatigue)
+  const [scene] = useState(() => createScene(createRng(seed), five, build, age))
+  return (
+    <ShotStage scene={scene} skill={skillOf(build, age, scene.kind, mods.fatigue)} rival={surname(scene.who.name)} number={number} lang={lang} outcome={outcome}
+      head={<Head kind="shot" lang={lang} hint />} launch={soloLaunch} onShot={(f, holdMs) => onResolve({ optionId: scene.optionId, quality: shotQuality(f) }, holdMs)} />
+  )
+}
+
+const soloLaunch = (dx: number, dy: number): Launch | null => { const l = launchFromPull(dx, dy); return l && { ...l, spin: SPIN } }
+
+/** O palco: mira, voo e desfecho. Quem usa dá a cena, a puxada e o resultado. `quick` corta a bola perdida logo depois do aro. */
+export function ShotStage({ scene, skill, rival, number, lang, outcome, head, quick = false, launch, onShot }: {
+  scene: ShotScene; skill: number; rival: string | null; number: number | null; lang: Lang; outcome: { success: boolean; injury: boolean } | null
+  head: ReactNode; quick?: boolean; launch(dx: number, dy: number): Launch | null; onShot(f: Flight, holdMs: number): void
+}): JSX.Element {
   const W = Math.max(W_MIN, X0 + (scene.d + 1.2) * M)
 
   const [phase, setPhase] = useState<Phase>('aim')
@@ -48,8 +58,6 @@ export function ShotGame({ seed, context, build, age, quarter, league, number, l
   const svgRef = useRef<SVGSVGElement>(null)
   const stageRef = useRef<HTMLDivElement>(null), dust = useRef<DustHandle>(null)
   const t0 = useRef(0), now = useRef(0), resolved = useRef(false)
-  const onResolveRef = useRef(onResolve)
-  onResolveRef.current = onResolve
 
   // pointer → metros (x pra direita, y pra cima), via CTM: o SVG fica letterboxado no palco
   const toM = (e: RPointerEvent) => {
@@ -81,18 +89,18 @@ export function ShotGame({ seed, context, build, age, quarter, league, number, l
   const onUp = (e: RPointerEvent<SVGSVGElement>) => {
     if (!drag || e.pointerId !== pid.current) return
     release(e)
-    const l = launchFromPull(drag.cx - drag.sx, drag.cy - drag.sy)
+    const l = launch(drag.cx - drag.sx, drag.cy - drag.sy)
     if (!l || resolved.current) return
     resolved.current = true
-    const f = simulateShot(scene, { ...l, spin: SPIN })
+    const f = simulateShot(scene, l)
     setFlight(f); t0.current = performance.now(); now.current = t0.current; setPhase('flight')
     // o pai segura o minigame até a bola parar no pior caso (acerto ou erro) + a faixa do desfecho
-    const longest = Math.max(pathFor(scene, f, true).length, pathFor(scene, f, false).length) / PATH_HZ * 1000
-    onResolveRef.current({ optionId: scene.optionId, quality: shotQuality(f) }, longest + SETTLE_MS + BANNER_MS)
+    const longest = Math.max(pathFor(scene, f, true, quick).length, pathFor(scene, f, false, quick).length) / PATH_HZ * 1000
+    onShot(f, longest + SETTLE_MS + BANNER_MS)
   }
 
   // `outcome` chega um render depois do soltar: até lá toca o voo cru (o começo é igual)
-  const path = useMemo(() => flight ? pathFor(scene, flight, outcome ? outcome.success : flight.fate === 'in') : null, [flight, outcome, scene])
+  const path = useMemo(() => flight ? pathFor(scene, flight, outcome ? outcome.success : flight.fate === 'in', quick) : null, [flight, outcome, scene, quick])
   const flightMs = path ? path.length / PATH_HZ * 1000 : 0
   useEffect(() => {
     if (phase !== 'flight') return
@@ -110,7 +118,7 @@ export function ShotGame({ seed, context, build, age, quarter, league, number, l
   // desfecho obedece o engine; a geometria só escolhe a narração do erro
   const fate: UiFate | null = !flight || !outcome ? null
     : outcome.success ? 'swish' : flight.fate === 'blocked' ? 'blocked' : flight.fate === 'in' ? 'rimOut' : flight.fate
-  const guide = drag ? guideDots(scene, drag, skill) : []
+  const guide = drag ? guideDots(scene, launch(drag.cx - drag.sx, drag.cy - drag.sy), skill) : []
   const ball = ballAt(phase, drag, path, now.current - t0.current, scene)
   // na mira as mãos seguram a bola; depois de soltar ficam estendidas, acompanhando
   const hand = phase === 'aim' ? ball : { x: 0.2, y: scene.releaseH + 0.45 }
@@ -124,13 +132,13 @@ export function ShotGame({ seed, context, build, age, quarter, league, number, l
 
   return (
     <div className="mg mg-shot">
-      <Head kind="shot" lang={lang} hint />
+      {head}
       <div className="mg-sh-stage" ref={stageRef}>
         <svg ref={svgRef} className="mg-sh-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true"
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}>
           <Floor w={W} />
           <Hoop x={px(scene.d)} hit={hit} />
-          <Marker x={px(scene.gap + MARKER_X)} reach={scene.who.reach} />
+          {rival && <Marker x={px(scene.gap + MARKER_X)} reach={scene.who.reach} />}
           <Shooter x={px(-HAND_X)} ball={hand} releaseH={scene.releaseH} num={number} />
           {guide.map((p, i) => <circle key={i} className="mg-sh__guide" cx={px(p.x)} cy={py(p.y)} r={2 - i * 0.06} />)}
           <Ball x={px(ball.x)} y={py(ball.y)} r={ball.r} />
@@ -143,7 +151,7 @@ export function ShotGame({ seed, context, build, age, quarter, league, number, l
         <span className="mg-sh-skill">{t(lang, 'mg.shot.skill')}
           <span className="bar"><span className="bar__fill" style={{ width: `${Math.round(skill * 100)}%` }} /></span>
         </span>
-        <span className="mg-rival">{t(lang, 'mg.shot.defender', { name: surname(scene.who.name), m: fmtM(lang, scene.gap) })}</span>
+        {rival && <span className="mg-rival">{t(lang, 'mg.shot.defender', { name: rival, m: fmtM(lang, scene.gap) })}</span>}
       </div>
 
       {phase === 'done' && outcome && (
@@ -157,17 +165,16 @@ export function ShotGame({ seed, context, build, age, quarter, league, number, l
 }
 
 // caminho da bola pro desfecho `ok`; acerto: corta 0.5 s depois de sair pela rede (o erro quica até parar)
-function pathFor(scene: ShotScene, flight: Flight, ok: boolean): PathPoint[] {
+function pathFor(scene: ShotScene, flight: Flight, ok: boolean, quick: boolean): PathPoint[] {
   const p = ballPath(scene, stageFlight(scene, flight, ok), ok, PATH_HZ)
   const out = ok ? p.findIndex(q => q.y < RIM_H - 0.6 && Math.abs(q.x - scene.d) < 0.4) : -1
-  return out > 0 ? p.slice(0, out + PATH_HZ / 2) : p
+  return out > 0 ? p.slice(0, out + PATH_HZ / 2) : quick ? p.slice(0, Math.ceil((flight.tEnd + 0.7) * PATH_HZ)) : p
 }
 
 // guia da mira: arco previsto exato, só a fração `skill` do voo (0.25 → um quarto; 1 → até o aro)
-function guideDots(scene: ShotScene, drag: Drag, skill: number): Array<{ x: number; y: number }> {
-  const l = launchFromPull(drag.cx - drag.sx, drag.cy - drag.sy)
+function guideDots(scene: ShotScene, l: Launch | null, skill: number): Array<{ x: number; y: number }> {
   if (!l) return []
-  const f = simulateShot(scene, { ...l, spin: SPIN })
+  const f = simulateShot(scene, l)
   const n = Math.round(GUIDE_STEPS * skill)
   return Array.from({ length: n }, (_, i) => flightPoint(f, (i + 1) / GUIDE_STEPS * f.tEnd)).filter(p => p.y > 0)
 }

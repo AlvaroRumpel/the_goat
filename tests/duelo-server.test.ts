@@ -12,7 +12,7 @@ const open = () => newDuel({ code: 'ABC234', seed: SEED, hash: A, me: ana, now: 
 const both = () => ok(join(open(), B, rafa, T))
 const ready = () => ok(sendPrep(ok(sendPrep(both(), A, prepOf(0), T)), B, prepOf(1), T))
 /** `h` defende as posses de 0 até `upTo`. */
-const defend = (d: Duel, h: string, side: SideNo, upTo = 5, now = T): Duel => {
+const defend = (d: Duel, h: string, side: SideNo, upTo = 3, now = T): Duel => {
   for (let n = view(d, h, now).me.defs.length; n < upTo; n++) d = ok(sendDefense(ok(askAttack(d, h, n, 'x' + n, now)), h, n, defenseOf(side, n), now))
   return d
 }
@@ -49,7 +49,7 @@ test('ataque do outro: só com os dois prontos, na ordem', () => {
   expect(askAttack(ready(), B, 1, 'x', T)).toBe('early')
   expect(typeof askAttack(ready(), B, 0, 'x', T)).toBe('object')
   expect(askAttack(defend(ready(), B, 1, 1), B, 0, 'x', T)).toBe('conflict')   // já defendida
-  expect(askAttack(defend(ready(), B, 1), B, 5, 'x', T)).toBe('bad')
+  expect(askAttack(defend(ready(), B, 1), B, 3, 'x', T)).toBe('bad')
 })
 
 test('defender sem ter pedido o ataque não vale', () => {
@@ -79,6 +79,7 @@ test('a visão nunca traz ataque que ainda não defendi', () => {
   const d = defend(ready(), B, 1, 2), v = view(d, B)
   expect(v.foe!.attacks).toEqual(prepOf(0).attacks.slice(0, 2))
   expect(v.foe!.prep).not.toHaveProperty('attacks')
+  expect(v.foe!.prep).toMatchObject({ shots: [4, 2], play: 71 })
   expect(view(ok(sendPrep(both(), A, prepOf(0), T)), B).foe).toMatchObject({ ready: true, prep: null, attacks: [] })
 })
 
@@ -86,29 +87,29 @@ test('hash de chave nunca sai na visão', () => {
   for (const h of [A, B]) expect(JSON.stringify(view(defend(ready(), B, 1), h))).not.toMatch(/hash/)
 })
 
-test('defesas do outro só aparecem com as cinco', () => {
-  expect(view(defend(ready(), B, 1, 4), A).foe).toMatchObject({ defended: 4, defs: null })
-  expect(view(defend(ready(), B, 1), A).foe!.defs).toHaveLength(5)
+test('defesas do outro só aparecem com as três', () => {
+  expect(view(defend(ready(), B, 1, 2), A).foe).toMatchObject({ defended: 2, defs: null })
+  expect(view(defend(ready(), B, 1), A).foe!.defs).toHaveLength(3)
 })
 
-test('termina quando as dez posses existem, em qualquer ordem', () => {
+test('termina quando as seis posses existem, em qualquer ordem', () => {
   const one = defend(ready(), B, 1)
   expect(view(one, A).done).toBe(false)
-  const end = defend(one, A, 0, 5, T + 9)
+  const end = defend(one, A, 0, 3, T + 9)
   expect(view(end, B, T + 9).done).toBe(true)
   expect(end.doneAt).toBe(T + 9)
   expect(view(defend(defend(ready(), A, 0), B, 1), A).done).toBe(true)
 })
 
 describe('fechar com o computador', () => {
-  const half = () => defend(defend(ready(), B, 1, 2), A, 0)
-  const rest = [2, 3, 4].map(n => ({ ...defenseOf(1, n), bot: true as const }))
-  test('só depois de 3 dias da minha quinta defesa, e completa só o que falta', () => {
+  const half = () => defend(defend(ready(), B, 1, 1), A, 0)
+  const rest = [1, 2].map(n => ({ ...defenseOf(1, n), bot: true as const }))
+  test('só depois de 3 dias da minha última defesa, e completa só o que falta', () => {
     expect(view(half(), A).botAt).toBe(T + 3 * DIA)
     expect(closeWithBot(half(), A, rest, T + 3 * DIA - 1)).toBe('early')
     const d = ok(closeWithBot(half(), A, rest, T + 3 * DIA))
     expect(view(d, A, T + 3 * DIA)).toMatchObject({ done: true, botAt: null })
-    expect(d.b!.defs.map(x => !!x.bot)).toEqual([false, false, true, true, true])
+    expect(d.b!.defs.map(x => !!x.bot)).toEqual([false, true, true])
     expect(closeWithBot(d, A, rest, T + 3 * DIA)).toBe(d)
     expect(askAttack(d, B, 2, 'z', T + 3 * DIA)).toBe('conflict')
     expect(sendDefense(d, B, 2, defenseOf(1, 2), T + 3 * DIA)).toBe('conflict')
@@ -125,7 +126,7 @@ test('prazos do §6: 7, 7, 30 e 30 dias, cada um do seu marco', () => {
   expect(expiresAt(ok(join(open(), B, rafa, T + DIA)))).toBe(T + 8 * DIA)
   const d = ok(sendPrep(ok(sendPrep(both(), A, prepOf(0), T)), B, prepOf(1), T + 2 * DIA))
   expect(expiresAt(d)).toBe(T + 32 * DIA)
-  expect(expiresAt(defend(defend(d, B, 1, 5, T + 3 * DIA), A, 0, 5, T + 4 * DIA))).toBe(T + 34 * DIA)
+  expect(expiresAt(defend(defend(d, B, 1, 3, T + 3 * DIA), A, 0, 3, T + 4 * DIA))).toBe(T + 34 * DIA)
 })
 
 test('duelo vencido recusa tudo', () => {
@@ -168,14 +169,20 @@ describe('validação do que chega', () => {
     ['atributo faltando', p => { delete (p.summary.attrs as Partial<P['summary']['attrs']>).clutch; return p }],
     ['time inexistente', p => { p.summary.seasons[0].teamId = 'zzz'; return p }],
     ['lenda inexistente', p => { p.summary.picks[0].playerId = 'constructor'; return p }],
-    ['quatro ataques', p => ({ ...p, attacks: p.attacks.slice(1) })],
-    ['mesma finalização nos cinco', p => ({ ...p, attacks: p.attacks.map(a => ({ ...a, finish: 'shoot' })) })],
-    ['ataque sem lista', p => ({ ...p, attacks: [1, 2, 3, 4, 5] })],
+    ['dois ataques', p => ({ ...p, attacks: p.attacks.slice(1) })],
+    ['mesma finalização nos três', p => ({ ...p, attacks: p.attacks.map(a => ({ ...a, finish: 'shoot' })) })],
+    ['sem arremessos', p => ({ ...p, shots: undefined })],
+    ['uma rodada só', p => ({ ...p, shots: [3] })],
+    ['seis cestas em cinco bolas', p => ({ ...p, shots: [6, 0] })],
+    ['jogada acima de 100', p => ({ ...p, play: 101 })],
+    ['jogada quebrada', p => ({ ...p, play: 50.5 })],
+    ['versão antiga', p => ({ ...p, ver: 1 })],
+    ['ataque sem lista', p => ({ ...p, attacks: [1, 2, 3] })],
   ]
   test.each(bad)('preparo recusado: %s', (_n, f) => expect(parsePrep(f(prepOf(0)))).toBeNull())
 
   const def = (o: object) => ({ ...defenseOf(1, 0), ...o })
-  test('defesa de verdade passa', () => { for (let n = 0; n < 5; n++) expect(parseDefense(JSON.parse(JSON.stringify(defenseOf(1, n))))).toEqual(defenseOf(1, n)) })
+  test('defesa de verdade passa', () => { for (let n = 0; n < 3; n++) expect(parseDefense(JSON.parse(JSON.stringify(defenseOf(1, n))))).toEqual(defenseOf(1, n)) })
   test.each<[string, object]>([
     ['pontos em roubo', { end: { kind: 'steal', pts: 3, open: false, bit: false } }],
     ['cesta de 1', { end: { kind: 'made', pts: 1, open: false, bit: false } }],

@@ -4,8 +4,8 @@ import { createRng } from '../rng'
 import type { Award, Offer, PlayoffRun, Team, TeamProfile } from '../types'
 
 /** Sobe quando motor ou dados mudarem o resultado de um duelo (tests/duelo-run.test.ts cobra). */
-export const DUEL_VER = 1
-export const DUEL_AGE = 22, SEASONS = 3, POSSESSIONS = 5
+export const DUEL_VER = 2
+export const DUEL_AGE = 22, SEASONS = 3, POSSESSIONS = 3
 export type SideNo = 0 | 1
 
 export interface NoteInput { ppg: number; apg: number; rpg: number; wins: number; run: PlayoffRun; awards: Award[] }
@@ -30,6 +30,12 @@ export function finalScore(notesA: number[], notesB: number[], ptsA: number, pts
 /** Seed das temporadas de cada lado; a do duelo vale para as cartas e o embate. */
 export const sideSeed = (seed: number, side: SideNo): number =>
   Math.imul(seed ^ 0x9e3779b9, side ? 0x85ebca6b : 0xc2b2ae35) >>> 1
+
+/** Na jogada de tática os dois comandam o mesmo time, contra o mesmo time. */
+export function playTeams(seed: number): [string, string] {
+  const rng = createRng((seed ^ 0x706c6179) >>> 0), us = rng.pick(TEAMS).id
+  return [us, rng.pick(TEAMS.filter(t => t.id !== us)).id]
+}
 
 // os mesmos cortes de makeOffers (engine/offers.ts) antes da primeira temporada
 const POOLS: [TeamProfile, (t: Team) => boolean][] = [

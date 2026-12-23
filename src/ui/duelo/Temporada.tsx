@@ -26,7 +26,7 @@ export function Temporada({ state, last, bar, dispatch, onDone }: {
       {awards.length > 0 && <div className="result__chips du-gap">{awards.map(a => <span key={a} className="chip chip--on">{t(lang, 'award.' + a)}</span>)}</div>}
       <EvolutionPanel report={evolutionReport(state.build!, state.growth!, state.age, s)} lang={lang} ppg={s.ppg} prevPpg={state.career.seasons.at(-2)?.ppg ?? null} />
       <div className="dock">
-        <button type="button" className="btn btn--ink" onClick={onDone ?? (() => dispatch({ type: 'ADVANCE' }))}>{t(lang, onDone ? 'duel.season.attacks' : 'duel.season.next')}</button>
+        <button type="button" className="btn btn--ink" onClick={onDone ?? (() => dispatch({ type: 'ADVANCE' }))}>{t(lang, onDone ? 'duel.season.shots' : 'duel.season.next')}</button>
       </div>
     </div>
   )

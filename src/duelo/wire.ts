@@ -1,13 +1,18 @@
 // O que navegador e servidor trocam no duelo, e como cada campo é conferido.
 // Todo parse devolve uma cópia só com os campos conhecidos, ou null.
 import { validAttacks, type Attack, type Attrs, type Cmd, type Do, type End, type EndKind } from '../engine/duelo/clash'
-import { POSSESSIONS, SEASONS, type SideNo } from '../engine/duelo/rules'
+import { DUEL_VER, POSSESSIONS, SEASONS, type SideNo } from '../engine/duelo/rules'
+import { BALLS, ROUNDS } from '../engine/duelo/shots'
 import { TEAMS } from '../data/teams'
 import { PLAYERS } from '../data/players'
 import { SLOT_ORDER, type Archetype, type Award, type Focus, type PlayoffRun, type SlotId } from '../engine/types'
 import type { DuelChoices, DuelPlayer, DuelSeason, DuelSummary } from './run'
 
-export interface DuelPrep { ver: number; side: SideNo; choices: DuelChoices; summary: DuelSummary; attacks: Attack[] }
+export interface DuelPrep {
+  ver: number; side: SideNo; choices: DuelChoices; summary: DuelSummary; attacks: Attack[]
+  shots: number[]                                      // cestas em cada rodada de arremesso
+  play: number                                         // nota da jogada, 0 a 100
+}
 export interface DuelDefense { ver: number; cmds: Cmd[]; end: End; bot?: true }
 export type DuelError = 'missing' | 'expired' | 'full' | 'denied' | 'bad' | 'early' | 'conflict' | 'busy' | 'offline'
 export interface DuelView {
@@ -17,7 +22,7 @@ export interface DuelView {
     side: SideNo; ready: boolean; defended: number; redos: number[]
     prep: Omit<DuelPrep, 'attacks'> | null             // só com os dois prontos
     attacks: Attack[]                                  // só os que eu já defendi
-    defs: DuelDefense[] | null                         // só quando ele terminou as cinco
+    defs: DuelDefense[] | null                         // só quando ele terminou todas
   }) | null
   botAt: number | null                                 // a partir de quando posso fechar com o computador
   vs: string | null                                    // revanche: quem está sendo esperado
@@ -93,7 +98,10 @@ function summary(x: unknown): DuelSummary {
 export const parsePrep = (x: unknown): DuelPrep | null => attempt(() => {
   const o = obj(x), attacks = list(o.attacks, POSSESSIONS, POSSESSIONS, attack)
   if (!validAttacks(attacks)) return fail()
-  return { ver: int(o.ver, 1, 1e6), side: int(o.side, 0, 1) as SideNo, choices: choices(o.choices), summary: summary(o.summary), attacks }
+  return {
+    ver: int(o.ver, DUEL_VER, DUEL_VER), side: int(o.side, 0, 1) as SideNo, choices: choices(o.choices), summary: summary(o.summary), attacks,
+    shots: list(o.shots, ROUNDS, ROUNDS, v => int(v, 0, BALLS)), play: int(o.play, 0, 100),
+  }
 })
 
 function end(x: unknown): End {

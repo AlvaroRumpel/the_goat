@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { t, type Lang } from '../../i18n'
 import type { Attack, End } from '../../engine/duelo/clash'
+import { ROUNDS } from '../../engine/duelo/shots'
 import type { DuelLocal } from '../../duelo/store'
 import { inviteUrl, personalUrl } from '../../duelo/link'
 import type { DuelError, DuelView } from '../../duelo/wire'
@@ -20,6 +21,7 @@ export const day = (lang: Lang, ms: number): string =>
   new Date(ms).toLocaleDateString(lang === 'pt' ? 'pt-BR' : 'en-US', { day: 'numeric', month: 'long' })
 export const plural = (lang: Lang, key: string, n: number): string => t(lang, `${key}.${n === 1 ? 'one' : 'many'}`, { n })
 
+export const challengeName = (lang: Lang, i: number): string => t(lang, i < ROUNDS ? 'duel.shots.title.' + i : 'duel.play.title')
 export const moveName = (lang: Lang, k: string): string => t(lang, k === 'shoot' ? 'duel.move.shoot' : 'mg.def.move.' + k)
 export function describe(lang: Lang, a: Attack): string {
   const x = [...a.dribbles, a.finish!].map(k => moveName(lang, k).toLowerCase()).join(', ')
@@ -102,6 +104,16 @@ export function Options({ l, lang, className = 'topbar__link', onExit }: { l: Du
         </dialog>
       )}
     </>
+  )
+}
+
+/** Tela cheia de um lance antes do embate: nome, em que parte está e as opções. */
+export function Quadro({ l, lang, clock, onExit, children }: { l: DuelLocal; lang: Lang; clock: string; onExit(): void; children: ReactNode }) {
+  return (
+    <div className="game-decision mg-frame fence du">
+      <div className="mg-card mg-board"><b>{t(lang, 'duel.you')}</b><span>{clock}</span><Options l={l} lang={lang} className="mg-skip" onExit={onExit} /></div>
+      {children}
+    </div>
   )
 }
 

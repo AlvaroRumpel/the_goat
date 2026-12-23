@@ -27,13 +27,14 @@ const local = (o: Partial<DuelLocal> = {}): DuelLocal => ({
   code: 'ABC234', key: K, seed: SEED, side: 0, me: { name: 'Ana', number: 7 }, foe: null, run: startRun(SEED, { name: 'Ana', number: 7 }, 'pt'),
   attacks: [], prep: null, invited: true, compared: false, watched: 0, over: false, at: 1, ...o,
 })
+const hits = (n: number) => Array.from({ length: n }, () => true)
 const defs = (side: 0 | 1, n: number) => Array.from({ length: n }, (_, i) => defenseOf(side, i))
 const view = (o: { mine?: number; his?: number; ready?: boolean; foe?: boolean; prep?: boolean } = {}): DuelView => {
   const { mine = 0, his = 0, ready = true, foe = true, prep = true } = o, { attacks, ...open } = prepOf(1)
   return {
-    code: 'ABC234', seed: SEED, now: 1, expires: 2, done: mine === 5 && his === 5, botAt: null, vs: null, next: null,
+    code: 'ABC234', seed: SEED, now: 1, expires: 2, done: mine === 3 && his === 3, botAt: null, vs: null, next: null,
     me: { name: 'Ana', number: 7, side: 0, prep: prep ? prepOf(0) : null, defs: defs(0, mine), redos: [] },
-    foe: foe ? { name: 'Rafa', number: 8, side: 1, ready, defended: his, redos: [], prep: ready ? open : null, attacks: ready ? attacks.slice(0, mine) : [], defs: his === 5 ? defs(1, 5) : null } : null,
+    foe: foe ? { name: 'Rafa', number: 8, side: 1, ready, defended: his, redos: [], prep: ready ? open : null, attacks: ready ? attacks.slice(0, mine) : [], defs: his === 3 ? defs(1, 3) : null } : null,
   }
 }
 
@@ -72,15 +73,15 @@ describe('revanche', () => {
     expect(await rematchKey(K)).toBe(k)
   })
   test('o pedido do outro aparece até eu ter a revanche no aparelho', () => {
-    const l = syncLocal(local(), { ...view({ mine: 5, his: 5 }), next: { code: 'XYZ234', mine: false } }, 'pt')
+    const l = syncLocal(local(), { ...view({ mine: 3, his: 3 }), next: { code: 'XYZ234', mine: false } }, 'pt')
     expect(wantsRematch(l)).toBe(true)
     expect(wantsRematch({ ...l, next: { code: 'XYZ234', mine: true } })).toBe(false)
     saveDuel(local({ code: 'XYZ234' }))
     expect(wantsRematch(l)).toBe(false)
   })
   test('a Home descobre o pedido num duelo terminado', async () => {
-    saveDuel(local({ run: null, prep: prepOf(0), compared: true, watched: 5, last: 'result' }))
-    const read = vi.spyOn(duelApi, 'read').mockResolvedValue({ ok: true, data: { ...view({ mine: 5, his: 5 }), next: { code: 'XYZ234', mine: false } } })
+    saveDuel(local({ run: null, prep: prepOf(0), compared: true, watched: 3, last: 'result' }))
+    const read = vi.spyOn(duelApi, 'read').mockResolvedValue({ ok: true, data: { ...view({ mine: 3, his: 3 }), next: { code: 'XYZ234', mine: false } } })
     await checkWaiting()
     expect(loadDuel('ABC234')).toMatchObject({ last: 'result', next: { code: 'XYZ234', mine: false } })
     read.mockResolvedValue({ ok: false, error: 'missing' })
@@ -178,9 +179,9 @@ describe('voltar ao duelo', () => {
 })
 
 describe('quanto falta para o outro virar', () => {
-  // notas trocadas para controlar vantagem e desempate; meus 5 ataques já defendidos por ele
+  // notas trocadas para controlar vantagem e desempate; meus ataques já defendidos por ele
   const game = (mine: number[], his: number[], pts: number, his2 = 0): DuelView => {
-    const v = view({ his: 5, mine: his2 ? 1 : 0 }), note = (p: { summary: { seasons: { note: number }[] } }, ns: number[]) => ({ ...p, summary: { ...p.summary, seasons: p.summary.seasons.map((s, i) => ({ ...s, note: ns[i] })) } })
+    const v = view({ his: 3, mine: his2 ? 1 : 0 }), note = (p: { summary: { seasons: { note: number }[] } }, ns: number[]) => ({ ...p, shots: [0, 0], play: 0, summary: { ...p.summary, seasons: p.summary.seasons.map((s, i) => ({ ...s, note: ns[i] })) } })
     return { ...v, me: { ...v.me, prep: note(v.me.prep!, mine) as never, defs: v.me.defs.map(d => ({ ...d, end: { ...d.end, pts: his2 } })) as never },
       foe: { ...v.foe!, prep: note(v.foe!.prep!, his) as never, defs: v.foe!.defs!.map((d, i) => ({ ...d, end: { ...d.end, pts: i ? 0 : pts } })) as never } }
   }
@@ -188,6 +189,10 @@ describe('quanto falta para o outro virar', () => {
   test('vantagem 2 x 1 e fiz 2: ele precisa de 4, porque o empate é meu', () => expect(targetOf(game([5, 5, 1], [1, 1, 5], 2))).toBe(4))
   test('mesmas temporadas e nota maior minha: empate em pontos também é meu', () => expect(targetOf(game([5, 1, 3], [1, 4, 3], 2))).toBe(3))
   test('mesmas temporadas e nota maior dele: empatar já basta', () => expect(targetOf(game([5, 1, 3], [1, 6, 3], 2))).toBe(2))
+  test('os desafios contam: um arremesso a mais para ele encurta o que falta', () => {
+    const v = game([5, 5, 1], [1, 1, 5], 2)
+    expect(targetOf({ ...v, foe: { ...v.foe!, prep: { ...v.foe!.prep!, shots: [1, 0] } } })).toBe(3)
+  })
   test('ele já passou: não falta nada', () => expect(targetOf(game([5, 1, 3], [1, 4, 3], 0, 3))).toBe(0))
 })
 
@@ -202,36 +207,40 @@ describe('qual tela agora', () => {
     ['treino', at('preseason'), null, 'season'],
     ['evento', at('eventDecision'), null, 'season'],
     ['balanço', at('seasonResult'), null, 'season'],
-    ['três temporadas fechadas', { run: duelRun(SEED, 0) }, null, 'attacks'],
+    ['três temporadas fechadas', { run: duelRun(SEED, 0) }, null, 'shots'],
+    ['terminou a segunda rodada e ainda não fechou', { run: duelRun(SEED, 0), shots: [hits(5), hits(5)], seen: 1 }, null, 'shots'],
+    ['arremessos feitos', { run: duelRun(SEED, 0), shots: [hits(5), hits(5)], seen: 2 }, null, 'play'],
+    ['jogada fechada', { run: duelRun(SEED, 0), shots: [hits(5), hits(5)], play: 0, seen: 3 }, null, 'attacks'],
     ['travou e o envio falhou', done, view({ foe: false, prep: false }), 'send'],
     ['ninguém entrou', done, view({ foe: false }), 'wait'],
     ['o outro ainda joga', done, view({ ready: false }), 'wait'],
     ['os dois prontos', done, view(), 'compare'],
     ['minha vez, ele ainda não defendeu', { ...done, compared: true }, view(), 'defend'],
-    ['minha vez, ele já defendeu', { ...done, compared: true }, view({ his: 5 }), 'watch'],
-    ['já vi tudo', { ...done, compared: true, watched: 5 }, view({ his: 5, mine: 3 }), 'defend'],
-    ['terminei, ele não', { ...done, compared: true }, view({ mine: 5, his: 2 }), 'wait'],
-    ['acabou, falta ver como ele defendeu', { ...done, compared: true, watched: 2 }, view({ mine: 5, his: 5 }), 'watch'],
-    ['resultado', { ...done, compared: true, watched: 5 }, view({ mine: 5, his: 5 }), 'result'],
+    ['minha vez, ele já defendeu', { ...done, compared: true }, view({ his: 3 }), 'watch'],
+    ['já vi tudo', { ...done, compared: true, watched: 3 }, view({ his: 3, mine: 1 }), 'defend'],
+    ['terminei, ele não', { ...done, compared: true }, view({ mine: 3, his: 2 }), 'wait'],
+    ['acabou, falta ver como ele defendeu', { ...done, compared: true, watched: 2 }, view({ mine: 3, his: 3 }), 'watch'],
+    ['resultado', { ...done, compared: true, watched: 3 }, view({ mine: 3, his: 3 }), 'result'],
     ['venceu', { ...done, over: true }, null, 'over'],
     ['outro aparelho, preparo só no servidor', { run: null }, view({ ready: false }), 'wait'],
     ['outro aparelho, nada enviado', { run: null }, view({ prep: false }), 'draft'],
   ]
   test.each(table)('%s', (_n, l, v, step) => expect(duelStep(local(l), v)).toBe(step))
-  test('a aba atrasada segue o servidor: três defesas gravadas mandam para a quarta posse', () => {
-    const v = view({ mine: 3 })
+  test('a aba atrasada segue o servidor: duas defesas gravadas mandam para a terceira posse', () => {
+    const v = view({ mine: 2 })
     expect(duelStep(local({ ...done, compared: true }), v)).toBe('defend')
-    expect(v.me.defs).toHaveLength(3)
+    expect(v.me.defs).toHaveLength(2)
   })
 })
 
 test('placar: vantagem mais o que já foi visto, e o resultado sempre do meu lado', () => {
-  const v = view({ mine: 5, his: 5 }), me = prepOf(0).summary.seasons.map(s => s.note), him = prepOf(1).summary.seasons.map(s => s.note)
+  const v = view({ mine: 3, his: 3 }), me = prepOf(0).summary.seasons.map(s => s.note), him = prepOf(1).summary.seasons.map(s => s.note)
   const lead = [me.filter((n, i) => n > him[i]).length, me.filter((n, i) => n < him[i]).length]
-  expect(boardOf(v, 0)).toEqual({ lead, us: lead[0], them: lead[1] + points(v.me.defs) })
-  expect(boardOf(v, 5).us).toBe(lead[0] + points(v.foe!.defs!))
+  // desafios: 4 x 3 livre, 2 x 4 marcado, 71 x 40 na jogada
+  expect(boardOf(v, 0)).toEqual({ lead, extra: [2, 1], us: lead[0] + 2, them: lead[1] + 1 + points(v.me.defs) })
+  expect(boardOf(v, 3).us).toBe(lead[0] + 2 + points(v.foe!.defs!))
   const r = resultOf(v)
-  expect([r.score.a, r.score.b]).toEqual([boardOf(v, 5).us, boardOf(v, 5).them])
+  expect([r.score.a, r.score.b]).toEqual([boardOf(v, 3).us, boardOf(v, 3).them])
   expect(r.notes).toEqual([me, him])
 })
 
@@ -284,16 +293,26 @@ describe('aparelho e servidor', () => {
     expect(l.prep).toEqual(prepOf(0))
     expect(duelStep(l, view({ prep: false, ready: false }))).toBe('send')
   })
+  test('rascunho de cinco ataques, da versão antiga, recomeça', () => {
+    const l = local({ run: duelRun(SEED, 0), attacks: [...prepOf(0).attacks, ...prepOf(0).attacks.slice(0, 2)] })
+    expect(syncLocal(l, view({ prep: false, ready: false }), 'pt').attacks).toEqual([])
+  })
+  test('duelo da versão antiga, com cinco posses e sem desafios, ainda mostra o resultado', () => {
+    const v = view({ mine: 3, his: 3 }), old = <P extends object>(p: P) => { const { shots, play, ...rest } = p as P & { shots: unknown; play: unknown }; return { ...rest, ver: 1 } as never }
+    const five = { ...v, me: { ...v.me, prep: old(v.me.prep!), defs: [...v.me.defs, ...v.me.defs.slice(0, 2)] }, foe: { ...v.foe!, prep: old(v.foe!.prep!), defs: [...v.foe!.defs!, ...v.foe!.defs!.slice(0, 2)] } }
+    expect(duelStep(local({ run: null, prep: five.me.prep, compared: true, watched: 5 }), five)).toBe('result')
+    expect(boardOf(five, 5).extra).toEqual([0, 0])
+  })
   test('sem corrida e sem preparo, recomeça a montagem', () => {
     expect(syncLocal(local({ run: null }), view({ prep: false, ready: false }), 'pt').run!.game.phase).toBe('attrDraft')
   })
 })
 
 test('fechar com o computador: completa só o que falta, e o replay bate', () => {
-  const v = { ...view({ mine: 5, his: 5 }), foe: { ...view().foe!, defended: 3 } }, rest = botRest(v)
+  const v = { ...view({ mine: 3, his: 3 }), foe: { ...view().foe!, defended: 1 } }, rest = botRest(v)
   expect(rest).toHaveLength(2)
   rest.forEach((d, i) => {
     expect(parseDefense(d)).toEqual(d)
-    expect(playOf(prepOf(0).attacks[3 + i], prepOf(0).summary.attrs, prepOf(1).summary.attrs, SEED, 0, 3 + i, d)).not.toBeNull()
+    expect(playOf(prepOf(0).attacks[1 + i], prepOf(0).summary.attrs, prepOf(1).summary.attrs, SEED, 0, 1 + i, d)).not.toBeNull()
   })
 })

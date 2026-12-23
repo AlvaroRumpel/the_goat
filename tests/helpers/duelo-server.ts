@@ -12,7 +12,7 @@ export function prepOf(side: SideNo, seed = SEED): DuelPrep {
   const k = `${seed}:${side}`
   if (!memo.has(k)) {
     const r = duelRun(seed, side)
-    memo.set(k, { ver: DUEL_VER, side, choices: r.choices, summary: summarize(r), attacks: botAttacks(seedOf(seed, side, 99)) })
+    memo.set(k, { ver: DUEL_VER, side, choices: r.choices, summary: summarize(r), attacks: botAttacks(seedOf(seed, side, 99)), shots: side ? [3, 4] : [4, 2], play: side ? 40 : 71 })
   }
   return structuredClone(memo.get(k)!)
 }

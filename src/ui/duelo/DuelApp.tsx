@@ -18,6 +18,7 @@ import { Aviso, Erro } from './Aviso'
 import { Comparacao } from './Comparacao'
 import { Convite } from './Convite'
 import { Defesa } from './Defesa'
+import { Arremessos, Jogada } from './Desafios'
 import { Entrar } from './Entrar'
 import { Enviar, Espera, Vencido } from './Espera'
 import { DuelBar } from './parts'
@@ -161,9 +162,11 @@ function Duelo({ code, link, lang, onLang, onBorn, onOpen, onExit }: {
       case 'draft': return <AttrDraft state={game!} dispatch={play} bar={bar(t(lang, 'duel.sameLegends'))} />
       case 'team': return <Time state={game!} dispatch={play} bar={bar(<>{l.me.name} · {l.me.number}</>)} />
       case 'season': return <Temporada key={l.run!.seasons.length} state={game!} last={l.run!.seasons.at(-1)} bar={seasonBar()} dispatch={play} />
-      case 'attacks': return closed || l.attacks.length
-        ? <Ataques l={l} lang={lang} save={save} onExit={onExit} />
+      case 'shots': return closed || l.shots
+        ? <Arremessos key={l.seen ?? 0} l={l} lang={lang} save={save} onExit={onExit} />
         : <Temporada state={game!} last={l.run!.seasons.at(-1)} bar={seasonBar()} dispatch={play} onDone={() => { setClosed(true); window.scrollTo(0, 0) }} />
+      case 'play': return <Jogada l={l} lang={lang} save={save} onExit={onExit} />
+      case 'attacks': return <Ataques l={l} lang={lang} save={save} onExit={onExit} />
       case 'send': return <Enviar {...ui} />
       case 'compare': return <Comparacao {...ui} v={v!} bar={bar(t(lang, 'duel.compare.label'))} />
       case 'watch': return <Replay {...ui} v={v!} />

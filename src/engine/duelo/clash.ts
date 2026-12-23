@@ -4,6 +4,7 @@
 import { createRng } from '../rng'
 import { attrMods, freeThrowP } from '../minigames/common'
 import { computeArchetype, computeOverall } from '../draft'
+import { POSSESSIONS } from './rules'
 import type { Build, Rng, SlotId } from '../types'
 
 export type Dribble = 'crossL' | 'crossR' | 'spin' | 'hesi' | 'legs'
@@ -213,8 +214,8 @@ export function botDefense(seed: number): (s: State) => Do[] {
 
 const DRIBBLES: Dribble[] = ['crossL', 'crossR', 'spin', 'hesi', 'legs']
 const FINISHES: Finish[] = ['shoot', 'driveL', 'driveR', 'pumpFake']
-/** Cinco ataques do computador, com pelo menos duas finalizações diferentes. */
-export function botAttacks(seed: number, n = 5): Attack[] {
+/** Os ataques do computador, com pelo menos duas finalizações diferentes. */
+export function botAttacks(seed: number, n = POSSESSIONS): Attack[] {
   const rng = createRng(seed)
   const one = (): Attack => {
     const dribbles: Dribble[] = []
@@ -230,7 +231,7 @@ export function botAttacks(seed: number, n = 5): Attack[] {
 export const validAttack = (a: Attack): boolean =>
   a.dribbles.length >= 1 && a.dribbles.length <= 3 &&
   a.dribbles.every((d, i) => DRIBBLES.includes(d) && d !== a.dribbles[i - 1]) && FINISHES.includes(a.finish as Finish)
-/** Os cinco de um lado: todos válidos, com pelo menos duas finalizações diferentes. */
+/** Os de um lado: todos válidos, com pelo menos duas finalizações diferentes. */
 export const validAttacks = (as: Attack[]): boolean =>
-  as.length === 5 && as.every(validAttack) && new Set(as.map(a => a.finish)).size > 1
+  as.length === POSSESSIONS && as.every(validAttack) && new Set(as.map(a => a.finish)).size > 1
 export const points = (ds: { end: End }[]): number => ds.reduce((n, d) => n + d.end.pts, 0)

@@ -8,6 +8,7 @@ import { DatabaseSync } from 'node:sqlite'
 const URL_BASE = process.env.E2E_URL ?? 'http://localhost:8788', OUT = '.superpowers/shots'
 mkdirSync(OUT, { recursive: true })
 const dict = Object.fromEntries(['pt', 'en'].map(l => [l, JSON.parse(readFileSync(`src/data/i18n/${l}.json`, 'utf8'))]))
+const M = Number(readFileSync('src/ui/minigames/shotScene.tsx', 'utf8').match(/\bM = (\d+)/)[1])      // unidades do palco por metro
 const problems = [], DAY = 864e5, actors = []
 const check = (ok, what) => { if (!ok) problems.push(what) }
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined })
@@ -84,6 +85,43 @@ async function actor(who, size, lang, num) {
     await me.identity(who); await page.waitForTimeout(500); await shot('02-entrar')
     await btn('duel.join.go').click()
   }
+  /** Puxa como um dedo: a distância vem do rodapé, a escala vem do palco. `off` estraga a força. */
+  const shoot = async off => {
+    const [d, k, x, y] = await page.evaluate(() => {
+      const svg = document.querySelector('.mg-sh-svg'), r = svg.getBoundingClientRect(), m = svg.getScreenCTM()
+      return [Number(document.querySelector('.mg-sh-bar span').textContent.match(/([\d.,]+) m/)[1].replace(',', '.')), m.a, r.x + r.width * 0.6, r.y + r.height * 0.3]
+    })
+    const a = 60 * Math.PI / 180, h = 3.05 - 2.15, v = Math.sqrt(9.81 * d * d / (2 * Math.cos(a) ** 2 * (d * Math.tan(a) - h))) * off, len = v / 2.2 * k * M
+    await page.mouse.move(x, y); await page.mouse.down()
+    await page.mouse.move(x - len * Math.cos(a) / 2, y + len * Math.sin(a) / 2)
+    await page.mouse.move(Math.round(x - len * Math.cos(a)), Math.round(y + len * Math.sin(a)))   // pixel inteiro, como na mão
+  }
+  /** As duas rodadas de arremesso e a jogada; erra de propósito as bolas de `miss`. */
+  me.challenges = async (miss = who.length % 3 + 1) => {
+    for (let round = 0; round < 2; round++) {
+      await btn('duel.shots.go').waitFor(); await shot(`40-arremesso${round}-largada`); await btn('duel.shots.go').click()
+      for (let i = 0; i < 5; i++) {
+        await page.waitForFunction(n => document.querySelector('.mg-sh-svg') && !document.querySelector('.mg-result') && document.querySelectorAll('.du-balls i:not(.is-next)').length === n, i)
+        await shoot(i < miss ? 0.8 : 1)
+        if (i === 4) await shot(`41-arremesso${round}-mira`)
+        await page.mouse.up()
+        if (round === 0 && i === 1) { await page.waitForTimeout(150); await reload(); continue }     // a bola no ar já conta
+        await page.locator('.mg-result').waitFor(); if (i === 0 || i === 4) await shot(`42-arremesso${round}-${i ? 'cesta' : 'erro'}`)
+      }
+      await page.locator('.du-page .du-balls').waitFor(); await shot(`43-arremesso${round}-fim`)
+      const text = await page.locator('.du-page .du-big').innerText()
+      check(text === T('duel.shots.count', { n: 5 - miss }), `${who}: rodada ${round + 1} deu ${text}, esperava ${5 - miss}`)
+      await btn(round ? 'duel.play.next' : 'duel.shots.next').click()
+    }
+    await btn('duel.play.go').waitFor(); await shot('44-tatica-largada'); await btn('duel.play.go').click()
+    await page.locator('.mg-pb__chip:enabled').first().waitFor(); await page.locator('.mg-pb__chip').nth(who.length % 6).click(); await shot('45-tatica')
+    await btn('mg.pb.run').click(); await page.waitForTimeout(1200)
+    for (const end = Date.now() + 20000; Date.now() < end && !await page.locator('.mg-result').count();) {      // rebote pede outro arremesso
+      await page.locator('.mg-row .mg-btn--red:enabled').first().click({ timeout: 700 }).catch(() => {}); await page.waitForTimeout(200)
+    }
+    await page.locator('.mg-result').waitFor({ timeout: 3000 }); await shot('46-tatica-desfecho')
+    await btn('duel.play.done').waitFor(); await shot('47-tatica-fim'); await btn('duel.play.done').click()
+  }
   /** Montagem, time, temporadas e ataques; recarrega a página no meio de cada parte. */
   me.prepare = async () => {
     for (let i = 0; i < 8; i++) {
@@ -108,9 +146,10 @@ async function actor(who, size, lang, num) {
       if (await page.locator('.crossroads-card').count()) { await shot('08-evento'); if (s === 1) { await reload(); await page.waitForSelector('.crossroads-card') } await page.locator('.crossroads-card .btn').first().click() }
       await page.waitForSelector('.evo')
       await shot(`09-balanco${s + 1}`)
-      await btn(s === 2 ? 'duel.season.attacks' : 'duel.season.next').click()
+      await btn(s === 2 ? 'duel.season.shots' : 'duel.season.next').click()
     }
-    const plans = [[1, 4, 3], [2, null, 1], [0, 3, 2], [3, null, 3], [4, 2, 0]]
+    await me.challenges()
+    const plans = [[1, 4, 3], [2, null, 1], [0, 3, 2]]
     for (const [i, [a, b, fin]] of plans.entries()) {
       if (i === 2) { await reload(); await page.getByText(T('duel.attack.clock', { n: 3 })).waitFor() }
       await page.waitForSelector('.du-pad--fin')
@@ -162,9 +201,9 @@ async function actor(who, size, lang, num) {
     let done = 0, redone = !redo
     for (const end = Date.now() + 150000; Date.now() < end;) {
       if (await page.locator(until).count()) return
-      const ready = page.locator('.mg-ready__go:enabled'), next = page.locator('.du-next:enabled')
+      const ready = page.locator('.mg-ready__go:enabled', { hasText: new RegExp(`^(${T('duel.defend.go')}|${T('duel.defend.resume', { n: '\\d' })})$`) }), next = page.locator('.du-next:enabled')
       const watching = await page.getByRole('heading', { name: T('duel.title.foeDefends') }).count()
-      if (await btn('duel.compare.go').count()) { await once('15-comparacao', 700); await btn('duel.compare.go').click() }
+      if (await btn('duel.compare.go').count()) { await once('15-comparacao', 700); check(await page.locator('.du-season').count() === 7, `${who}: a comparação não mostra os três desafios`); await page.locator('.du-season').nth(5).scrollIntoViewIfNeeded(); await once('15-comparacao-desafios'); await btn('duel.compare.go').click() }
       else if (await btn('duel.watch.go').count()) { await once('18-assista', 300); await btn('duel.watch.go').click() }
       else if (watching) {
         await once('18-replay-meio', 1000)
@@ -311,7 +350,7 @@ async function computer() {
   await b.reload(); await b.play(); await b.page.waitForTimeout(700); await b.shot('24-resultado')
   const [sa, sb] = [await a.score(), await b.score()]
   check(sa[0] === sb[1] && sa[1] === sb[0], `placares diferentes com o computador: ${sa} e ${sb}`)
-  check(await a.page.getByText(a.T('duel.result.botFoe', { foe: 'Dani', list: '3, 4 e 5' })).count() === 1, 'não disse quais defesas foram do computador')
+  check(await a.page.getByText(a.T('duel.result.botFoe', { foe: 'Dani', list: '3' })).count() === 1, 'não disse quais defesas foram do computador')
   return `computador ${sa.join(' x ')}`
 }
 

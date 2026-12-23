@@ -159,6 +159,15 @@ Vantagem + pontos dos 5 ataques. Maior soma vence. Empate: vence quem ganhou mai
 
 Conta feita entre jogadores iguais, com cerca de 5 pontos por lado: quem venceu 2 temporadas a 1 ganha o embate em 65% das vezes, e quem venceu 3 a 0 em cerca de 82%. As temporadas pesam e a virada continua possível.
 
+### 5.6 Formato 3 + 2 + 1 (2026-12-23, muda o tamanho do embate) [dono]
+O dono achou 5 posses repetitivas e pediu 3, com 2 arremessos e 1 tática. Vale sobre o que este documento diz de "5 posses", "5 ataques" e placar.
+
+- **Arremesso, duas rodadas de 5 bolas:** livre e com marcador. Mesmas distâncias para os dois. Só a mira decide; o atributo só alonga a guia.
+- **Tática, uma jogada na prancheta:** mesmo time, mesma defesa. Nota de 0 a 100 pelo espaço criado e pela habilidade de quem arremessa; perder a bola dá zero.
+- **Placar:** temporadas vencidas + desafios vencidos (1 ponto cada, empate não dá ponto) + pontos dos 3 ataques. Desempates como no §5.5.
+- **Quando:** cada um joga os desafios sozinho, antes de montar os ataques. A comparação aparece junto com a das temporadas, quando os dois terminam.
+- **Abordagens:** desafios contra o outro ao vivo (exigiria os dois juntos), só comparar sem ponto (perde a graça), ou valendo 1 ponto, a escolhida por nós, a confirmar com o dono.
+
 ## 6. Quando alguém some
 
 | Situação | O que acontece |

@@ -60,13 +60,13 @@ test('entrar de novo com a mesma chave devolve a mesma vaga', async () => {
 
 test('os dois terminando ao mesmo tempo: nenhuma defesa se perde e o duelo fecha', async () => {
   const code = await ready()
-  for (let n = 0; n < 4; n++) { await play(code, A, 0, n); await play(code, B, 1, n) }
-  for (const k of [A, B]) await call(`/${code}/ataque`, { key: k, body: { n: 4, nonce: 'u' } })
+  for (let n = 0; n < 2; n++) { await play(code, A, 0, n); await play(code, B, 1, n) }
+  for (const k of [A, B]) await call(`/${code}/ataque`, { key: k, body: { n: 2, nonce: 'u' } })
   db.gate(2)
-  await Promise.all(([[A, 0], [B, 1]] as const).map(([k, s]) => call(`/${code}/defesa`, { key: k, body: { n: 4, defense: defenseOf(s, 4) } })))
+  await Promise.all(([[A, 0], [B, 1]] as const).map(([k, s]) => call(`/${code}/defesa`, { key: k, body: { n: 2, defense: defenseOf(s, 2) } })))
   const { data } = await call('/' + code, { key: A })
   expect(data).toMatchObject({ done: true })
-  expect([data.me.defs.length, data.foe!.defs!.length]).toEqual([5, 5])
+  expect([data.me.defs.length, data.foe!.defs!.length]).toEqual([3, 3])
 })
 
 test('pedir ataque devolve só aquele', async () => {
@@ -78,8 +78,8 @@ test('pedir ataque devolve só aquele', async () => {
 
 test('fechar com o computador pela rota', async () => {
   const code = await ready()
-  for (let n = 0; n < 5; n++) await play(code, A, 0, n)
-  const rest = [0, 1, 2, 3, 4].map(n => defenseOf(1, n))
+  for (let n = 0; n < 3; n++) await play(code, A, 0, n)
+  const rest = [0, 1, 2].map(n => defenseOf(1, n))
   expect((await call(`/${code}/computador`, { key: A, body: { rest } })).error).toBe('early')
   expect((await call(`/${code}/computador`, { key: A, body: { rest }, now: T + 3 * DIA })).data.done).toBe(true)
 })
@@ -141,7 +141,7 @@ describe('revanche', () => {
   const D = key('d'), E = key('e')
   const finished = async () => {
     const code = await ready()
-    for (let n = 0; n < 5; n++) { await play(code, A, 0, n); await play(code, B, 1, n) }
+    for (let n = 0; n < 3; n++) { await play(code, A, 0, n); await play(code, B, 1, n) }
     return code
   }
   const ask = (code: string, k: string, next: string, now = T) => call(`/${code}/revanche`, { key: k, body: { key: next }, now })
