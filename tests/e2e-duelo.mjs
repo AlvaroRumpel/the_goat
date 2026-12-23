@@ -2,9 +2,8 @@
 //   npm run dev:duelo   (em outro terminal) ; PW_CHANNEL=msedge node tests/e2e-duelo.mjs
 // Quatro cenas em paralelo: um duelo completo, um que termina com o computador, um convite que vence e as idas e voltas.
 import { chromium } from 'playwright'
-import { exec } from 'node:child_process'
-import { promisify } from 'node:util'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 
 const URL_BASE = process.env.E2E_URL ?? 'http://localhost:8788', OUT = '.superpowers/shots'
 mkdirSync(OUT, { recursive: true })
@@ -12,8 +11,16 @@ const dict = Object.fromEntries(['pt', 'en'].map(l => [l, JSON.parse(readFileSyn
 const problems = [], DAY = 864e5, actors = []
 const check = (ok, what) => { if (!ok) problems.push(what) }
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined })
-// sem travar o Node: os pedidos das outras cenas passam por ele
-const sql = q => promisify(exec)(`npx wrangler d1 execute DB --local --command "${q}"`, { env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } })
+// direto no arquivo do D1 local: chamar o wrangler custa segundos, ou minutos com a máquina ocupada
+const D1 = '.wrangler/state/v3/d1/miniflare-D1DatabaseObject/'
+const sql = q => {
+  // um arquivo por database_id que o wrangler.toml já teve
+  const hit = readdirSync(D1).filter(f => f.endsWith('.sqlite') && f !== 'metadata.sqlite').some(f => {
+    const db = new DatabaseSync(D1 + f, { timeout: 10_000 })
+    try { return db.prepare(q).run().changes === 1 } catch (e) { if (/no such table/.test(e.message)) return false; throw e } finally { db.close() }
+  })
+  check(hit, 'o duelo não está no banco local')
+}
 
 async function actor(who, size, lang, num) {
   const [width, height] = size.split('x').map(Number)
@@ -133,6 +140,21 @@ async function actor(who, size, lang, num) {
       if (!stole && document.querySelector('.mg-df__halo')) { stole = true; key('keydown', 'ArrowDown') }
     }, 60)
   }, num)
+  /** Treino a partir da tela de espera: duas posses, sem tocar no save do duelo. */
+  me.train = async code => {
+    const save = () => page.evaluate(c => { const { at, ...d } = JSON.parse(localStorage.getItem('thegoat:duelo:' + c)); return JSON.stringify(d) }, code), before = await save()
+    await btn('duel.train.go').click(); await btn('duel.train.start').waitFor(); await shot('35-treino'); await btn('duel.train.start').click()
+    for (let i = 0; i < 2; i++) {
+      await page.waitForFunction(() => document.querySelector('.mg-df-pad') && !document.querySelector('.du-count')); await bot()
+      await page.waitForTimeout(700); if (i === 0) await shot('36-treinando')
+      await page.locator('.du-next').waitFor(); await page.waitForTimeout(200); if (i === 0) await shot('37-treino-desfecho')
+      if (i === 0) await page.locator('.du-next').click()
+    }
+    const [us, them] = await page.locator('.mg-board b').allInnerTexts()
+    check(Number(us.match(/\d+/)) + Number(them.match(/\d+/)) === 2, `${who}: placar do treino não somou 2: ${us} ${them}`)
+    check(await save() === before, `${who}: o treino mexeu no save do duelo`)
+    await page.evaluate(() => clearInterval(window.bot))
+  }
   const shots = new Set()
   const once = async (name, wait = 0) => { if (!shots.has(name)) { shots.add(name); await page.waitForTimeout(wait); await shot(name) } }
   /** Joga até o resultado (ou até `stopAt` defesas). `redo`: recarrega no meio da segunda posse. */
@@ -281,7 +303,8 @@ async function computer() {
   await b.join(code)
   await Promise.all([a.prepare(), b.prepare()])
   await Promise.all([a.play({ until: `text=${a.T('duel.wait.defending', { foe: 'Dani' })}` }), b.play({ stopAt: 2 })])
-  await sql(`UPDATE duel SET data = json_set(data, '$.a.defendedAt', json_extract(data, '$.a.defendedAt') - ${3 * DAY}) WHERE code = '${code}'`)
+  await a.train(code); await a.btn('duel.train.exit').click()
+  sql(`UPDATE duel SET data = json_set(data, '$.a.defendedAt', json_extract(data, '$.a.defendedAt') - ${3 * DAY}) WHERE code = '${code}'`)
   await a.btn('duel.wait.refresh').click({ timeout: 2000 }).catch(() => {})
   await a.btn('duel.wait.bot').waitFor(); await a.shot('23-computador'); await a.btn('duel.wait.bot').click()
   await a.play(); await a.page.waitForTimeout(700); await a.shot('24-resultado')
@@ -299,8 +322,10 @@ async function expired() {
   await a.page.getByText(a.T('duel.wait.nobody')).waitFor(); await a.shot('25-ninguem')
   await a.btn('duel.wait.refresh').click()
   await a.page.getByText(a.T('duel.wait.same')).waitFor({ timeout: 4000 }).catch(() => problems.push('conferir a vez não responde nada'))
-  await sql(`UPDATE duel SET data = json_set(data, '$.createdAt', json_extract(data, '$.createdAt') - ${8 * DAY}), expires = expires - ${8 * DAY} WHERE code = '${code}'`)
-  await a.btn('duel.wait.refresh').click({ timeout: 2000 }).catch(() => {})      // a tela confere sozinha e pode chegar antes
+  await a.train(code)                                        // o prazo vence no meio do treino: avisa, não corta
+  sql(`UPDATE duel SET data = json_set(data, '$.createdAt', json_extract(data, '$.createdAt') - ${8 * DAY}), expires = expires - ${8 * DAY} WHERE code = '${code}'`)
+  await a.page.getByText(a.T('duel.train.news')).first().waitFor(); await a.shot('38-treino-aviso')
+  await a.btn('duel.train.exit').click()
   await a.btn('duel.over.remake').waitFor(); await a.shot('26-vencido'); await a.btn('duel.over.remake').click()
   await a.page.waitForSelector('.du-code'); await a.btn('duel.invite.wait').click()
   await a.page.getByText(a.T('duel.wait.nobody')).waitFor()

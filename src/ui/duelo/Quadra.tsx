@@ -119,12 +119,13 @@ export function Desfecho({ lang, end, three, mine, foe, next, busy = false, onNe
     <div className="du-end">
       {flies && <Aro end={end} three={three} />}
       {stage === 'done' && <>
-        <div role="status" className={'mg-shout' + (mine === end.pts > 0 ? '' : ' mg-shout--bad')}>{shout(lang, end, mine, foe)}<small>{why(lang, end, mine, foe)}</small></div>
+        <div role="status" className={'mg-shout' + (mine === end.pts > 0 ? '' : ' mg-shout--bad')}>{shout(lang, end, mine, foe)}<small>{cap(why(lang, end, mine, foe))}</small></div>
         <button type="button" autoFocus disabled={busy} className="mg-btn mg-btn--red du-next" onClick={onNext}>{next}</button>
       </>}
     </div>
   )
 }
+const cap = (x: string) => x[0].toUpperCase() + x.slice(1)
 export const shout = (lang: Lang, e: End, mine: boolean, foe: string): string =>
   e.kind === 'made' ? t(lang, e.pts === 3 ? 'duel.end.three' : 'duel.end.made') : e.kind === 'miss' ? t(lang, 'duel.end.miss')
   : t(lang, `duel.end.${e.kind}.${mine ? 'foe' : 'you'}`, { foe })

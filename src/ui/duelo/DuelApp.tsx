@@ -25,6 +25,7 @@ import { Replay } from './Replay'
 import { Resultado } from './Resultado'
 import { Temporada } from './Temporada'
 import { Time } from './Time'
+import { Treino } from './Treino'
 import '../../styles/duelo.css'
 
 export type DuelOpen = { code: string; key: string | null } | 'new'
@@ -60,6 +61,7 @@ function Duelo({ code, link, lang, onLang, onBorn, onOpen, onExit }: {
   const [err, setErr] = useState<DuelError | null>(null)
   const [full, setFull] = useState(false)                    // o navegador recusou guardar
   const [closed, setClosed] = useState(false)                // já viu o balanço da terceira temporada
+  const [train, setTrain] = useState(false)                  // treinando enquanto espera
   const cur = useRef(l)
 
   const put = useCallback((n: DuelLocal) => {
@@ -152,6 +154,7 @@ function Duelo({ code, link, lang, onLang, onBorn, onOpen, onExit }: {
   const ui = { l, lang, save, apply, refresh, onExit }
 
   const screen = () => {
+    if (train && l.prep) return <Treino lang={lang} attrs={l.prep.summary.attrs} num={l.me.number} news={step !== 'wait'} onExit={() => { setTrain(false); window.scrollTo(0, 0) }} />
     switch (step!) {
       case 'over': return <Vencido l={l} lang={lang} onRemake={() => remake(l.prep!)} onDrop={() => { dropDuel(code); onExit() }} onExit={onExit} />
       case 'invite': return <Convite l={l} v={v} lang={lang} save={save} onExit={onExit} />
@@ -167,7 +170,7 @@ function Duelo({ code, link, lang, onLang, onBorn, onOpen, onExit }: {
       case 'defend': return <Defesa {...ui} v={v!} />
       case 'result': return <Resultado {...ui} v={v!} bar={bar(t(lang, 'duel.result.label'))} onRematch={rematch} />
       case 'wait':
-        if (v) return <Espera {...ui} v={v} bar={bar(t(lang, 'duel.wait.label'))} />
+        if (v) return <Espera {...ui} v={v} bar={bar(t(lang, 'duel.wait.label'))} onTrain={() => { setTrain(true); window.scrollTo(0, 0) }} />
         return err ? <Erro lang={lang} error={err} onRetry={() => void refresh()} onExit={onExit} /> : <Aviso lang={lang} title={t(lang, 'duel.loading')} onExit={onExit} />
     }
   }

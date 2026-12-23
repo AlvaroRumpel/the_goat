@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { t, type Lang } from '../../i18n'
 import { act, DT, LEAD, seedOf, sideOf, start, step, type Attack, type Cmd, type Do, type End, type Side, type State } from '../../engine/duelo/clash'
 import { DUEL_VER, POSSESSIONS } from '../../engine/duelo/rules'
@@ -76,9 +76,7 @@ export function Defesa({ l, v, lang, save, apply, refresh, onExit }: DuelScreen 
         <h2 className="mg-title">{t(lang, 'duel.title.defend')}</h2>
         {l.watched >= POSSESSIONS && v.foe!.defs && <Trilha label={t(lang, 'duel.trail.mine')} ends={v.foe!.defs.map(d => d.end)} />}
         <p className="du-big">{hint}</p>
-        <h3>{t(lang, 'duel.rules.title')}</h3>
-        <ul className="mg-ready__rules">{[1, 2, 3, 4].map(i => <li key={i}>{t(lang, 'duel.rules.' + i)}</li>)}</ul>
-        <p className="du-note du-keys">{t(lang, 'duel.rules.keys')}</p>
+        <Regras lang={lang} />
         <p className="du-note">{t(lang, 'duel.rules.once')}</p>
         {err && <p role="alert" className="evline">{t(lang, err === 'offline' ? 'duel.error.offline' : 'duel.error.busy')}</p>}
         <Options l={l} lang={lang} className="mg-skip" onExit={onExit} />
@@ -88,6 +86,14 @@ export function Defesa({ l, v, lang, save, apply, refresh, onExit }: DuelScreen 
       </div>
     </Placar>
   )
+}
+
+export function Regras({ lang }: { lang: Lang }) {
+  return <>
+    <h3>{t(lang, 'duel.rules.title')}</h3>
+    <ul className="mg-ready__rules">{[1, 2, 3, 4].map(i => <li key={i}>{t(lang, 'duel.rules.' + i)}</li>)}</ul>
+    <p className="du-note du-keys">{t(lang, 'duel.rules.keys')}</p>
+  </>
 }
 
 function need(lang: Lang, foe: string, d: number | null, left: number): string {
@@ -101,8 +107,9 @@ const KEY: Record<string, Gesture> = { a: 'left', arrowleft: 'left', d: 'right',
 const COUNT = 3, BEAT = 600                                   // 3, 2, 1: dá tempo de sair do botão e pôr a mão nos controles
 const touch = () => matchMedia('(pointer: coarse)').matches   // com mouse, clicar na quadra não pode virar bote
 
-function Posse({ lang, attack, him, me, seed, foe, nums, hint, next, busy, onEnd, onNext }: {
-  lang: Lang; attack: Attack; him: Side; me: Side; seed: number; foe: string; nums: [number, number]; hint: string; next: string; busy: boolean
+/** Uma posse jogada ao vivo. `foot` vai embaixo dos controles. */
+export function Posse({ lang, attack, him, me, seed, foe, nums, hint, next, busy = false, foot, onEnd, onNext }: {
+  lang: Lang; attack: Attack; him: Side; me: Side; seed: number; foe: string; nums: [number, number]; hint: string; next: string; busy?: boolean; foot?: ReactNode
   onEnd(cmds: Cmd[], end: End): void; onNext(): void
 }) {
   const [s, setS] = useState(start)
@@ -172,6 +179,7 @@ function Posse({ lang, attack, him, me, seed, foe, nums, hint, next, busy, onEnd
           </button>
         ))}
       </div>
+      {foot}
     </div>
   )
 }

@@ -28,7 +28,7 @@ export function Enviar({ l, lang, apply, refresh, onExit }: Omit<DuelScreen, 'v'
   return err ? <Erro lang={lang} error={err} onRetry={() => void go()} onExit={onExit} /> : <Aviso lang={lang} title={t(lang, 'duel.sending')} onExit={onExit} />
 }
 
-export function Espera({ l, v, lang, apply, refresh, bar }: DuelScreen & { bar: React.ReactNode }) {
+export function Espera({ l, v, lang, apply, refresh, bar, onTrain }: DuelScreen & { bar: React.ReactNode; onTrain(): void }) {
   const send = useSend(lang)
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState<string | null>(null)      // resposta do último toque
@@ -65,6 +65,7 @@ export function Espera({ l, v, lang, apply, refresh, bar }: DuelScreen & { bar: 
       <div className="dock">
         {late && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void close()}>{t(lang, busy ? 'duel.sending' : 'duel.wait.bot')}</button>}
         <button type="button" className={late ? 'btn btn--outline' : 'btn btn--primary'} onClick={() => void nudge()}>{t(lang, foe || l.vs ? 'duel.wait.nudge.go' : 'duel.invite.send')}</button>
+        <button type="button" className="btn btn--outline" onClick={onTrain}>{t(lang, 'duel.train.go')}</button>
         <button type="button" className="btn btn--outline" disabled={busy} onClick={() => void look()}>{t(lang, 'duel.wait.refresh')}</button>
       </div>
     </div>
