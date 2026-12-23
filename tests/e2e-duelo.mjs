@@ -106,7 +106,8 @@ async function actor(who, size, lang, num) {
         if (i === 4) await shot(`41-arremesso${round}-mira`)
         await page.mouse.up()
         if (round === 0 && i === 1) { await page.waitForTimeout(150); await reload(); continue }     // a bola no ar já conta
-        await page.locator('.mg-result').waitFor(); if (i === 0 || i === 4) await shot(`42-arremesso${round}-${i ? 'cesta' : 'erro'}`)
+        // o aviso dura cerca de 1 s: com a máquina cheia ele já pode ter dado lugar à bola seguinte
+        await page.waitForFunction(n => document.querySelector('.mg-result') || document.querySelectorAll('.du-balls i:not(.is-next)').length > n, i); if (i === 0 || i === 4) await shot(`42-arremesso${round}-${i ? 'cesta' : 'erro'}`)
       }
       await page.locator('.du-page .du-balls').waitFor(); await shot(`43-arremesso${round}-fim`)
       const text = await page.locator('.du-page .du-big').innerText()
