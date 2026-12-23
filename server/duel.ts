@@ -18,6 +18,7 @@ export interface Duel {
   a: Seat; b: Seat | null
   rematch?: { of: string; vs: string }                 // é a revanche do duelo `of`, contra `vs`
   next?: { code: string; by: 'a' | 'b' }               // a revanche deste duelo
+  net?: string                                         // marca da rede de quem criou (http.ts), só para o limite por hora
 }
 export type Out = Duel | DuelError
 

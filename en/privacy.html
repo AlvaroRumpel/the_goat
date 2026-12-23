@@ -49,10 +49,10 @@
     <p>The duel is the only part of the game that stores data on a server, because the two people play on different devices. It only happens if you create a duel or accept an invite. We store:</p>
     <ul>
       <li>the name and number you typed, which <strong>the other person sees</strong>. If you would rather not appear, use a nickname;</li>
-      <li>your choices in the duel: legends, team, training, the numbers of the three seasons, your attacks and your defenses;</li>
+      <li>your choices in the duel: legends, team, training, the numbers of the three seasons, your shots, your tactics grade, your attacks and your defenses;</li>
       <li>the creation, join, ready, defense and finish dates, how many times a possession was redone, and a scrambled code that recognizes your seat in the duel.</li>
     </ul>
-    <p>We do not record email, phone number or IP address in the duel database. Anyone who has the invite link, while the second seat is free, sees your name and number and can join.</p>
+    <p>We do not record email, phone number or IP address in the duel database. To stop people from creating duels in bulk, we store a four-letter mark worked out from the network of whoever created the duel: it changes every hour, is shared by thousands of networks and cannot reveal the address. Anyone who has the invite link, while the second seat is free, sees your name and number and can join.</p>
     <p>This data lives at <strong>Cloudflare</strong>, which hosts the site, on servers outside Brazil. The limits are 7 days for the invite to be accepted, 7 more days for both players to get ready, 30 days to finish the face-off and 30 days after the result. Past the limit, the duel no longer opens and is deleted in the next cleanup, which runs whenever someone creates or accepts a duel. Automatic Cloudflare backups may last up to 30 more days.</p>
     <p>To delete it sooner, write to the contact at the end of this page with the duel code.</p>
     <h2>Metrics</h2>

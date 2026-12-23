@@ -259,7 +259,7 @@ Pages Functions em `functions/api/duelo/`, uma tabela D1. O servidor guarda, val
 - Limite de 16 KB por envio, tipos e faixas validados, consultas parametrizadas. Um duelo de teste ocupou menos de 1 KB em escolhas de temporada.
 - Escritas repetidas por queda de rede não duplicam nada: o mesmo envio devolve o que já foi gravado.
 - Limpeza dos vencidos a cada criação ou entrada; um duelo vencido nunca é devolvido, mesmo antes de ser apagado.
-- Proteção contra criação em massa **[construtor]**: teto de 200 duelos novos por hora no próprio servidor, sem guardar IP. O limite por IP da zona fica para a publicação.
+- Proteção contra criação em massa **[construtor]**: teto de 200 duelos novos por hora no próprio servidor e de 20 por rede (2026-12-23), sem guardar IP: só uma marca de 4 letras que muda a cada hora.
 
 ### 9.3 Trapaça
 Sem ranking nem prêmio, o risco é baixo. O que fica coberto:

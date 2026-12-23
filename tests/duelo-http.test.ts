@@ -10,9 +10,10 @@ const ana = { name: 'Ana', number: 7 }, rafa = { name: 'Rafa', number: 8 }
 let db: ReturnType<typeof testDb>
 beforeEach(() => { db = testDb() })
 
-async function call<T = DuelView>(path: string, o: { key?: string; body?: unknown; now?: number; method?: string; raw?: string; type?: string | null } = {}): Promise<{ status: number; data: T; error?: string; res: Response }> {
+async function call<T = DuelView>(path: string, o: { key?: string; body?: unknown; now?: number; method?: string; raw?: string; type?: string | null; ip?: string } = {}): Promise<{ status: number; data: T; error?: string; res: Response }> {
   const post = o.body !== undefined || o.raw !== undefined, headers = new Headers()
   if (o.key) headers.set('Authorization', 'Bearer ' + o.key)
+  if (o.ip) headers.set('CF-Connecting-IP', o.ip)
   if (post && o.type !== null) headers.set('Content-Type', o.type ?? 'application/json')
   const res = await handle(new Request('https://x.test/api/duelo' + path, { method: o.method ?? (post ? 'POST' : 'GET'), headers, body: post ? o.raw ?? JSON.stringify(o.body) : undefined }), db, o.now ?? T)
   const data = await res.json()
@@ -129,6 +130,46 @@ test('a 201ª criação na mesma hora espera', async () => {
   expect((await call('', { key: A, body: { me: ana }, now: T + 3600e3 })).status).toBe(200)
 })
 
+describe('limite por rede', () => {
+  const H = 3600e3, T0 = Math.floor(T / H) * H                // começo de uma hora cheia
+  const many = async (n: number, ip: string | undefined, from = 0, now = T0) => {
+    const out: (string | undefined)[] = []
+    for (let i = from; i < from + n; i++) out.push((await call('', { key: (1000 + i).toString(16).padStart(64, '0'), body: { me: ana }, ip, now })).error)
+    return out
+  }
+  test('o 21º duelo da mesma rede na mesma hora espera; outra rede e a hora seguinte não', async () => {
+    expect(await many(20, '203.0.113.7')).toEqual(Array(20).fill(undefined))
+    expect(await many(1, '203.0.113.7', 20, T0 + H - 1)).toEqual(['busy'])
+    expect(await many(1, '203.0.113.8', 30)).toEqual([undefined])
+    expect(await many(1, '203.0.113.7', 40, T0 + H)).toEqual([undefined])
+  })
+  test('repetir a criação que já deu certo continua valendo com o limite cheio', async () => {
+    await many(20, '203.0.113.7')
+    expect(await many(1, '203.0.113.7', 3)).toEqual([undefined])
+  })
+  test('IPv6 conta pela rede da casa, não pelo aparelho', async () => {
+    await many(10, '2001:db8:1:2::1'); await many(10, '2001:db8:1:2:aaaa:bbbb:cccc:dddd', 10)
+    expect(await many(1, '2001:0db8:1:2::9', 20)).toEqual(['busy'])
+    expect(await many(1, '2001:db8:1:3::1', 30)).toEqual([undefined])
+  })
+  test('sem endereço, ou na própria máquina, só vale o limite geral', async () => {
+    expect(await many(21, undefined)).not.toContain('busy')
+    expect(await many(21, '127.0.0.1', 50)).not.toContain('busy')
+  })
+  test('o endereço não fica no banco nem na resposta: só quatro letras que mudam a cada hora', async () => {
+    const mark = async (i: number, now: number) => {
+      const { data } = await call('', { key: String(i).repeat(64), body: { me: ana }, ip: '203.0.113.7', now })
+      expect(JSON.stringify(data)).not.toMatch(/203\.0\.113|"net"/)
+      const row = db.raw.prepare('SELECT data FROM duel WHERE code = ?').get(data.code) as { data: string }
+      expect(row.data).not.toContain('203.0.113')
+      return JSON.parse(row.data).net as string
+    }
+    const one = await mark(1, T0), next = await mark(2, T0 + H)
+    expect(one).toMatch(/^[0-9a-f]{4}$/)
+    expect(next).not.toBe(one)
+  })
+})
+
 test('resposta não fica em cache nem abre para outros sites; banco fora do ar vira busy', async () => {
   const { res } = await call('/ABCDEF')
   expect(res.headers.get('Cache-Control')).toBe('no-store')
@@ -157,6 +198,13 @@ describe('revanche', () => {
     const b = await ask(code, B, E)
     expect(b.data).toMatchObject({ code: a.data.code, me: rafa, foe: ana })
     expect(b.data.seed).toBe(a.data.seed)
+  })
+
+  test('aceitar uma revanche já aberta não conta como criar: vale com o limite cheio', async () => {
+    const code = await finished(), a = await ask(code, A, D)
+    const add = db.raw.prepare('INSERT INTO duel VALUES (?, ?, 0, ?, ?, ?)')
+    for (let i = 0; i < 200; i++) add.run('X' + i, 'h' + i, T, T + DIA, '{}')
+    expect((await ask(code, B, E)).data).toMatchObject({ code: a.data.code, me: rafa, foe: ana })
   })
 
   test('os dois pedindo ao mesmo tempo caem no mesmo duelo', async () => {
