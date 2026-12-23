@@ -322,6 +322,7 @@ async function expired() {
   await a.page.getByText(a.T('duel.wait.nobody')).waitFor(); await a.shot('25-ninguem')
   await a.btn('duel.wait.refresh').click()
   await a.page.getByText(a.T('duel.wait.same')).waitFor({ timeout: 4000 }).catch(() => problems.push('conferir a vez não responde nada'))
+  if (process.env.E2E_URL) { await a.train(code); await a.btn('duel.train.exit').click(); await a.page.getByText(a.T('duel.wait.nobody')).waitFor(); return 'espera e treino (sem banco à mão, para aqui)' }
   await a.train(code)                                        // o prazo vence no meio do treino: avisa, não corta
   sql(`UPDATE duel SET data = json_set(data, '$.createdAt', json_extract(data, '$.createdAt') - ${8 * DAY}), expires = expires - ${8 * DAY} WHERE code = '${code}'`)
   await a.page.getByText(a.T('duel.train.news')).first().waitFor(); await a.shot('38-treino-aviso')
