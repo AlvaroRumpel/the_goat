@@ -111,6 +111,16 @@ describe('ícones e prévia do link', () => {
   })
 })
 
+describe('duelo nos guias', () => {
+  it.each([
+    ['index.html', '/guia-modos#duelo', 'guia-modos.html'], ['como-jogar.html', '/guia-modos#duelo', 'guia-modos.html'], ['sobre.html', '/guia-modos#duelo', 'guia-modos.html'],
+    ['en/how-to-play.html', '/en/game-modes#duel', 'en/game-modes.html'], ['en/about.html', '/en/game-modes#duel', 'en/game-modes.html'],
+  ])('%s leva à seção do duelo, que existe', (file, link, target) => {
+    expect(readPage(file)).toContain(`href="${link}"`)
+    expect(readPage(target)).toContain(`<h2 id="${link.split('#')[1]}">`)
+  })
+})
+
 describe('CTA de bloco nas páginas de guia', () => {
   it('guia PT e EN têm CTA de bloco', () => {
     expect(readPage('como-jogar.html')).toContain('class="page-cta"')

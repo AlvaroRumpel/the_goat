@@ -2,6 +2,8 @@
 
 Estado atual da UI, telas, fluxos e sistema visual. Base para redesign. Fonte de verdade: `src/state.ts` (union `Phase`), `src/ui/screens/*`, `src/data/i18n/*.json`, `src/styles/tokens.css` + `base.css`.
 
+> **Aviso (2026-12-23):** vale hoje só a seção 7 (Asfalto). As seções 0 a 6 e 8 são o retrato da interface antiga, de antes dos redesigns, e servem de histórico: telas, fases, componentes e versão do save mudaram, e o duelo (`src/ui/duelo/`) não aparece aqui. Para o estado atual, use o `HANDOFF.md`.
+
 ## 0. Fato-chave da arquitetura
 
 **Não há router.** SPA single-track, state machine via `useReducer`. `App.tsx` lê `state.phase` e monta 1 de 6 arquivos de tela; 3 desses arquivos (`Season.tsx`, `Game.tsx`, `AttrDraft.tsx`) fazem branch interno por `phase` e viram várias views distintas. Total: **13 phases/views**, 6 arquivos.
