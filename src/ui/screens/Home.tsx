@@ -119,6 +119,7 @@ export function Home({ state, dispatch, onDuel }: Props) {
             ['footer.howto', lang === 'pt' ? '/como-jogar' : '/en/how-to-play'],
             ['footer.about', lang === 'pt' ? '/sobre' : '/en/about'],
             ['footer.privacy', lang === 'pt' ? '/privacidade' : '/en/privacy'],
+            ['footer.terms', lang === 'pt' ? '/termos' : '/en/terms'],
           ] as const).map(([key, href]) => <a key={key} href={href} className="mono-label">{t(lang, key)}</a>)}
         </nav>
       </div>

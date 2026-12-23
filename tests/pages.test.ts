@@ -13,6 +13,7 @@ const PT_PAGES: Array<[string, string, string]> = [
   ['como-jogar.html', '/como-jogar', '/en/how-to-play'],
   ['sobre.html', '/sobre', '/en/about'],
   ['privacidade.html', '/privacidade', '/en/privacy'],
+  ['termos.html', '/termos', '/en/terms'],
   ['guia-draft.html', '/guia-draft', '/en/draft-guide'],
   ['guia-atributos.html', '/guia-atributos', '/en/attributes-guide'],
   ['guia-modos.html', '/guia-modos', '/en/game-modes'],
@@ -41,6 +42,7 @@ const EN_PAGES: Array<[string, string, string]> = [
   ['en/how-to-play.html', '/en/how-to-play', '/como-jogar'],
   ['en/about.html', '/en/about', '/sobre'],
   ['en/privacy.html', '/en/privacy', '/privacidade'],
+  ['en/terms.html', '/en/terms', '/termos'],
   ['en/draft-guide.html', '/en/draft-guide', '/guia-draft'],
   ['en/attributes-guide.html', '/en/attributes-guide', '/guia-atributos'],
   ['en/game-modes.html', '/en/game-modes', '/guia-modos'],
@@ -74,7 +76,7 @@ describe('páginas estáticas EN', () => {
 describe('sitemap e robots', () => {
   const ALL_PATHS = ['/', ...PT_PAGES.map(p => p[1]), ...EN_PAGES.map(p => p[1])]
 
-  it('sitemap.xml lista exatamente as 15 URLs canônicas', () => {
+  it('sitemap.xml lista exatamente as 17 URLs canônicas', () => {
     const xml = readPage('public/sitemap.xml')
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1])
     expect(locs.sort()).toEqual(ALL_PATHS.map(p => ORIGIN + p).sort())
@@ -108,6 +110,14 @@ describe('ícones e prévia do link', () => {
     expect(icons.some(i => i.purpose === 'maskable')).toBe(true)
     for (const i of icons) expect(existsSync(resolve('public' + i.src))).toBe(true)
     expect([...readFileSync(resolve('public/favicon.ico')).subarray(0, 6)]).toEqual([0, 0, 1, 0, 2, 0])
+  })
+})
+
+describe('termos de uso', () => {
+  it.each([...PT_PAGES, ...EN_PAGES].map(p => p[0]))('%s leva à privacidade e aos termos', file => {
+    const en = file.startsWith('en/'), html = readPage(file)
+    if (!/priva/.test(file)) expect(html).toContain(`href="${en ? '/en/privacy' : '/privacidade'}"`)
+    if (!/term/.test(file)) expect(html).toContain(`href="${en ? '/en/terms' : '/termos'}"`)
   })
 })
 

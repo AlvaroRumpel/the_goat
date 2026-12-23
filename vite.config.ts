@@ -13,6 +13,7 @@ export default defineConfig({
         'como-jogar.html',
         'sobre.html',
         'privacidade.html',
+        'termos.html',
         'guia-draft.html',
         'guia-atributos.html',
         'guia-modos.html',
@@ -20,6 +21,7 @@ export default defineConfig({
         'en/how-to-play.html',
         'en/about.html',
         'en/privacy.html',
+        'en/terms.html',
         'en/draft-guide.html',
         'en/attributes-guide.html',
         'en/game-modes.html',
@@ -30,7 +32,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    // calibration roda ~15min (travas de distribuição com N=600); fica em projeto próprio
+    // calibration roda ~7min (travas de distribuição com N=600); fica em projeto próprio
     // para `npm test` seguir rápido. Ver HANDOFF "Débitos deferidos".
     projects: [
       {
