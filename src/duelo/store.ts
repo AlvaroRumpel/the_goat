@@ -5,7 +5,7 @@ import type { Attack } from '../engine/duelo/clash'
 import type { SideNo } from '../engine/duelo/rules'
 import type { DuelPlayer, Run } from './run'
 import type { DuelStep } from './step'
-import type { DuelDefense, DuelPrep } from './wire'
+import { sha256, type DuelDefense, type DuelPrep, type DuelView } from './wire'
 
 export interface DuelLocal {
   code: string; key: string; seed: number; side: SideNo; me: DuelPlayer; foe: string | null
@@ -13,6 +13,7 @@ export interface DuelLocal {
   attacks: Attack[]               // rascunho dos cinco
   prep: DuelPrep | null
   invited: boolean; compared: boolean; watched: number   // telas já vistas
+  vs?: DuelView['vs']; next?: DuelView['next']           // é revanche contra `vs`; a revanche deste duelo
   over: boolean                   // venceu sem fim, ou foi apagado do servidor
   pending?: { n: number; defense: DuelDefense }          // defesa jogada e ainda não aceita pelo servidor
   last?: DuelStep                 // última tela vista: é a situação que a Home mostra
@@ -38,6 +39,10 @@ export const loadDuel = (code: string): DuelLocal | null => read(DUEL + code)
 export const listDuels = (): DuelLocal[] => attempt(() =>
   Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!)
     .filter(k => k.startsWith(DUEL)).map(read).filter(d => d !== null).sort((a, b) => b.at - a.at), [])
+/** O outro pediu revanche e ela ainda não está neste aparelho. */
+export const wantsRematch = (d: DuelLocal): boolean => !!d.next && !d.next.mine && !loadDuel(d.next.code)
+/** O servidor pode saber algo que a lista da Home ainda não mostra. */
+export const mayChange = (d: DuelLocal): boolean => !d.over && (d.last === 'wait' || (d.last === 'result' && !d.next))
 /** false = o navegador não guardou. */
 export const saveDuel = (d: DuelLocal): boolean => attempt(() => { localStorage.setItem(DUEL + d.code, JSON.stringify(d)); return true }, false)
 /** O save deste duelo que vale: o da memória ou o que outra aba gravou depois. */
@@ -45,6 +50,8 @@ export const freshest = (l: DuelLocal): DuelLocal => { const d = loadDuel(l.code
 export const dropDuel = (code: string): void => attempt(() => localStorage.removeItem(DUEL + code), undefined)
 
 export const newKey = (): string => [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('')
+/** Chave da revanche: sai da deste duelo, então repetir o pedido, ou pedir de outro aparelho, cai na mesma vaga. */
+export const rematchKey = (key: string): Promise<string> => sha256(key + ':revanche')
 /** Chave guardada ANTES do envio: se a resposta se perder, repetir usa a mesma e cai na mesma vaga. */
 export function pendingKey(slot: string): string {
   const old = attempt(() => localStorage.getItem(PENDING + slot), null)

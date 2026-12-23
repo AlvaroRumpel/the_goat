@@ -10,6 +10,9 @@ export function parseLink(hash: string): DuelLink | null {
   const code = raw.toUpperCase()
   return CODE_RE.test(code) && rest.length === 0 && (key === undefined || KEY_RE.test(key)) ? { code, key: key ?? null } : null
 }
+/** O que a pessoa digita ou cola no campo de código: o código com espaço ou traço, ou a mensagem com o link. */
+export const typedLink = (text: string): DuelLink | null =>
+  parseLink(/#duelo=\w+(\.\w+)?/.exec(text)?.[0] ?? '#duelo=' + text.replace(/[\s-]/g, ''))
 export const inviteUrl = (code: string): string => `${location.origin}/#duelo=${code}`
 export const personalUrl = (code: string, key: string): string => `${inviteUrl(code)}.${key}`
 

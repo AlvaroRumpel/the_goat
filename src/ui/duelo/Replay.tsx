@@ -13,11 +13,24 @@ export function Replay({ l, v, lang, save, onExit }: DuelScreen & { onExit(): vo
   const play = useMemo(() => playOf(attack, mine.summary.attrs, v.foe!.prep!.summary.attrs, v.seed, v.me.side, n, d), [attack, mine, v, n, d])
   const next = t(lang, n === POSSESSIONS - 1 ? (v.me.defs.length < POSSESSIONS ? 'duel.watch.turn' : 'duel.defend.last') : 'duel.attack.next')
   const go = () => save({ watched: n + 1 })
+  const [on, setOn] = useState(n > 0)                         // a página de largada: aqui não se joga, só se assiste
+  if (!on) return (
+    <Placar lang={lang} us={board.us} them={board.them} foe={foe} clock={t(lang, 'duel.watch.label')}>
+      <div className="mg du-page">
+        <h2 className="mg-title">{t(lang, 'duel.title.watch')}</h2>
+        <p className="du-big">{t(lang, 'duel.watch.intro', { foe })}</p>
+        <p>{t(lang, 'duel.watch.who', { foe })}</p>
+        <p className="du-note">{t(lang, v.me.defs.length < POSSESSIONS ? 'duel.watch.then' : 'duel.watch.end', { foe })}</p>
+        <Options l={l} lang={lang} className="mg-skip" onExit={onExit} />
+        <button type="button" className="mg-btn mg-btn--red mg-ready__go" onClick={() => setOn(true)}>{t(lang, 'duel.watch.go')}</button>
+      </div>
+    </Placar>
+  )
   return (
-    <Placar lang={lang} us={board.us} them={board.them} foe={foe} clock={t(lang, 'duel.attack.clock', { n: n + 1 })}>
+    <Placar lang={lang} us={board.us} them={board.them} foe={foe} clock={t(lang, 'duel.watch.clock', { n: n + 1 })}>
       <div className="mg" key={n}>
         <div className="mg-head"><h2 className="mg-title">{t(lang, 'duel.title.foeDefends')}</h2>
-          <p className="mg-head__hint">{d.bot ? t(lang, 'duel.watch.bot', { foe }) + ' ' : ''}{describe(lang, attack)}</p></div>
+          <p className="mg-head__hint">{t(lang, d.bot ? 'duel.watch.bot' : 'duel.watch.hint', { foe })} {describe(lang, attack)}.</p></div>
         {play ? <Filme lang={lang} play={play} attack={attack} foe={foe} nums={[v.me.number, v.foe!.number]} next={next} onNext={go} />
           // posse de outra versão do jogo: o resultado gravado vale, sem animação
           : <div className="du-page du-told">
@@ -41,7 +54,7 @@ function Filme({ lang, play, attack, foe, nums, next, onNext }: { lang: Lang; pl
   }, [play])
   const s = play.frames[i]
   return (
-    <Quadra lang={lang} s={s} mine num={nums[0]} rivalNum={nums[1]}>
+    <Quadra lang={lang} s={s} mine num={nums[0]} rivalNum={nums[1]} foe={foe}>
       {s.end && <Desfecho lang={lang} end={s.end} three={attack.finish === 'shoot'} mine foe={foe} next={next} onNext={onNext} />}
     </Quadra>
   )

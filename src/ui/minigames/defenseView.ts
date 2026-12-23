@@ -18,3 +18,13 @@ export function duelView(s: Pick<DuelState, 'attX' | 'defX' | 'attDist'>): { him
     you: { x: VW / 2 + s.defX * PX, y: 392, k: 0.52 },
   }
 }
+
+/** A mesma posse vista por trás de quem ATACA (`him`): no replay do duelo você também é o da frente.
+ *  O x não espelha: esquerda na montagem continua esquerda aqui. */
+export function attackView(s: Pick<DuelState, 'attX' | 'defX' | 'attDist'>): { him: Spot; you: Spot } {
+  const v = duelView(s), near = clamp01((7.5 - s.attDist) / 3.5), past = clamp01((4 - s.attDist) / 2.8)
+  return {
+    him: { x: v.him.x, y: 392 - 108 * past, k: 0.52 - 0.14 * past },
+    you: { x: v.you.x, y: 272 + 44 * near, k: 0.36 + 0.1 * near },
+  }
+}

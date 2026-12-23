@@ -32,5 +32,7 @@ export const duelApi = {
   prep: (code: string, key: string, prep: DuelPrep) => call<DuelView>(`/${code}/preparo`, key, prep),
   ask: (code: string, key: string, n: number, nonce: string) => call<{ attack: Attack; view: DuelView }>(`/${code}/ataque`, key, { n, nonce }),
   defend: (code: string, key: string, n: number, defense: DuelDefense) => call<DuelView>(`/${code}/defesa`, key, { n, defense }),
+  /** `next` é a chave deste lado no duelo novo. */
+  rematch: (code: string, key: string, next: string) => call<DuelView>(`/${code}/revanche`, key, { key: next }),
   bot: (code: string, key: string, rest: DuelDefense[]) => call<DuelView>(`/${code}/computador`, key, { rest }),
 }

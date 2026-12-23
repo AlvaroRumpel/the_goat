@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { duelView, VH, VW } from '../../src/ui/minigames/defenseView'
+import { describe, expect, test } from 'vitest'
+import { attackView, duelView, VH, VW } from '../../src/ui/minigames/defenseView'
 
 const at = (attX: number, defX: number, attDist = 7.5) => duelView({ attX, defX, attDist })
 
@@ -33,4 +33,18 @@ test('nos cantos da quadra o corpo ainda está na cena', () => {
     expect(p.x).toBeLessThan(VW - 40)
     expect(p.y).toBeLessThanOrEqual(VH)
   }
+})
+
+describe('attackView: o replay visto por trás de quem ataca', () => {
+  test('você na frente e o marcador ao fundo, com os mesmos x da defesa', () => {
+    const s = { attX: 1, defX: -0.5, attDist: 5 }, a = attackView(s), d = duelView(s)
+    expect(a.him.y).toBeGreaterThan(a.you.y)
+    expect(a.him.k).toBeGreaterThan(a.you.k)
+    expect([a.him.x, a.you.x]).toEqual([d.him.x, d.you.x])
+  })
+  test('quando passa do marcador, você fica à frente dele, mais longe da câmera', () => {
+    const { him, you } = attackView({ attX: 0, defX: 0, attDist: 1.2 })
+    expect(him.y).toBeLessThan(you.y)
+    expect(him.k).toBeLessThan(you.k)
+  })
 })

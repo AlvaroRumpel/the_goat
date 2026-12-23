@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { gameReducer, initialState, loadState } from '../src/state'
 import { duelApi } from '../src/duelo/api'
-import { inviteUrl, parseLink, personalUrl, takeLink } from '../src/duelo/link'
+import { inviteUrl, parseLink, personalUrl, takeLink, typedLink } from '../src/duelo/link'
 import { boardOf, botRest, duelStep, localOf, playOf, resultOf, syncLocal, targetOf, type DuelStep } from '../src/duelo/step'
 import { checkWaiting } from '../src/duelo/check'
-import { canStore, clearPending, dropDuel, duelLang, freshest, keepKey, listDuels, loadDuel, newKey, pendingKey, saveDuel, setDuelLang, type DuelLocal } from '../src/duelo/store'
+import { canStore, clearPending, dropDuel, duelLang, freshest, keepKey, listDuels, loadDuel, newKey, pendingKey, rematchKey, saveDuel, setDuelLang, wantsRematch, type DuelLocal } from '../src/duelo/store'
 import { startRun } from '../src/duelo/run'
 import { KEY_RE, parseDefense, type DuelView } from '../src/duelo/wire'
 import { points } from '../src/engine/duelo/clash'
@@ -31,7 +31,7 @@ const defs = (side: 0 | 1, n: number) => Array.from({ length: n }, (_, i) => def
 const view = (o: { mine?: number; his?: number; ready?: boolean; foe?: boolean; prep?: boolean } = {}): DuelView => {
   const { mine = 0, his = 0, ready = true, foe = true, prep = true } = o, { attacks, ...open } = prepOf(1)
   return {
-    code: 'ABC234', seed: SEED, now: 1, expires: 2, done: mine === 5 && his === 5, botAt: null,
+    code: 'ABC234', seed: SEED, now: 1, expires: 2, done: mine === 5 && his === 5, botAt: null, vs: null, next: null,
     me: { name: 'Ana', number: 7, side: 0, prep: prep ? prepOf(0) : null, defs: defs(0, mine), redos: [] },
     foe: foe ? { name: 'Rafa', number: 8, side: 1, ready, defended: his, redos: [], prep: ready ? open : null, attacks: ready ? attacks.slice(0, mine) : [], defs: his === 5 ? defs(1, 5) : null } : null,
   }
@@ -55,6 +55,39 @@ describe('link', () => {
     vi.stubGlobal('window', { __duelo: '#duelo=XYZ789' })
     expect(takeLink()).toMatchObject({ code: 'XYZ789' })
     expect(takeLink()).toBeNull()
+  })
+})
+
+test('código digitado: com espaço, traço, minúsculas ou o link inteiro colado', () => {
+  for (const x of ['abc234', ' ABC 234 ', 'abc-234', 'Vem! https://x.test/#duelo=ABC234.']) expect(typedLink(x)).toEqual({ code: 'ABC234', key: null })
+  expect(typedLink(`https://x.test/#duelo=ABC234.${K}`)).toEqual({ code: 'ABC234', key: K })
+  for (const x of ['', 'abc', 'ABC2340', 'ABCO10']) expect(typedLink(x)).toBeNull()
+})
+
+describe('revanche', () => {
+  test('a chave da revanche sai da chave do duelo: repetir, ou abrir em outro aparelho, dá a mesma vaga', async () => {
+    const k = await rematchKey(K)
+    expect(k).toMatch(KEY_RE)
+    expect(k).not.toBe(K)
+    expect(await rematchKey(K)).toBe(k)
+  })
+  test('o pedido do outro aparece até eu ter a revanche no aparelho', () => {
+    const l = syncLocal(local(), { ...view({ mine: 5, his: 5 }), next: { code: 'XYZ234', mine: false } }, 'pt')
+    expect(wantsRematch(l)).toBe(true)
+    expect(wantsRematch({ ...l, next: { code: 'XYZ234', mine: true } })).toBe(false)
+    saveDuel(local({ code: 'XYZ234' }))
+    expect(wantsRematch(l)).toBe(false)
+  })
+  test('a Home descobre o pedido num duelo terminado', async () => {
+    saveDuel(local({ run: null, prep: prepOf(0), compared: true, watched: 5, last: 'result' }))
+    const read = vi.spyOn(duelApi, 'read').mockResolvedValue({ ok: true, data: { ...view({ mine: 5, his: 5 }), next: { code: 'XYZ234', mine: false } } })
+    await checkWaiting()
+    expect(loadDuel('ABC234')).toMatchObject({ last: 'result', next: { code: 'XYZ234', mine: false } })
+    read.mockResolvedValue({ ok: false, error: 'missing' })
+    saveDuel(local({ last: 'result' }))
+    await checkWaiting()
+    expect(loadDuel('ABC234')).toMatchObject({ last: 'result', over: false })          // terminou: não vira prazo vencido
+    read.mockRestore()
   })
 })
 

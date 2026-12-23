@@ -1,19 +1,19 @@
-// A quadra do embate, com a câmera da Muralha: atrás de quem defende. Laranja é sempre você,
-// atacando ou defendendo; azul é sempre o outro.
+// A quadra do embate. Laranja é sempre você, azul é sempre o outro, e a câmera fica sempre atrás de você:
+// defendendo, é a da Muralha; no replay, atrás de quem ataca. Só a montagem mostra você de frente, como o outro vai ver.
 import { useEffect, useMemo, useRef, useState, type JSX, type ReactNode, type Ref } from 'react'
 import { t, type Lang } from '../../i18n'
 import { Dust, type DustHandle } from '../components/Dust'
 import { Man } from '../figure/Figure'
 import { ballSvg, POSES, type FigureSpec, type Pose } from '../figure/rig'
-import { duelView, VH, VW } from '../minigames/defenseView'
+import { attackView, duelView, VH, VW } from '../minigames/defenseView'
 import { Ball, fracIn, Hoop } from '../minigames/shotScene'
 import { DT, F, type End, type State } from '../../engine/duelo/clash'
 import { moveName } from './parts'
 
 const BALL = { __html: ballSvg(27) }
 
-export function Quadra({ lang, s, mine, num, rivalNum, trail, faint = false, stageRef, children }: {
-  lang: Lang; s: State; mine: boolean; num: number; rivalNum: number; trail?: State[]; faint?: boolean; stageRef?: Ref<HTMLDivElement>; children?: ReactNode
+export function Quadra({ lang, s, mine, num, rivalNum, trail, faint = false, foe, stageRef, children }: {
+  lang: Lang; s: State; mine: boolean; num: number; rivalNum: number; trail?: State[]; faint?: boolean; foe?: string; stageRef?: Ref<HTMLDivElement>; children?: ReactNode
 }): JSX.Element {
   const svg = useRef<SVGSVGElement>(null), box = useRef<HTMLDivElement | null>(null), dust = useRef<DustHandle>(null)
   const m = s.move, p = m ? Math.min(1, (s.n * DT - m.at + DT) / m.dur) : 0, tm = m ? s.n * DT - m.at : 0
@@ -24,14 +24,15 @@ export function Quadra({ lang, s, mine, num, rivalNum, trail, faint = false, sta
 
   const up = m?.kind === 'shoot' || (m?.kind === 'pumpFake' && (tm < F.fake || tm > F.fakeJump - 0.1))
   const driving = m?.kind === 'driveL' || m?.kind === 'driveR'
+  const behind = mine && !faint                             // replay do meu ataque
   const attPose: Pose = up ? 'three' : driving && s.end ? 'finishing' : 'handles'
   const turned = m?.kind === 'spin' && p > 0.2 && p < 0.7
   const bit = s.why === 'bit' && s.stun > 0
   const defPose: Pose = s.end?.kind === 'block' || bit ? 'defense' : s.armed > 0 ? 'contest' : 'guard'
-  const attSpec = useMemo<FigureSpec>(() => ({ pose: attPose, era: mine ? '2020s' : '2010s', side: mine ? 'you' : 'rival', num: mine ? num : rivalNum, hair: mine ? 0 : 2, flip, back: turned, sleeve: mine, wrist: mine }), [attPose, mine, num, rivalNum, flip, turned])
-  const defSpec = useMemo<FigureSpec>(() => ({ pose: defPose, era: mine ? '2010s' : '2020s', side: mine ? 'rival' : 'you', num: mine ? rivalNum : num, back: true, wrist: true }), [defPose, mine, num, rivalNum])
+  const attSpec = useMemo<FigureSpec>(() => ({ pose: attPose, era: mine ? '2020s' : '2010s', side: mine ? 'you' : 'rival', num: mine ? num : rivalNum, hair: mine ? 0 : 2, flip, back: turned !== behind, sleeve: mine, wrist: mine }), [attPose, mine, num, rivalNum, flip, turned, behind])
+  const defSpec = useMemo<FigureSpec>(() => ({ pose: defPose, era: mine ? '2010s' : '2020s', side: mine ? 'rival' : 'you', num: mine ? rivalNum : num, hair: behind ? 2 : 0, back: !behind, wrist: true }), [defPose, mine, num, rivalNum, behind])
 
-  const { him, you } = duelView(s)
+  const { him, you } = (behind ? attackView : duelView)(s)
   const hy = him.y - s.lift * 46, dy = you.y - (bit || s.end?.kind === 'block' ? 34 : 0)
   const hot = s.exposed > 0 && !s.end
   const [bx, by] = POSES[attPose].ball
@@ -51,7 +52,7 @@ export function Quadra({ lang, s, mine, num, rivalNum, trail, faint = false, sta
 
   const stopped = s.end?.kind === 'steal' || s.end?.kind === 'block'
   useEffect(() => {
-    if (stopped) dust.current?.burst(...fracIn(svg.current, box.current, him.x, him.y - 90), 50)
+    if (stopped) dust.current?.burst(...fracIn(svg.current, box.current, him.x, him.y - 250 * him.k), 50)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stopped])
 
@@ -64,17 +65,18 @@ export function Quadra({ lang, s, mine, num, rivalNum, trail, faint = false, sta
       {cold ? <g className="mg-df__cold"><circle r={27} /><path d="M-27 0H27M0 -27V27" /></g> : <g dangerouslySetInnerHTML={BALL} />}
     </g>
   )
-  const near = Math.abs(s.attX - s.defX) < 0.62
+  const near = Math.abs(s.attX - s.defX) < 0.62, front = him.y > you.y ? him : you, far = front === him ? you : him
   return (
     <div className="mg-df-stage du-stage" ref={el => { box.current = el; if (typeof stageRef === 'function') stageRef(el); else if (stageRef) stageRef.current = el }}>
       <svg ref={svg} className="mg-df-svg" viewBox={`0 60 ${VW} ${VH - 60}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
         <path className="mg-df__floor" d={`M${-4 * VW} 262H${5 * VW}M${-VW * 0.5} 396A${VW * 1.02} 118 0 0 1 ${VW * 1.5} 396`} />
         {line && <path className="du-trail" d={'M' + line} />}
-        <path className={'mg-df__lane' + (near && !mine ? ' mg-df__lane--on' : '')} d={`M${you.x - 46} ${you.y - 8}L${him.x - 34} ${him.y - 4}H${him.x + 34}L${you.x + 46} ${you.y - 8}Z`} />
-        {hot || stopped ? [att, def, ballG] : [att, ballG, def]}
-        {m && !s.end && <text className={'mg-df__move' + (mine ? ' du-mine' : '')} x={Math.min(VW - 62, Math.max(62, him.x))} y={him.y - 400 * him.k - 10}>{/* finta e arremesso começam iguais: para quem defende, o nome só sai depois */}
+        <path className={'mg-df__lane' + (near && !mine ? ' mg-df__lane--on' : '')} d={`M${front.x - 46} ${front.y - 8}L${far.x - 34} ${far.y - 4}H${far.x + 34}L${front.x + 46} ${front.y - 8}Z`} />
+        {behind ? (front === him ? [def, att, ballG] : [att, ballG, def]) : hot || stopped ? [att, def, ballG] : [att, ballG, def]}
+        {m && !s.end && <text className={'mg-df__move' + (mine ? ' du-mine' : '')} x={behind ? VW / 2 : Math.min(VW - 62, Math.max(62, him.x))} y={behind ? 66 : him.y - 400 * him.k - 10}>{/* finta e arremesso começam iguais: para quem defende, o nome só sai depois */}
           {!mine && (m.kind === 'shoot' || m.kind === 'pumpFake') ? t(lang, 'duel.move.up') : moveName(lang, m.kind)}</text>}
-        {s.why && s.stun > 0 && !s.end && <text className={'du-why' + (mine ? ' du-mine' : '')} x={Math.min(VW - 70, Math.max(70, you.x))} y={you.y - 10}>{t(lang, 'duel.why.' + s.why)}</text>}
+        {s.why && s.stun > 0 && !s.end && <text className={'du-why' + (mine ? ' du-mine' : '')} x={Math.min(VW - 70, Math.max(70, you.x))} y={behind ? you.y - 400 * you.k - 32 : you.y - 10}>{t(lang, 'duel.why.' + s.why)}</text>}
+        {behind && foe && !s.end && <text className="mg-df__move" x={Math.min(VW - 62, Math.max(62, you.x))} y={you.y - 400 * you.k - 10}>{foe}</text>}
       </svg>
       <Dust ref={dust} />
       {children}

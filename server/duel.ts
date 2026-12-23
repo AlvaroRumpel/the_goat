@@ -16,6 +16,8 @@ export interface Seat extends DuelPlayer {
 export interface Duel {
   code: string; seed: number; createdAt: number; joinedAt: number | null; readyAt: number | null; doneAt: number | null
   a: Seat; b: Seat | null
+  rematch?: { of: string; vs: string }                 // é a revanche do duelo `of`, contra `vs`
+  next?: { code: string; by: 'a' | 'b' }               // a revanche deste duelo
 }
 export type Out = Duel | DuelError
 
@@ -26,10 +28,10 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export const expiresAt = (d: Duel): number =>
   d.doneAt !== null ? d.doneAt + KEEP : d.readyAt !== null ? d.readyAt + PLAY : d.joinedAt !== null ? d.joinedAt + PREP : d.createdAt + INVITE
 
-export function newDuel(o: { code: string; seed: number; hash: string; me: DuelPlayer; now: number; reuse?: { seed: number; prep: DuelPrep } }): Duel {
+export function newDuel(o: { code: string; seed: number; hash: string; me: DuelPlayer; now: number; reuse?: { seed: number; prep: DuelPrep }; rematch?: Duel['rematch'] }): Duel {
   return {
     code: o.code, seed: o.reuse?.seed ?? o.seed, createdAt: o.now, joinedAt: null, readyAt: null, doneAt: null,
-    a: seat(o.hash, o.reuse?.prep.side ?? 0, o.me, o.reuse?.prep), b: null,
+    a: seat(o.hash, o.reuse?.prep.side ?? 0, o.me, o.reuse?.prep), b: null, ...(o.rematch && { rematch: o.rematch }),
   }
 }
 
@@ -92,6 +94,15 @@ export function closeWithBot(d: Duel, hash: string, rest: DuelDefense[], now: nu
   return finish({ ...d, [fk]: { ...foe, defs: [...foe.defs, ...rest.map(x => ({ ...x, bot: true as const }))] } }, now)
 }
 
+/** Uma revanche por duelo: o primeiro que pede escolhe o código, o outro entra nela. */
+export function askRematch(d: Duel, hash: string, code: string, now: number): Out {
+  const by = who(d, hash)
+  if (!by) return 'denied'
+  if (now >= expiresAt(d)) return 'expired'
+  if (d.doneAt === null) return 'early'
+  return d.next ? d : { ...d, next: { code, by } }
+}
+
 const redos = (s: Seat): number[] => s.asks.flatMap((a, i) => (a.n > 1 ? [i] : []))
 
 /** Só o que este lado já pode ver: os ataques do outro saem um a um, depois de defendidos. */
@@ -110,6 +121,8 @@ export function viewOf(d: Duel, hash: string, now: number): DuelView | 'denied' 
       defs: foe.defs.length === POSSESSIONS ? foe.defs : null,
     },
     botAt: d.doneAt === null && me.defendedAt !== null ? me.defendedAt + BOT : null,
+    vs: d.rematch?.vs ?? null,
+    next: d.next ? { code: d.next.code, mine: d.next.by === k } : null,
   }
 }
 

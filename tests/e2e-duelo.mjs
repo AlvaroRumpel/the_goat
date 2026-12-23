@@ -2,7 +2,8 @@
 //   npm run dev:duelo   (em outro terminal) ; PW_CHANNEL=msedge node tests/e2e-duelo.mjs
 // Quatro cenas em paralelo: um duelo completo, um que termina com o computador, um convite que vence e as idas e voltas.
 import { chromium } from 'playwright'
-import { execSync } from 'node:child_process'
+import { exec } from 'node:child_process'
+import { promisify } from 'node:util'
 import { mkdirSync, readFileSync } from 'node:fs'
 
 const URL_BASE = process.env.E2E_URL ?? 'http://localhost:8788', OUT = '.superpowers/shots'
@@ -11,15 +12,21 @@ const dict = Object.fromEntries(['pt', 'en'].map(l => [l, JSON.parse(readFileSyn
 const problems = [], DAY = 864e5, actors = []
 const check = (ok, what) => { if (!ok) problems.push(what) }
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || undefined })
-const sql = q => execSync(`npx wrangler d1 execute DB --local --command "${q}"`, { stdio: 'pipe', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } })
+// sem travar o Node: os pedidos das outras cenas passam por ele
+const sql = q => promisify(exec)(`npx wrangler d1 execute DB --local --command "${q}"`, { env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } })
 
 async function actor(who, size, lang, num) {
   const [width, height] = size.split('x').map(Number)
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 900, locale: lang === 'pt' ? 'pt-BR' : 'en-US', permissions: ['clipboard-read', 'clipboard-write'] })
   await ctx.route(/googlesyndication|doubleclick|posthog|cloudflareinsights/, r => r.abort())
-  await ctx.addInitScript(() => { delete Navigator.prototype.share })     // o compartilhar do Windows abre fora da página
+  await ctx.addInitScript(() => {
+    delete Navigator.prototype.share                         // o compartilhar do Windows abre fora da página
+    let text = ''                                            // a área de transferência é uma só para as quatro cenas
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { text = t }, readText: async () => text } })
+  })
   const page = await ctx.newPage()
   page.setDefaultTimeout(20000)
+  page.on('requestfailed', r => r.url().includes('/api/') && console.log(`rede: ${who} ${r.method()} ${new URL(r.url()).pathname} ${r.failure()?.errorText}`))
   page.on('pageerror', e => problems.push(`${who}: ${e.message}`))
   page.on('console', m => m.type() === 'error' && !/adsbygoogle|googlesyndication|ERR_|status of 4/.test(m.text()) && problems.push(`${who}: ${m.text().slice(0, 200)}`))
   const T = (k, vars = {}) => Object.entries(vars).reduce((s, [a, b]) => s.replaceAll(`{${a}}`, b), dict[lang][k])
@@ -136,14 +143,17 @@ async function actor(who, size, lang, num) {
       const ready = page.locator('.mg-ready__go:enabled'), next = page.locator('.du-next:enabled')
       const watching = await page.getByRole('heading', { name: T('duel.title.foeDefends') }).count()
       if (await btn('duel.compare.go').count()) { await once('15-comparacao', 700); await btn('duel.compare.go').click() }
+      else if (await btn('duel.watch.go').count()) { await once('18-assista', 300); await btn('duel.watch.go').click() }
       else if (watching) {
+        await once('18-replay-meio', 1000)
         await next.waitFor(); await once('18-replay')
         check(await page.locator('.du-stage').count() === 1, `${who}: replay não animou`)
         await next.click()
       } else if (await ready.count()) { await once('16-largada'); check(await btn('duel.options').count() === 1, `${who}: largada da defesa sem Opções`); if (done >= stopAt) return; await ready.click(); await page.waitForSelector('.mg-df-pad'); await bot() }
       else if (await page.locator('.mg-df-pad').count()) {
         if (done >= stopAt) { await page.evaluate(() => clearInterval(window.bot)); await reload(); return }
-        await page.waitForTimeout(1300); await once('17-defesa')
+        if (await page.locator('.du-count').count()) await once('17-contagem')
+        await page.waitForFunction(() => !document.querySelector('.du-count')); await page.waitForTimeout(1300); await once('17-defesa')
         if (done === 1 && !redone) { redone = true; await reload(); continue }
         await next.waitFor(); await once('17-desfecho'); await next.click(); done++
         await page.waitForTimeout(250)
@@ -166,7 +176,13 @@ async function returning() {
   check(await resend.count() === 1, 'Opções sem o convite enquanto ninguém entrou')
   await a.shot('28-opcoes-convite'); await a.page.locator('.du-options .topbar__link').click()
 
-  await b.page.goto(`${URL_BASE}/#duelo=${code}`, { waitUntil: 'domcontentloaded' }); await b.page.waitForSelector('#setup-name')
+  // só com o código, digitado
+  await b.page.goto(`${URL_BASE}/?lang=en`, { waitUntil: 'domcontentloaded' }); await b.btn('duel.home').click()
+  const typed = b.page.locator('.du-typed input'), enter = b.page.locator('.du-typed button')
+  await typed.fill('abc'); await enter.click(); await b.page.getByText(b.T('duel.typed.bad')).waitFor()
+  await typed.fill('ZZZZZZ'); await enter.click(); await b.page.getByText(b.T('duel.error.missing')).waitFor(); await b.shot('34-codigo-errado')
+  await typed.fill(`${code.slice(0, 3).toLowerCase()} ${code.slice(3)}`); await enter.click()
+  await b.btn('duel.join.go').waitFor()
   check(await b.page.getByText(b.T('duel.join.you')).count() === 1, 'a entrada não avisa quem criou o duelo')
   await b.identity('Hugo'); await b.shot('29-entrar'); await b.btn('duel.join.go').click(); await b.page.waitForSelector('.draft')
   await b.btn('duel.options').click()
@@ -233,7 +249,7 @@ async function complete() {
   await a.page.locator('.du-options').getByText(a.T('duel.copied')).waitFor()
   const link = await a.page.evaluate(() => navigator.clipboard.readText())
   const d = await actor('Outro', '390x664', 'pt', 23)
-  await d.page.goto(link, { waitUntil: 'domcontentloaded' }); await d.page.getByText(d.T('duel.title.foeDefends')).first().waitFor()
+  await d.page.goto(link, { waitUntil: 'domcontentloaded' }); await d.page.getByText(d.T('duel.title.watch')).first().waitFor()
   check(!(await d.page.evaluate(() => location.href)).includes('duelo='), 'a chave ficou no endereço')
   await d.ctx.close()
   await a.page.locator('.du-options').getByRole('button', { name: a.T('duel.exit') }).click()
@@ -242,8 +258,20 @@ async function complete() {
   check(await a.page.evaluate(() => localStorage.getItem('thegoat:v7')) === solo, 'a carreira solo mudou')
   check(await a.btn('home.continue').count() === 1, 'a carreira solo sumiu da tela inicial')
   await a.page.locator('.home__duelrow').click(); await a.page.waitForSelector('.du-final')
-  await a.btn('duel.rematch').click(); await a.page.waitForSelector('.du-code')
-  check((await a.page.locator('.du-code').innerText()).trim() !== code, 'revanche no mesmo código')
+  // revanche: quem pede espera; o outro vê o pedido na Home e no resultado, e aceita no mesmo duelo
+  const at = p => p.page.evaluate(() => sessionStorage.getItem('thegoat:duelo-open'))
+  await a.btn('duel.rematch').click(); await a.page.getByText(a.T('duel.rematch.sent', { foe: 'Bartholomew' })).waitFor(); await a.shot('31-revanche-pedida')
+  await b.btn('duel.options').click(); await b.page.locator('.du-options').getByRole('button', { name: b.T('duel.exit') }).click()
+  await b.page.locator('.home__duelrow', { hasText: b.T('duel.status.rematch') }).click()
+  await b.btn('duel.rematch.accept').waitFor(); await b.shot('32-revanche-aceitar'); await b.btn('duel.rematch.accept').click()
+  await b.page.waitForSelector('.draft')
+  await a.page.getByText(a.T('duel.rematch.on', { foe: 'Bartholomew' })).waitFor(); await a.shot('33-revanche-aceita')
+  await a.btn('duel.invite.play').click(); await a.page.waitForSelector('.draft')
+  check(await at(a) === await at(b) && await at(a) !== code, `revanche em duelos diferentes: ${await at(a)} e ${await at(b)}`)
+  await b.btn('duel.options').click(); await b.page.locator('.du-options').getByRole('button', { name: b.T('duel.exit') }).click()
+  await b.page.locator('.home__duelrow', { hasText: b.T('duel.status.done') }).click()
+  await b.btn('duel.rematch.open').click(); await b.page.waitForSelector('.draft')
+  check(await at(a) === await at(b), 'voltar para a revanche abriu outro duelo')
   return `completo ${sa.join(' x ')}`
 }
 
@@ -253,8 +281,8 @@ async function computer() {
   await b.join(code)
   await Promise.all([a.prepare(), b.prepare()])
   await Promise.all([a.play({ until: `text=${a.T('duel.wait.defending', { foe: 'Dani' })}` }), b.play({ stopAt: 2 })])
-  sql(`UPDATE duel SET data = json_set(data, '$.a.defendedAt', json_extract(data, '$.a.defendedAt') - ${3 * DAY}) WHERE code = '${code}'`)
-  await a.btn('duel.wait.refresh').click()
+  await sql(`UPDATE duel SET data = json_set(data, '$.a.defendedAt', json_extract(data, '$.a.defendedAt') - ${3 * DAY}) WHERE code = '${code}'`)
+  await a.btn('duel.wait.refresh').click({ timeout: 2000 }).catch(() => {})
   await a.btn('duel.wait.bot').waitFor(); await a.shot('23-computador'); await a.btn('duel.wait.bot').click()
   await a.play(); await a.page.waitForTimeout(700); await a.shot('24-resultado')
   await b.reload(); await b.play(); await b.page.waitForTimeout(700); await b.shot('24-resultado')
@@ -271,8 +299,8 @@ async function expired() {
   await a.page.getByText(a.T('duel.wait.nobody')).waitFor(); await a.shot('25-ninguem')
   await a.btn('duel.wait.refresh').click()
   await a.page.getByText(a.T('duel.wait.same')).waitFor({ timeout: 4000 }).catch(() => problems.push('conferir a vez não responde nada'))
-  sql(`UPDATE duel SET data = json_set(data, '$.createdAt', json_extract(data, '$.createdAt') - ${8 * DAY}), expires = expires - ${8 * DAY} WHERE code = '${code}'`)
-  await a.btn('duel.wait.refresh').click()
+  await sql(`UPDATE duel SET data = json_set(data, '$.createdAt', json_extract(data, '$.createdAt') - ${8 * DAY}), expires = expires - ${8 * DAY} WHERE code = '${code}'`)
+  await a.btn('duel.wait.refresh').click({ timeout: 2000 }).catch(() => {})      // a tela confere sozinha e pode chegar antes
   await a.btn('duel.over.remake').waitFor(); await a.shot('26-vencido'); await a.btn('duel.over.remake').click()
   await a.page.waitForSelector('.du-code'); await a.btn('duel.invite.wait').click()
   await a.page.getByText(a.T('duel.wait.nobody')).waitFor()

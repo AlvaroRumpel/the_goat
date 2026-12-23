@@ -57,14 +57,14 @@ export function Espera({ l, v, lang, apply, refresh, bar }: DuelScreen & { bar: 
     <div className="screen">
       {bar}
       <Frente mine={l.me.number} theirs={v.foe?.number ?? null}><b>x</b></Frente>
-      <h1 className="headline du-lead">{!foe ? t(lang, 'duel.wait.nobody') : !v.foe!.ready ? t(lang, 'duel.wait.building', { foe }) : t(lang, 'duel.wait.defending', { foe })}</h1>
+      <h1 className="headline du-lead">{!foe ? (l.vs ? t(lang, 'duel.wait.rematch', { foe: short(l.vs) }) : t(lang, 'duel.wait.nobody')) : !v.foe!.ready ? t(lang, 'duel.wait.building', { foe }) : t(lang, 'duel.wait.defending', { foe })}</h1>
       <p>{!foe ? t(lang, 'duel.wait.nobody.desc') : !v.foe!.ready ? t(lang, 'duel.wait.building.desc') : t(lang, 'duel.wait.defending.desc', { foe, n: v.foe!.defended })}</p>
       <p className="hint du-gap">{t(lang, 'duel.wait.until', { day: day(lang, v.expires) })}{v.botAt !== null && !late && ' ' + t(lang, 'duel.wait.botAt', { day: day(lang, v.botAt), foe: foe! })}</p>
       {said && <p role="status" className="evline">{t(lang, said)}</p>}
       {send.note}
       <div className="dock">
         {late && <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void close()}>{t(lang, busy ? 'duel.sending' : 'duel.wait.bot')}</button>}
-        <button type="button" className={late ? 'btn btn--outline' : 'btn btn--primary'} onClick={() => void nudge()}>{t(lang, foe ? 'duel.wait.nudge.go' : 'duel.invite.send')}</button>
+        <button type="button" className={late ? 'btn btn--outline' : 'btn btn--primary'} onClick={() => void nudge()}>{t(lang, foe || l.vs ? 'duel.wait.nudge.go' : 'duel.invite.send')}</button>
         <button type="button" className="btn btn--outline" disabled={busy} onClick={() => void look()}>{t(lang, 'duel.wait.refresh')}</button>
       </div>
     </div>

@@ -78,7 +78,7 @@ export const localOf = (v: DuelView, key: string, lang: Lang): DuelLocal => sync
 export function syncLocal(l: DuelLocal, v: DuelView, lang: Lang): DuelLocal {
   const prep = v.me.prep ?? l.prep
   return {
-    ...l, foe: v.foe?.name ?? null, over: false, prep,
+    ...l, foe: v.foe?.name ?? null, vs: v.vs, next: v.next, over: false, prep,
     pending: l.pending && l.pending.n >= v.me.defs.length ? l.pending : undefined,
     ...(v.me.prep ? { run: null, attacks: [] } : { run: l.run ?? (prep ? null : startRun(l.seed, l.me, lang)) }),
   }

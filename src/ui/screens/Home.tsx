@@ -7,7 +7,7 @@ import { MotionToggle } from '../components/MotionToggle'
 import { Figure } from '../figure/Figure'
 import type { FigureSpec } from '../figure/rig'
 import { shortName } from '../format'
-import { listDuels } from '../../duelo/store'
+import { listDuels, mayChange, wantsRematch } from '../../duelo/store'
 import type { DuelOpen } from '../duelo/DuelApp'
 
 interface Props {
@@ -25,7 +25,7 @@ export function Home({ state, dispatch, onDuel }: Props) {
   // não há aviso no celular: é aqui que a pessoa descobre que chegou a vez dela
   useEffect(() => {
     const look = () => {
-      if (document.hidden || !listDuels().some(d => d.last === 'wait' && !d.over)) return
+      if (document.hidden || !listDuels().some(mayChange)) return
       void import('../../duelo/check').then(m => m.checkWaiting()).then(() => setDuels(listDuels().slice(0, 5)), () => {})
     }
     look()
@@ -77,8 +77,8 @@ export function Home({ state, dispatch, onDuel }: Props) {
             <h2>{t(lang, 'duel.home.list')}</h2>
             {duels.map(d => (
               <button key={d.code} type="button" className="row home__duelrow" onClick={() => onDuel({ code: d.code, key: null })}>
-                <span>{d.foe ?? t(lang, 'duel.home.nobody', { code: d.code })}</span>
-                <b>{t(lang, 'duel.status.' + (d.over ? 'over' : d.last === 'result' ? 'done' : d.last === 'wait' ? 'wait' : 'yours'))}</b>
+                <span>{d.foe ?? d.vs ?? t(lang, 'duel.home.nobody', { code: d.code })}</span>
+                <b>{t(lang, 'duel.status.' + (d.over ? 'over' : wantsRematch(d) ? 'rematch' : d.last === 'result' ? 'done' : d.last === 'wait' ? 'wait' : 'yours'))}</b>
               </button>
             ))}
           </section>

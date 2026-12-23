@@ -284,7 +284,7 @@ O motor usa `Math.pow`, que pode variar na última casa entre navegadores. Por i
 - Convite, entrada, montagem, 3 temporadas, 5 ataques, 5 defesas, comparação, resultado.
 - Prazos, fechar com o computador, reaproveitar jogador, link pessoal.
 - Política de privacidade pt/en, eventos, textos pt/en.
-- Compartilhar só por texto e link. Revanche cria um duelo novo.
+- Compartilhar só por texto e link. Revanche cria um duelo novo, um só para os dois: quem pede espera, o outro aceita (pedido do dono depois do primeiro teste).
 
 **Depois, só se os números pedirem:** imagem do resultado para compartilhar, histórico entre os mesmos amigos, aviso visível de divergência, prévia personalizada do link, guia do modo, ao vivo com as mesmas regras.
 

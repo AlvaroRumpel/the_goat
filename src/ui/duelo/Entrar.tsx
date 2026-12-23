@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react'
 import { t, type Lang } from '../../i18n'
 import { duelApi } from '../../duelo/api'
 import { canStore, clearPending, loadDuel, pendingKey } from '../../duelo/store'
+import { typedLink, type DuelLink } from '../../duelo/link'
 import type { DuelError, DuelInvite, DuelView } from '../../duelo/wire'
 import { track } from '../analytics'
 import { IdentityFields } from '../screens/Setup'
 
 /** Nome e número. Sem `invite` cria o duelo; com ele, ocupa a outra vaga. */
-export function Entrar({ lang, onLang, invite, onDone, onFail, onExit }: {
-  lang: Lang; onLang(l: Lang): void; invite?: DuelInvite; onDone(v: DuelView, key: string): void; onFail?(e: DuelError): void; onExit(): void
+export function Entrar({ lang, onLang, invite, onDone, onFail, onCode, onExit }: {
+  lang: Lang; onLang(l: Lang): void; invite?: DuelInvite; onDone(v: DuelView, key: string): void; onFail?(e: DuelError): void; onCode?(o: DuelLink): void; onExit(): void
 }) {
   const [name, setName] = useState('')
   const [number, setNumber] = useState<number | null>(null)
@@ -43,6 +44,7 @@ export function Entrar({ lang, onLang, invite, onDone, onFail, onExit }: {
       <h1 className="headline du-lead">{invite?.from ? t(lang, 'duel.join.title', { name: invite.from.name }) : t(lang, 'duel.create.title')}</h1>
       <p className="hint">{t(lang, 'duel.pitch')}</p>
       {invite && <p className="hint du-gap">{t(lang, 'duel.join.you')}</p>}
+      {onCode && <Codigo lang={lang} onCode={onCode} />}
       {!stores && <p role="alert" className="evline">{t(lang, 'duel.noStorage')}</p>}
 
       <IdentityFields lang={lang} name={name} number={number} onName={setName} onNumber={setNumber} note={t(lang, 'duel.nameSeen')} />
@@ -54,5 +56,33 @@ export function Entrar({ lang, onLang, invite, onDone, onFail, onExit }: {
         </button>
       </div>
     </div>
+  )
+}
+
+/** Quem recebeu só o código, ou a mensagem inteira, entra por aqui. Confere antes de sair da tela. */
+function Codigo({ lang, onCode }: { lang: Lang; onCode(o: DuelLink): void }) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const go = async () => {
+    const link = typedLink(text)
+    if (!link) return setErr('duel.typed.bad')
+    if (loadDuel(link.code)) return onCode(link)
+    setBusy(true)
+    setErr(null)
+    const r = await duelApi.peek(link.code)
+    setBusy(false)
+    if (r.ok) onCode(link)
+    else setErr(r.error === 'missing' || r.error === 'expired' ? 'duel.error.missing' : r.error === 'offline' ? 'duel.error.offlineNow' : 'duel.error.busy')
+  }
+  return (
+    <form className="du-typed" onSubmit={e => { e.preventDefault(); void go() }}>
+      <label>{t(lang, 'duel.typed.label')}
+        <input className="setup__input" type="text" value={text} placeholder="ABC234" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+          onChange={e => { setText(e.target.value); setErr(null) }} />
+      </label>
+      <button type="submit" className="btn btn--outline" disabled={busy || !text.trim()}>{t(lang, busy ? 'duel.sending' : 'duel.typed.go')}</button>
+      {err && <p role="alert" className="evline">{t(lang, err)}</p>}
+    </form>
   )
 }

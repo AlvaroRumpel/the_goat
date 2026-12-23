@@ -8,7 +8,7 @@ import { teamById } from '../../data/teams'
 import { duelApi } from '../../duelo/api'
 import { playRun } from '../../duelo/run'
 import { duelStep, localOf, syncLocal } from '../../duelo/step'
-import { clearPending, dropDuel, duelLang, freshest, keepKey, loadDuel, pendingKey, saveDuel, setDuelLang, setOpenCode, type DuelLocal } from '../../duelo/store'
+import { clearPending, dropDuel, duelLang, freshest, keepKey, loadDuel, pendingKey, rematchKey, saveDuel, setDuelLang, setOpenCode, type DuelLocal } from '../../duelo/store'
 import type { DuelError, DuelInvite, DuelView } from '../../duelo/wire'
 import type { DuelPrep } from '../../duelo/wire'
 import { track } from '../analytics'
@@ -41,17 +41,18 @@ export function DuelApp({ open, onOpen, onExit }: Props) {
   return (
     <div className="duel" data-private>
       {open === 'new'
-        ? <Entrar lang={lang} onLang={pick} onDone={born} onExit={exit} />
-        : <Duelo key={open.code + (open.key ?? '')} code={open.code} link={open.key} lang={lang} onLang={pick} onBorn={born} onExit={exit} />}
+        ? <Entrar lang={lang} onLang={pick} onDone={born} onCode={onOpen} onExit={exit} />
+        : <Duelo key={open.code + (open.key ?? '')} code={open.code} link={open.key} lang={lang} onLang={pick} onBorn={born} onOpen={onOpen} onExit={exit} />}
     </div>
   )
 }
 
-const POLL = 30_000
-const FRESH = ['wait', 'invite', 'compare', 'result']       // telas em que o que chega do servidor pode trocar a tela
+const POLL = 15_000
+const LIVE = ['wait', 'invite', 'result']                  // telas em que se espera o outro: aceitar, jogar, pedir revanche
+const FRESH = [...LIVE, 'compare']       // telas em que o que chega do servidor pode trocar a tela
 
-function Duelo({ code, link, lang, onLang, onBorn, onExit }: {
-  code: string; link: string | null; lang: Lang; onLang(l: Lang): void; onBorn(v: DuelView, key: string): void; onExit(): void
+function Duelo({ code, link, lang, onLang, onBorn, onOpen, onExit }: {
+  code: string; link: string | null; lang: Lang; onLang(l: Lang): void; onBorn(v: DuelView, key: string): void; onOpen(o: DuelOpen): void; onExit(): void
 }) {
   const [l, setL] = useState(() => { const d = loadDuel(code); if (!d && link) keepKey(code, link); return d })
   const [v, setV] = useState<DuelView | null>(null)
@@ -101,7 +102,7 @@ function Duelo({ code, link, lang, onLang, onBorn, onExit }: {
   useEffect(() => { void refresh() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const look = () => { if (!document.hidden) catchUp(); if (!document.hidden && at.current && FRESH.includes(at.current)) void refresh() }
-    const id = setInterval(() => { if (at.current === 'wait') look() }, POLL)
+    const id = setInterval(() => { if (at.current && LIVE.includes(at.current)) look() }, POLL)
     document.addEventListener('visibilitychange', look)
     window.addEventListener('storage', catchUp)
     return () => { clearInterval(id); window.removeEventListener('storage', catchUp); document.removeEventListener('visibilitychange', look) }
@@ -111,13 +112,26 @@ function Duelo({ code, link, lang, onLang, onBorn, onExit }: {
   const known = step !== null && (v !== null || !l!.prep)
   useEffect(() => { if (known && cur.current!.last !== step) save({ last: step! }) }, [known, step, save])
 
-  const again = async (event: string | null, prep?: DuelPrep): Promise<DuelError | null> => {
-    const slot = `${prep ? 'r' : 'v'}-${code}`, key = pendingKey(slot)
-    const r = await duelApi.create(key, cur.current!.me, prep && { seed: cur.current!.seed, prep })
+  const remake = async (prep: DuelPrep): Promise<DuelError | null> => {
+    const slot = `r-${code}`, key = pendingKey(slot)
+    const r = await duelApi.create(key, cur.current!.me, { seed: cur.current!.seed, prep })
     if (!r.ok) return r.error
-    track(event ?? 'duel_created', { lang })
+    track('duel_created', { lang })
     onBorn(r.data, key)
     if (loadDuel(r.data.code)) clearPending(slot)
+    return null
+  }
+
+  /** Pede, aceita ou reabre a revanche: é sempre o mesmo duelo para os dois. */
+  const rematch = async (): Promise<DuelError | null> => {
+    const saved = (c?: string) => { const d = c ? loadDuel(c) : null; return d !== null && !d.over }
+    const old = v?.next?.code
+    if (old && saved(old)) { onOpen({ code: old, key: null }); return null }
+    const key = await rematchKey(cur.current!.key), r = await duelApi.rematch(code, cur.current!.key, key)
+    if (!r.ok) return r.error
+    track('duel_rematch', { lang, accepted: r.data.foe !== null })
+    if (saved(r.data.code)) onOpen({ code: r.data.code, key: null })      // já estava aqui: não apaga o que foi jogado
+    else onBorn(r.data, key)
     return null
   }
 
@@ -139,7 +153,7 @@ function Duelo({ code, link, lang, onLang, onBorn, onExit }: {
 
   const screen = () => {
     switch (step!) {
-      case 'over': return <Vencido l={l} lang={lang} onRemake={() => again(null, l.prep!)} onDrop={() => { dropDuel(code); onExit() }} onExit={onExit} />
+      case 'over': return <Vencido l={l} lang={lang} onRemake={() => remake(l.prep!)} onDrop={() => { dropDuel(code); onExit() }} onExit={onExit} />
       case 'invite': return <Convite l={l} v={v} lang={lang} save={save} onExit={onExit} />
       case 'draft': return <AttrDraft state={game!} dispatch={play} bar={bar(t(lang, 'duel.sameLegends'))} />
       case 'team': return <Time state={game!} dispatch={play} bar={bar(<>{l.me.name} · {l.me.number}</>)} />
@@ -151,7 +165,7 @@ function Duelo({ code, link, lang, onLang, onBorn, onExit }: {
       case 'compare': return <Comparacao {...ui} v={v!} bar={bar(t(lang, 'duel.compare.label'))} />
       case 'watch': return <Replay {...ui} v={v!} />
       case 'defend': return <Defesa {...ui} v={v!} />
-      case 'result': return <Resultado {...ui} v={v!} bar={bar(t(lang, 'duel.result.label'))} onRematch={() => again('duel_rematch')} />
+      case 'result': return <Resultado {...ui} v={v!} bar={bar(t(lang, 'duel.result.label'))} onRematch={rematch} />
       case 'wait':
         if (v) return <Espera {...ui} v={v} bar={bar(t(lang, 'duel.wait.label'))} />
         return err ? <Erro lang={lang} error={err} onRetry={() => void refresh()} onExit={onExit} /> : <Aviso lang={lang} title={t(lang, 'duel.loading')} onExit={onExit} />

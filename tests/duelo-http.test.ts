@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test } from 'vitest'
 import { handle } from '../server/http'
 import { CODE_RE, type DuelInvite, type DuelView } from '../src/duelo/wire'
 import { testDb } from './helpers/duelo-db'
@@ -135,4 +135,51 @@ test('resposta não fica em cache nem abre para outros sites; banco fora do ar v
   expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull()
   db.raw.close()
   expect((await call('/ABCDEF')).status).toBe(503)
+})
+
+describe('revanche', () => {
+  const D = key('d'), E = key('e')
+  const finished = async () => {
+    const code = await ready()
+    for (let n = 0; n < 5; n++) { await play(code, A, 0, n); await play(code, B, 1, n) }
+    return code
+  }
+  const ask = (code: string, k: string, next: string, now = T) => call(`/${code}/revanche`, { key: k, body: { key: next }, now })
+
+  test('quem pede espera; o outro vê o pedido e aceita no mesmo duelo', async () => {
+    const code = await finished()
+    expect((await call('/' + code, { key: B })).data.next).toBeNull()
+    const a = await ask(code, A, D)
+    expect(a.data).toMatchObject({ me: ana, foe: null, vs: 'Rafa', done: false })
+    expect(a.data.code).not.toBe(code)
+    expect((await call('/' + code, { key: A })).data.next).toEqual({ code: a.data.code, mine: true })
+    expect((await call('/' + code, { key: B })).data.next).toEqual({ code: a.data.code, mine: false })
+    const b = await ask(code, B, E)
+    expect(b.data).toMatchObject({ code: a.data.code, me: rafa, foe: ana })
+    expect(b.data.seed).toBe(a.data.seed)
+  })
+
+  test('os dois pedindo ao mesmo tempo caem no mesmo duelo', async () => {
+    const code = await finished()
+    db.gate(2)
+    const got = await Promise.all([ask(code, A, D), ask(code, B, E)])
+    expect(got.map(g => g.status)).toEqual([200, 200])
+    expect(got[0].data.code).toBe(got[1].data.code)
+    expect((await call('/' + got[0].data.code, { key: D })).data).toMatchObject({ me: ana, foe: rafa })
+  })
+
+  test('pedir de novo devolve a mesma vaga; pedido vencido nasce outra vez', async () => {
+    const code = await finished(), one = await ask(code, A, D)
+    expect((await ask(code, A, D)).data).toMatchObject({ code: one.data.code, me: ana, foe: null })
+    expect((await ask(code, B, E, T + 8 * DIA)).data).toMatchObject({ me: rafa, foe: null, vs: 'Ana' })
+  })
+
+  test('só quem jogou, só depois do fim, só com chave boa', async () => {
+    const open = await ready()
+    expect((await ask(open, A, D)).error).toBe('early')
+    const code = await finished()
+    expect((await ask(code, C, D)).error).toBe('denied')
+    expect((await ask(code, A, 'curta')).error).toBe('bad')
+    expect((await call('/' + code, { key: A })).data.next).toBeNull()
+  })
 })

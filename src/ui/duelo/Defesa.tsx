@@ -78,6 +78,7 @@ export function Defesa({ l, v, lang, save, apply, refresh, onExit }: DuelScreen 
         <p className="du-big">{hint}</p>
         <h3>{t(lang, 'duel.rules.title')}</h3>
         <ul className="mg-ready__rules">{[1, 2, 3, 4].map(i => <li key={i}>{t(lang, 'duel.rules.' + i)}</li>)}</ul>
+        <p className="du-note du-keys">{t(lang, 'duel.rules.keys')}</p>
         <p className="du-note">{t(lang, 'duel.rules.once')}</p>
         {err && <p role="alert" className="evline">{t(lang, err === 'offline' ? 'duel.error.offline' : 'duel.error.busy')}</p>}
         <Options l={l} lang={lang} className="mg-skip" onExit={onExit} />
@@ -95,8 +96,10 @@ function need(lang: Lang, foe: string, d: number | null, left: number): string {
   return d === 0 ? t(lang, 'duel.need.behind', { foe, poss }) : t(lang, 'duel.need', { foe, poss, pts: plural(lang, 'duel.pts', d) })
 }
 
-const PAD: [Gesture, string, string][] = [['left', 'duel.key.left', '◀'], ['tap', 'duel.key.steal', '▼'], ['up', 'duel.key.contest', '▲'], ['right', 'duel.key.right', '▶']]
-const KEY: Record<string, Gesture> = { a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right', w: 'up', arrowup: 'up', s: 'tap', arrowdown: 'tap', ' ': 'tap' }
+const PAD: [Gesture, string, string][] = [['left', 'duel.key.left', '← A'], ['tap', 'duel.key.steal', '↓ S'], ['up', 'duel.key.contest', '↑ W'], ['right', 'duel.key.right', '→ D']]
+const KEY: Record<string, Gesture> = { a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right', w: 'up', arrowup: 'up', ' ': 'up', s: 'tap', arrowdown: 'tap' }
+const COUNT = 3, BEAT = 600                                   // 3, 2, 1: dá tempo de sair do botão e pôr a mão nos controles
+const touch = () => matchMedia('(pointer: coarse)').matches   // com mouse, clicar na quadra não pode virar bote
 
 function Posse({ lang, attack, him, me, seed, foe, nums, hint, next, busy, onEnd, onNext }: {
   lang: Lang; attack: Attack; him: Side; me: Side; seed: number; foe: string; nums: [number, number]; hint: string; next: string; busy: boolean
@@ -104,10 +107,11 @@ function Posse({ lang, attack, him, me, seed, foe, nums, hint, next, busy, onEnd
 }) {
   const [s, setS] = useState(start)
   const [paused, setPaused] = useState(false)
+  const [count, setCount] = useState(COUNT)
   const cur = useRef(s), rng = useRef(createRng(seed)), cmds = useRef<Cmd[]>([]), stage = useRef<HTMLDivElement>(null)
   const over = useRef(onEnd)
   over.current = onEnd
-  const live = !s.end && !paused
+  const live = !s.end && !paused, counting = count > 0
   // a posse termina no passo do relógio ou no próprio comando (roubo): os dois passam por aqui
   const put = useCallback((n: State) => {
     if (cur.current.end) return
@@ -122,24 +126,29 @@ function Posse({ lang, attack, him, me, seed, foe, nums, hint, next, busy, onEnd
     put(act(cur.current, d, him, me, rng.current))
   }, [him, me, put])
   useEffect(() => {
-    if (paused) return
+    if (paused || !counting) return
+    const id = setInterval(() => setCount(c => c - 1), BEAT)
+    return () => clearInterval(id)
+  }, [paused, counting])
+  useEffect(() => {
+    if (paused || counting) return
     const id = setInterval(() => { if (!cur.current.end) put(step(cur.current, attack, him, me, rng.current)) }, DT * 1000)
     return () => clearInterval(id)
-  }, [attack, him, me, paused, put])
+  }, [attack, him, me, paused, counting, put])
 
   const held = useRef<Set<Gesture>>(new Set()), burst = useRef(0)
   const walk = useCallback(() => { const h = held.current, a = h.has('left'), b = h.has('right'); send(a === b ? 'stop' : a ? 'left' : 'right') }, [send])
-  const press = useCallback((g: Gesture) => { clearTimeout(burst.current); if (g === 'left' || g === 'right') { held.current.add(g); walk() } else send(g === 'up' ? 'contest' : 'steal') }, [send, walk])
+  const press = useCallback((g: Gesture) => { clearTimeout(burst.current); if (g === 'left' || g === 'right') { held.current.add(g); walk() } else if (!counting) send(g === 'up' ? 'contest' : 'steal') }, [send, walk, counting])
   const lift = useCallback((g: Gesture) => { if (held.current.delete(g)) walk() }, [walk])
   // deslizar o dedo no palco: passo curto, como na Muralha
   const swipe = useCallback((g: Gesture) => { press(g); if (g === 'left' || g === 'right') burst.current = window.setTimeout(() => lift(g), 300) }, [press, lift])
-  useSwipe(stage, swipe, live)
+  useSwipe(stage, swipe, live && touch())
   useEffect(() => {
     if (!live) return
     const down = (e: KeyboardEvent) => { const g = KEY[e.key.toLowerCase()]; if (!g || (e.key === ' ' && e.target instanceof HTMLButtonElement)) return; e.preventDefault(); if (!e.repeat) press(g) }
     const up = (e: KeyboardEvent) => { const g = KEY[e.key.toLowerCase()]; if (g) lift(g) }
     const drop = () => { if (held.current.size) { held.current.clear(); walk() } }
-    const hide = () => { if (document.hidden) { drop(); setPaused(true) } }       // página escondida: a posse espera
+    const hide = () => { if (document.hidden) { drop(); setPaused(true); setCount(COUNT) } }       // página escondida: a posse espera
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', drop); document.addEventListener('visibilitychange', hide)
     return () => { clearTimeout(burst.current); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', drop); document.removeEventListener('visibilitychange', hide) }
   }, [live, press, lift, walk])
@@ -148,13 +157,15 @@ function Posse({ lang, attack, him, me, seed, foe, nums, hint, next, busy, onEnd
     <div className="mg">
       <div className="mg-head"><h2 className="mg-title">{t(lang, 'duel.title.youDefend')}</h2><p className="mg-head__hint">{hint}</p></div>
       <Quadra lang={lang} s={s} mine={false} num={nums[0]} rivalNum={nums[1]} stageRef={stage}>
-        {s.n * DT < LEAD && !paused && <div className="mg-shout mg-shout--over mg-shout--calm">{t(lang, 'duel.defend.here', { foe })}</div>}
+        {!paused && (counting ? <div className="mg-shout mg-shout--over mg-shout--calm du-count"><b>{count}</b>{t(lang, 'duel.defend.here', { foe })}</div>
+          : s.n * DT < LEAD && <div className="mg-shout mg-shout--over mg-shout--calm">{t(lang, 'duel.defend.start')}</div>)}
         {paused && <div className="du-end du-paused"><button type="button" autoFocus className="mg-btn mg-btn--red du-next" onClick={() => setPaused(false)}>{t(lang, 'duel.defend.unpause')}</button></div>}
         {s.end && <Desfecho lang={lang} end={s.end} three={attack.finish === 'shoot'} mine={false} foe={foe} next={next} busy={busy} onNext={onNext} />}
       </Quadra>
       <div className="mg-df-pad">
         {PAD.map(([g, label, k]) => (
           <button key={g} type="button" disabled={!live} className={'mg-btn mg-df-padbtn' + (g === 'up' && s.armed > 0 ? ' mg-btn--on' : '')}
+            onMouseDown={e => e.preventDefault() /* sem foco: o espaço continua sendo do jogo */}
             onPointerDown={() => press(g)} onPointerUp={() => lift(g)} onPointerLeave={() => lift(g)} onPointerCancel={() => lift(g)}
             onClick={e => { if (e.detail === 0) swipe(g) }}>
             <kbd className="mg-df-padbtn__key">{k}</kbd><span>{t(lang, label)}</span>

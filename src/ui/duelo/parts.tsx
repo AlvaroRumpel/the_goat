@@ -59,7 +59,7 @@ export function useSend(lang: Lang) {
       : null,
   }
 }
-export const inviteText = (lang: Lang, l: DuelLocal) => [t(lang, 'duel.invite.text', { name: l.me.name }), inviteUrl(l.code)] as const
+export const inviteText = (lang: Lang, l: DuelLocal) => [t(lang, l.vs ? 'duel.rematch.text' : 'duel.invite.text', { name: l.me.name }), inviteUrl(l.code)] as const
 
 export function PersonalLink({ l, lang }: { l: DuelLocal; lang: Lang }) {
   const send = useSend(lang)

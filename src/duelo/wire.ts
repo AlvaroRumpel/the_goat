@@ -20,6 +20,8 @@ export interface DuelView {
     defs: DuelDefense[] | null                         // só quando ele terminou as cinco
   }) | null
   botAt: number | null                                 // a partir de quando posso fechar com o computador
+  vs: string | null                                    // revanche: quem está sendo esperado
+  next: { code: string; mine: boolean } | null         // revanche pedida, por mim ou pelo outro
 }
 /** `from` some quando a vaga é ocupada: estranho com o código não fica vendo o nome. */
 export type DuelInvite = { code: string } & ({ from: DuelPlayer; full: false } | { from: null; full: true })
@@ -28,6 +30,10 @@ export type DuelInvite = { code: string } & ({ from: DuelPlayer; full: false } |
 export const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const CODE_RE = /^[A-HJKMNP-Z2-9]{6}$/
 export const KEY_RE = /^[0-9a-f]{64}$/
+export async function sha256(text: string): Promise<string> {
+  const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return [...new Uint8Array(sum)].map(b => b.toString(16).padStart(2, '0')).join('')
+}
 
 type Obj = Record<string, unknown>
 const obj = (x: unknown): Obj => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Obj) : fail())

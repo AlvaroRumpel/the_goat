@@ -1,7 +1,7 @@
 // Requisição → regra (duel.ts) → D1. Uma linha por duelo; `rev` faz a escrita só valer se
 // ninguém escreveu no meio. Contrato das rotas: docs/superpowers/plans/2026-12-22-duelo-1v1-etapa-1.md
-import { CODE_CHARS, CODE_RE, KEY_RE, parseDefense, parsePlayer, parsePrep, type DuelError } from '../src/duelo/wire'
-import { askAttack, closeWithBot, expiresAt, inviteOf, join, newDuel, sendDefense, sendPrep, viewOf, type Duel, type Out } from './duel'
+import { CODE_CHARS, CODE_RE, KEY_RE, parseDefense, parsePlayer, parsePrep, sha256, type DuelError } from '../src/duelo/wire'
+import { askAttack, askRematch, closeWithBot, expiresAt, inviteOf, join, newDuel, sendDefense, sendPrep, viewOf, type Duel, type Out } from './duel'
 
 interface Bound { first<T>(): Promise<T | null>; run(): Promise<{ meta: { changes: number } }> }
 /** O pedaço do D1 que usamos. */
@@ -35,9 +35,7 @@ async function readBody(req: Request): Promise<Record<string, unknown>> {
 
 async function hashOf(req: Request): Promise<string | null> {
   const key = /^Bearer (.+)$/.exec(req.headers.get('Authorization') ?? '')?.[1]
-  if (!key || !KEY_RE.test(key)) return null
-  const sum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
-  return [...new Uint8Array(sum)].map(b => b.toString(16).padStart(2, '0')).join('')
+  return key && KEY_RE.test(key) ? sha256(key) : null
 }
 
 const randomCode = () => {
@@ -67,6 +65,16 @@ async function change(db: Db, code: string, f: (d: Duel) => Out): Promise<Duel> 
   return refuse('busy')
 }
 
+/** false = o código ou a chave já existem. */
+async function insert(db: Db, d: Duel, now: number): Promise<boolean> {
+  const { n } = (await db.prepare('SELECT count(*) AS n FROM duel WHERE created > ?1').bind(now - HOUR).first<{ n: number }>())!
+  if (n >= PER_HOUR) return refuse('busy')
+  const { meta } = await db.prepare('INSERT INTO duel (code, a_hash, rev, created, expires, data) VALUES (?1, ?2, 0, ?3, ?4, ?5) ON CONFLICT DO NOTHING')
+    .bind(d.code, d.a.hash, now, expiresAt(d), JSON.stringify(d)).run()
+  return meta.changes === 1
+}
+const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] >>> 1
+
 async function create(db: Db, hash: string, body: Record<string, unknown>, now: number): Promise<Duel> {
   const me = parsePlayer(body.me) ?? refuse('bad')
   let reuse: { seed: number; prep: NonNullable<ReturnType<typeof parsePrep>> } | undefined
@@ -79,12 +87,22 @@ async function create(db: Db, hash: string, body: Record<string, unknown>, now: 
   for (let i = 0; i < 5; i++) {
     const old = await db.prepare('SELECT rev, data FROM duel WHERE a_hash = ?1').bind(hash).first<Row>()
     if (old) return JSON.parse(old.data) as Duel                      // resposta perdida: é o mesmo duelo
-    const { n } = (await db.prepare('SELECT count(*) AS n FROM duel WHERE created > ?1').bind(now - HOUR).first<{ n: number }>())!
-    if (n >= PER_HOUR) return refuse('busy')
-    const d = newDuel({ code: randomCode(), seed: crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, hash, me, now, reuse })
-    const { meta } = await db.prepare('INSERT INTO duel (code, a_hash, rev, created, expires, data) VALUES (?1, ?2, 0, ?3, ?4, ?5) ON CONFLICT DO NOTHING')
-      .bind(d.code, hash, now, expiresAt(d), JSON.stringify(d)).run()
-    if (meta.changes === 1) return d
+    const d = newDuel({ code: randomCode(), seed: newSeed(), hash, me, now, reuse })
+    if (await insert(db, d, now)) return d
+  }
+  return refuse('busy')
+}
+
+/** O primeiro que pede abre a revanche; o outro ocupa a vaga que ficou. `next` é a chave de quem pede no duelo novo. */
+async function rematch(db: Db, hash: string, code: string, next: string, now: number): Promise<Duel> {
+  const old = await change(db, code, d => askRematch(d, hash, randomCode(), now)), to = old.next!.code
+  const [me, foe] = old.a.hash === hash ? [old.a, old.b!] : [old.b!, old.a], who = { name: me.name, number: me.number }
+  await sweep(db, now)                                    // pedido que venceu sem resposta: nasce outra vez no mesmo código
+  for (let i = 0; i < 5; i++) {
+    const d = newDuel({ code: to, seed: newSeed(), hash: next, me: who, now, rematch: { of: code, vs: foe.name } })
+    if (await insert(db, d, now)) return d
+    const got = await change(db, to, x => (x.rematch?.of === code ? join(x, next, who, now) : 'busy')).catch(e => { if (e instanceof Refuse && e.why === 'missing') return null; throw e })
+    if (got) return got
   }
   return refuse('busy')
 }
@@ -109,10 +127,14 @@ async function route(req: Request, db: Db, now: number): Promise<unknown> {
   }
 
   const act = path[1]
-  if (!['entrar', 'preparo', 'ataque', 'defesa', 'computador'].includes(act)) return refuse('missing')
+  if (!['entrar', 'preparo', 'ataque', 'defesa', 'computador', 'revanche'].includes(act)) return refuse('missing')
   if (!hash) return refuse('denied')
   const body = await readBody(req), n = body.n as number
   let f: (d: Duel) => Out
+  if (act === 'revanche') {
+    const next = typeof body.key === 'string' && KEY_RE.test(body.key) ? await sha256(body.key) : refuse('bad')
+    return viewOf(await rematch(db, hash, code, next, now), next, now)
+  }
   if (act === 'entrar') {
     const me = parsePlayer(body.me) ?? refuse('bad')
     f = d => join(d, hash, me, now)

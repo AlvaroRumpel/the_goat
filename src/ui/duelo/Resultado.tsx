@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { t, type Lang } from '../../i18n'
 import { points, type Attack, type End } from '../../engine/duelo/clash'
 import { resultOf } from '../../duelo/step'
+import { loadDuel, wantsRematch } from '../../duelo/store'
 import type { DuelError, DuelView } from '../../duelo/wire'
 import { track } from '../analytics'
 import { evo } from './Comparacao'
@@ -22,12 +23,13 @@ const list = (lang: Lang, ns: number[]) => ns.map(n => n + 1).join(', ').replace
 export function Resultado({ l, v, lang, bar, onRematch }: DuelScreen & { bar: React.ReactNode; onRematch(): Promise<DuelError | null> }) {
   const send = useSend(lang)
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(false)
+  const [err, setErr] = useState<DuelError | null>(null)
   const { score, lead } = resultOf(v), foe = short(v.foe!.name)
   const how = score.winner === 0 ? 'won' : score.winner === 1 ? 'lost' : 'draw'
   const mine = v.foe!.defs!, his = v.me.defs, best = bestOf(lang, v)
   const bots = (ds: typeof his) => ds.flatMap((d, i) => (d.bot ? [i] : []))
   const [botHim, botMe] = [bots(mine), bots(his)]
+  const wants = wantsRematch(l), going = v.next && loadDuel(v.next.code)      // o outro pediu; a revanche já está aqui
   const seen = l.last === 'result'
   useEffect(() => {
     if (!seen) track('duel_done', { won: score.winner === 0, by: score.by, bot: botHim.length + botMe.length > 0 })
@@ -41,6 +43,7 @@ export function Resultado({ l, v, lang, bar, onRematch }: DuelScreen & { bar: Re
         <b>{score.a} x {score.b}</b>
         <span>{t(lang, 'duel.result.' + score.by, { a: lead[0], b: lead[1], c: points(mine), d: points(his) })}</span>
       </Frente>
+      {wants && <p role="status" className="evline">{t(lang, 'duel.rematch.asked', { foe })}</p>}
       <div className="du-trails">
         <Trilha label={t(lang, 'duel.trail.mine')} ends={mine.map(d => d.end)} />
         <Trilha label={t(lang, 'duel.trail.foe', { foe })} ends={his.map(d => d.end)} rival />
@@ -52,10 +55,10 @@ export function Resultado({ l, v, lang, bar, onRematch }: DuelScreen & { bar: Re
       {botMe.length > 0 && <p className="hint">{t(lang, 'duel.result.botYou', { list: list(lang, botMe) })}</p>}
       {v.foe!.redos.length > 0 && <p className="hint">{t(lang, 'duel.result.redoFoe', { foe, list: list(lang, v.foe!.redos) })}</p>}
       {v.me.redos.length > 0 && <p className="hint">{t(lang, 'duel.result.redoYou', { list: list(lang, v.me.redos) })}</p>}
-      {err && <p role="alert" className="evline">{t(lang, 'duel.error.busy')}</p>}
+      {err && <p role="alert" className="evline">{t(lang, err === 'full' ? 'duel.error.full.title' : err === 'offline' ? 'duel.error.offlineNow' : 'duel.error.busy')}</p>}
       {send.note}
       <div className="dock">
-        <button type="button" className="btn btn--primary" disabled={busy} onClick={() => { setBusy(true); setErr(false); void onRematch().then(e => { setBusy(false); setErr(e !== null) }) }}>{t(lang, busy ? 'duel.sending' : 'duel.rematch')}</button>
+        <button type="button" className="btn btn--primary" disabled={busy} onClick={() => { setBusy(true); setErr(null); void onRematch().then(e => { setBusy(false); setErr(e) }) }}>{t(lang, busy ? 'duel.sending' : wants ? 'duel.rematch.accept' : going && !going.over ? 'duel.rematch.open' : 'duel.rematch')}</button>
         <button type="button" className="btn btn--outline" onClick={() => void send.share(t(lang, 'duel.result.share.' + how, { foe, a: score.a, b: score.b }), location.origin)}>{t(lang, 'duel.share')}</button>
       </div>
     </div>
