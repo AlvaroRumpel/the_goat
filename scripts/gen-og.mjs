@@ -7,7 +7,12 @@ import { FIGURE_VIEWBOX, figureSvg } from '../src/ui/figure/rig.ts'
 const tokens = readFileSync('src/styles/tokens.css', 'utf8').replace(/url\([^)]*grain\.png[^)]*\)/g, 'none')
 const me = figureSvg({ pose: 'finishing', era: '2020s', side: 'you', num: 8, sleeve: true, wrist: true, ball: true })
 
-const html = `<!doctype html>
+const LANGS = [
+  { out: 'public/og-image.png', line: 'Roube atributos das lendas e viva uma carreira inteira na NBA.', free: 'grátis' },
+  { out: 'public/og-image-en.png', line: 'Steal attributes from the legends and live a full NBA career.', free: 'free' },
+]
+
+const html = ({ line, free }) => `<!doctype html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Rubik+Spray+Paint&display=block">
 <style>${tokens}
   * { margin: 0; box-sizing: border-box; }
@@ -23,14 +28,16 @@ const html = `<!doctype html>
 <svg class="court" viewBox="0 0 1200 630"><circle cx="932" cy="330" r="270"/><path d="M0 596H1200"/></svg>
 <svg class="me" viewBox="${FIGURE_VIEWBOX}">${me}</svg>
 <h1>THE<span>GOAT</span></h1>
-<p>Roube atributos das lendas e viva uma carreira inteira na NBA.</p>
-<b>thegoatgame.app · grátis</b>`
+<p>${line}</p>
+<b>thegoatgame.app · ${free}</b>`
 
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL })
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } })
-await page.setContent(html, { waitUntil: 'networkidle' })
-await page.evaluate(() => document.fonts.ready)
-await page.screenshot({ path: 'public/og-image.png' })
-console.log('public/og-image.png')
+for (const lang of LANGS) {
+  await page.setContent(html(lang), { waitUntil: 'networkidle' })
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: lang.out })
+  console.log(lang.out)
+}
 await Promise.race([browser.close(), new Promise(r => setTimeout(r, 5000))])
 process.exit()

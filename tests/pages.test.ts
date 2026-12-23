@@ -89,6 +89,28 @@ describe('sitemap e robots', () => {
   })
 })
 
+describe('ícones e prévia do link', () => {
+  const pages = ['index.html', '404.html', ...PT_PAGES.map(p => p[0]), ...EN_PAGES.map(p => p[0])]
+  it.each(pages)('%s: todo ícone e prévia citado existe, com o do iPhone', file => {
+    const html = readPage(file)
+    expect(html).toContain('<link rel="apple-touch-icon" href="/icon-192.png" />')
+    const assets = [...html.matchAll(/(?:rel="(?:icon|apple-touch-icon|manifest)"[^>]*href="|content="https:\/\/thegoatgame\.app)(\/[^"]+\.(?:png|svg|webmanifest))"/g)].map(m => m[1])
+    for (const a of assets) expect(existsSync(resolve('public' + a)), a).toBe(true)
+  })
+
+  it.each(EN_PAGES.map(p => p[0]))('%s usa a prévia em inglês', file => {
+    expect(readPage(file)).toContain(`content="${ORIGIN}/og-image-en.png"`)
+    expect(readPage(file)).not.toContain('/og-image.png')
+  })
+
+  it('manifest tem ícone com margem para o Android e favicon.ico existe', () => {
+    const icons: Array<{ src: string; purpose?: string }> = JSON.parse(readPage('public/manifest.webmanifest')).icons
+    expect(icons.some(i => i.purpose === 'maskable')).toBe(true)
+    for (const i of icons) expect(existsSync(resolve('public' + i.src))).toBe(true)
+    expect([...readFileSync(resolve('public/favicon.ico')).subarray(0, 6)]).toEqual([0, 0, 1, 0, 2, 0])
+  })
+})
+
 describe('CTA de bloco nas páginas de guia', () => {
   it('guia PT e EN têm CTA de bloco', () => {
     expect(readPage('como-jogar.html')).toContain('class="page-cta"')
