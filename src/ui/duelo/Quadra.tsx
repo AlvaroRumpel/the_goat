@@ -73,10 +73,10 @@ export function Quadra({ lang, s, mine, num, rivalNum, trail, faint = false, foe
         {line && <path className="du-trail" d={'M' + line} />}
         <path className={'mg-df__lane' + (near && !mine ? ' mg-df__lane--on' : '')} d={`M${front.x - 46} ${front.y - 8}L${far.x - 34} ${far.y - 4}H${far.x + 34}L${front.x + 46} ${front.y - 8}Z`} />
         {behind ? (front === him ? [def, att, ballG] : [att, ballG, def]) : hot || stopped ? [att, def, ballG] : [att, ballG, def]}
-        {m && !s.end && <text className={'mg-df__move' + (mine ? ' du-mine' : '')} x={behind ? VW / 2 : Math.min(VW - 62, Math.max(62, him.x))} y={behind ? 66 : him.y - 400 * him.k - 10}>{/* finta e arremesso começam iguais: para quem defende, o nome só sai depois */}
+        {m && !s.end && <text className={'mg-df__move' + (mine ? ' du-mine' : '')} x={behind ? VW / 2 : Math.min(VW - 62, Math.max(62, him.x))} y={behind ? 90 : him.y - 400 * him.k - 10}>{/* finta e arremesso começam iguais: para quem defende, o nome só sai depois */}
           {!mine && (m.kind === 'shoot' || m.kind === 'pumpFake') ? t(lang, 'duel.move.up') : moveName(lang, m.kind)}</text>}
-        {s.why && s.stun > 0 && !s.end && <text className={'du-why' + (mine ? ' du-mine' : '')} x={Math.min(VW - 70, Math.max(70, you.x))} y={behind ? you.y - 400 * you.k - 32 : you.y - 10}>{t(lang, 'duel.why.' + s.why)}</text>}
-        {behind && foe && !s.end && <text className="mg-df__move" x={Math.min(VW - 62, Math.max(62, you.x))} y={you.y - 400 * you.k - 10}>{foe}</text>}
+        {s.why && s.stun > 0 && !s.end && <text className={'du-why' + (mine ? ' du-mine' : '')} x={Math.min(VW - 70, Math.max(70, you.x))} y={you.y - (behind ? 400 * you.k : 0) - 10}>{t(lang, 'duel.why.' + s.why)}</text>}
+        {behind && foe && !s.end && !(s.why && s.stun > 0) && <text className="mg-df__move" x={Math.min(VW - 62, Math.max(62, you.x))} y={you.y - 400 * you.k - 10}>{foe}</text>}
       </svg>
       <Dust ref={dust} />
       {children}
